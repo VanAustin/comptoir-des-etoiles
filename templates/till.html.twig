@@ -142,18 +142,18 @@
 
     <section id="till-track-view" class="card panel track" aria-labelledby="track-title" hidden>
         <div class="track-head">
-            <h2 id="track-title">Suivi des commandes</h2>
+            <h2 id="track-title">Suivi de cette caisse</h2>
             <button type="button" class="btn" id="track-close">Revenir à la caisse</button>
         </div>
+        <p class="lede">Les commandes de cette caisse, en lecture seule, pour répondre à un client. Seule la passe fait avancer une commande.</p>
         <div class="field">
             <label for="track-search">Rechercher un numéro de commande ou de table</label>
             <input type="text" id="track-search" autocomplete="off" autocapitalize="characters" class="num" placeholder="A12 ou 304">
         </div>
-        <p class="lede">Lecture seule : pour répondre à un client. Seule la passe fait avancer une commande.</p>
         <button type="button" class="btn btn-small" id="track-table-filter" aria-pressed="false" hidden>À table</button>
         <p id="track-offline" class="alert alert-error" role="status" hidden>Connexion perdue : le suivi n'est peut-être plus à jour.</p>
 
-        {# Une ligne par commande, les prêtes en premier #}
+        {# Une ligne par commande de cette caisse : en cours d'abord, puis les terminées #}
         <ul class="track-list" id="track-list"></ul>
         <p class="empty" id="track-none">Aucune commande en cours.</p>
     </section>

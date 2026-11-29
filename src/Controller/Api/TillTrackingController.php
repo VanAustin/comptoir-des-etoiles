@@ -26,7 +26,16 @@ class TillTrackingController extends AbstractController
         $event = $device->getEvent();
 
         return $poll->create($request, $event, false, static fn (): array => [
+            // Toutes les caisses, commandes en cours : résumé de l'en-tête et commandes avant la nouvelle
             'orders' => array_map(static fn (Order $o): array => self::describe($o, $device), $orders->findOpen($event)),
+            // Cette caisse seulement, toutes étapes : « où en est ma B12 ? »
+            'mine' => array_map(static fn (Order $o): array => [
+                'displayNumber' => $o->getDisplayNumber(),
+                'status' => $o->getStatus()->value,
+                'tableNumber' => $o->getTableNumber(),
+                'createdAt' => $o->getCreatedAt()->format(\DATE_ATOM),
+                'updatedAt' => $o->getUpdatedAt()->format(\DATE_ATOM),
+            ], null === $device->getTillLetter() ? [] : $orders->findAllStepsForEvent($event, $device->getTillLetter())),
         ]);
     }
 
