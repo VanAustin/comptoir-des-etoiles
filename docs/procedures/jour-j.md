@@ -26,6 +26,7 @@
 ## Pendant le service
 
 - **Une seule personne fait avancer les commandes : la passe** (tablette Cuisine, fiche [Passe](passe.md)). La caisse encaisse et donne le numéro, elle ne touche plus à la commande ; son panneau « Suivi » sert seulement à répondre à un client. Mêmes étapes sur tous les écrans : « En cuisine » (or), « Prête » (vert sauge), « Partie » avec la table et l'heure pour une commande à table, ou « Remise » au comptoir, et « Annulée ».
+- **Suivre le service sur votre téléphone** : administration, **En direct**. Toutes les commandes de l'événement actif avec leur étape, leur table, l'heure de commande et le temps d'attente (en rouge au-delà de 10 minutes), et une recherche par numéro ou par table. Lecture seule : rien ne s'y modifie. Si la page affiche « Votre session a expiré », touchez « Se connecter ».
 - Commande au comptoir : la passe touche « Prête », **appelle le numéro à voix haute** (jamais au micro), puis « Remise au client » quand le client récupère son plateau.
 - Le bouton **Tablette** (retour à l'appairage) se maintient 2 secondes : un appui accidentel ne fait rien.
 - Une bande « Nouvelle version de l'application » propose de recharger : touchez « Recharger » **entre deux commandes**, jamais pendant un encaissement.

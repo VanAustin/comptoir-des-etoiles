@@ -27,7 +27,8 @@ export class Poller {
   /**
    * @param {string} path
    * @param {{
-   *   kind: "kitchen"|"board"|"tracking"|"menu",
+   *   kind: "kitchen"|"board"|"tracking"|"menu"|"live",
+   *   session?: boolean,
    *   lane?: Lane,
    *   blocked?: () => boolean,
    *   onData: (data: object, info: {forced: boolean}) => boolean|void,
@@ -39,7 +40,9 @@ export class Poller {
    *   onData : renvoie false pour refuser le contenu reçu (redemandé dès que possible) ;
    *   onFatal : tablette refusée (révoquée, expirée), l'interrogation s'arrête
    */
-  constructor(path, { kind, lane = new Lane(), blocked = () => false, onData, onSuccess = () => {}, onError = () => {}, onFatal = () => {} }) {
+  constructor(path, { kind, session = false, lane = new Lane(), blocked = () => false, onData, onSuccess = () => {}, onError = () => {}, onFatal = () => {} }) {
+    /** Page de l'administration (« En direct ») : lecture avec la session, sans jeton de tablette. */
+    this.session = session;
     this.path = path;
     this.kind = kind;
     this.lane = lane;
@@ -113,7 +116,7 @@ export class Poller {
     try {
       const result = await this.lane.run(() => {
         this.lastStartAt = Date.now();
-        return apiPoll(this.path, this.etag);
+        return apiPoll(this.path, this.etag, { session: this.session });
       });
       this.failures = 0;
       if (result.data) {
