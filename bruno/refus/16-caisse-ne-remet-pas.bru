@@ -1,0 +1,25 @@
+meta {
+  name: 16. Plus de remise depuis la caisse
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/till/orders/{{kitchenOrderUuid}}/served
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+tests {
+  test("cette adresse n'existe plus (404)", function () {
+    expect(res.status).to.equal(404);
+  });
+}
+
+docs {
+  L'ancienne remise au client depuis la caisse est retirée : seule la passe touche « Remise au client » ou « Partie ».
+}

@@ -184,19 +184,14 @@ main.till { padding-block: 20px; }
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 14px;
   background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--encre-douce); border-radius: var(--rayon-bouton);
 }
-.track-row.prep { border-left-color: var(--or); }
-.track-row.ready { border-left-color: var(--sauge); }
+.track-row.st-new { border-left-color: var(--or); }
+.track-row.st-ready { border-left-color: var(--sauge); }
 .track-row.late { border-left-color: var(--erreur); }
 .track-number { min-width: 72px; font: 800 28px/1 var(--f-titre); }
 .track-row .pill { font-size: 14px; }
 .track-time { color: var(--encre-douce); font-weight: 700; }
 .track-late { color: var(--erreur); font-weight: 700; }
 .track-row .tag { margin-right: auto; }
-.track-row > .btn, .track-row > .track-actions { margin-left: auto; }
-.track-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.track-countdown { font-weight: 700; color: var(--encre-douce); }
-.track-error { flex-basis: 100%; font-weight: 700; color: var(--erreur); }
-.act-served { background: var(--sauge-fond); border-color: var(--sauge-texte); color: var(--sauge-texte); }
 
 /* Commandes enregistrées sur la tablette (sans réseau) */
 .till-offline { margin: 0 0 16px; }

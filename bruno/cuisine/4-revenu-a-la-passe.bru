@@ -1,0 +1,34 @@
+meta {
+  name: 4. Revenu à la passe
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/orders/{{kitchenOrderUuid}}/return
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("kitchenOrderStatus", res.body.status);
+  }
+}
+
+tests {
+  test("la commande partie redevient prête (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("ready");
+  });
+}
+
+docs {
+  Le livreur n'a pas trouvé la table et rapporte le plateau : la passe touche « Revenu à la passe », la commande redevient « Prête ». Seulement depuis une tablette **cuisine**, pour une commande passée en cuisine et partie depuis moins de 15 minutes (sinon 409). Tracé dans le journal (`order.returned`). Relancer la requête ne change rien.
+
+  Lancez d'abord « 2. Faire avancer la commande » jusqu'à « served ».
+}

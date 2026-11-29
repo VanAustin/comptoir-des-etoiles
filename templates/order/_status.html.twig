@@ -1,0 +1,15 @@
+{#
+  Étape d'une commande, mêmes libellés et couleurs que public/js/order-status.js :
+  « En cuisine » (new, et l'ancienne étape prep), « Prête », « Partie · table 304 · 20 h 14 »
+  ou « Remise », « Annulée ». Toujours une couleur et un libellé écrit.
+#}
+{% macro pill(order) %}
+    {%- set status = order.status -%}
+    <span class="pill {{ status.cssClass }}">
+        {%- if status.value == 'served' and order.tableNumber is not null -%}
+            Partie · table {{ order.tableNumber }} · {{ order.updatedAt|date('G \\h i') }}
+        {%- else -%}
+            {{ status.label }}
+        {%- endif -%}
+    </span>
+{% endmacro %}

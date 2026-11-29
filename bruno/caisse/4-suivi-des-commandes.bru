@@ -14,16 +14,6 @@ auth:bearer {
   token: {{token_caisse}}
 }
 
-script:post-response {
-  // Une commande prête, pour « 5. Remise au client »
-  if (res.status === 200) {
-    const ready = res.body.orders.find(function (o) { return o.status === "ready"; });
-    if (ready) {
-      bru.setVar("readyOrderUuid", ready.uuid);
-    }
-  }
-}
-
 tests {
   test("la liste est renvoyée (200)", function () {
     expect(res.status).to.equal(200);
@@ -42,7 +32,7 @@ tests {
 }
 
 docs {
-  Commandes en cours de toutes les caisses, pour répondre à un client (« où en est ma commande ? »). `mine` repère les commandes de cette caisse.
+  Commandes en cours de toutes les caisses, en lecture seule, pour répondre à un client (« où en est ma commande ? »). `mine` repère les commandes de cette caisse. La caisse ne change jamais l'état d'une commande (« Refus / 15 » et « 16 »).
 
   Avec `If-None-Match`, le serveur répond 304 tant que rien n'a changé.
 }

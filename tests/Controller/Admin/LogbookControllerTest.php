@@ -132,6 +132,35 @@ class LogbookControllerTest extends WebTestCase
         self::assertSame([$a->getDisplayNumber()], $this->historyNumbers($crawler));
     }
 
+    public function testHistoryUsesTheSameStepsAsEveryScreen(): void
+    {
+        $this->login();
+        $kitchen = self::createOrder($this->event, [[$this->crepe, 1]], letter: 'A');
+        // Ancienne étape « En préparation » : filtrée et affichée comme « En cuisine »
+        $oldPrep = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, letter: 'B');
+        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, letter: 'C');
+        $counter = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served, letter: 'D');
+        $atTable = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served, letter: 'E');
+        $cancelled = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled, letter: 'F');
+        self::entityManager()->find(Order::class, $atTable->getId())->setTableNumber(304);
+        self::entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/carnet');
+        $pill = fn (Order $o): string => $crawler->filterXPath('//tr[td[contains(., "'.$o->getDisplayNumber().'")]]//td[@data-label="État"]/span')->attr('class').' '.
+            $crawler->filterXPath('//tr[td[contains(., "'.$o->getDisplayNumber().'")]]//td[@data-label="État"]')->text();
+
+        self::assertSame('pill st-new En cuisine', $pill($kitchen));
+        self::assertSame('pill st-new En cuisine', $pill($oldPrep));
+        self::assertSame('pill st-ready Prête', $pill($ready));
+        self::assertSame('pill st-served Remise', $pill($counter));
+        self::assertMatchesRegularExpression('/^pill st-served Partie · table 304 · \d{1,2} h \d{2}$/', $pill($atTable));
+        self::assertSame('pill st-cancelled Annulée', $pill($cancelled));
+
+        $crawler = $this->client->request('GET', '/admin/carnet?etat=new');
+        self::assertEqualsCanonicalizing([$kitchen->getDisplayNumber(), $oldPrep->getDisplayNumber()], $this->historyNumbers($crawler));
+        self::assertSame(['', 'new', 'ready', 'served', 'cancelled'], $crawler->filterXPath('//select[@id="etat"]/option')->each(fn ($o): string => (string) $o->attr('value')));
+    }
+
     public function testPastEventCanBeShown(): void
     {
         $this->login();

@@ -34,19 +34,30 @@
     <section id="kitchen-main" hidden>
         <div class="section-head">
             <div>
-                <h1>Commandes en cuisine</h1>
-                <p class="lede">Touchez « Je prépare », puis « Prête » : annoncez le numéro à voix haute à la passe (il s'affiche aussi sur l'écran Arrivées, s'il y en a un). Commande à table : « Remise au livreur » quand le plateau part. Vous avez 5 secondes pour annuler un appui.</p>
+                <h1>La passe</h1>
+                <p class="lede">Vous seul faites avancer les commandes. Touchez « Prête » quand le plat est prêt. Au comptoir : appelez le numéro à voix haute, puis « Remise au client ». À table : « Partie » quand le livreur emporte le plateau. Vous avez 5 secondes pour annuler un appui.</p>
             </div>
         </div>
         <p id="kitchen-sound-hint" class="alert alert-info" hidden>Touchez l'écran une fois pour activer le signal sonore des nouvelles commandes.</p>
         <p id="kitchen-offline" class="alert alert-error" role="status" hidden></p>
-        <div class="tickets" id="kitchen-tickets"></div>
-        <p id="kitchen-empty" class="card empty" hidden>Aucune commande à préparer. Les nouvelles apparaîtront ici automatiquement.</p>
 
-        {# Prêtes, en attente du client : à part, pour garder sous les yeux ce qu'il reste à faire #}
-        <section class="kitchen-ready" id="kitchen-ready" aria-labelledby="kitchen-ready-title" hidden>
-            <h2 id="kitchen-ready-title">Prêtes · en attente du client ou du livreur</h2>
-            <div class="tickets" id="kitchen-ready-tickets"></div>
+        <div class="kitchen-columns">
+            <section class="kitchen-col kitchen-todo" aria-labelledby="kitchen-todo-title">
+                <h2 id="kitchen-todo-title">À préparer</h2>
+                <div class="tickets" id="kitchen-tickets"></div>
+                <p id="kitchen-empty" class="card empty" hidden>Aucune commande à préparer. Les nouvelles apparaîtront ici automatiquement.</p>
+            </section>
+            <section class="kitchen-col kitchen-ready" aria-labelledby="kitchen-ready-title">
+                <h2 id="kitchen-ready-title">Prêt à partir</h2>
+                <div class="tickets" id="kitchen-ready-tickets"></div>
+                <p id="kitchen-ready-empty" class="card empty" hidden>Aucune commande prête.</p>
+            </section>
+        </div>
+
+        {# Plateau revenu (table introuvable…) : la commande repasse en « Prête » pendant 15 minutes #}
+        <section class="kitchen-left" id="kitchen-left" aria-labelledby="kitchen-left-title" hidden>
+            <h2 id="kitchen-left-title">Parties récemment · 15 dernières minutes</h2>
+            <ul class="left-list" id="kitchen-left-list"></ul>
         </section>
     </section>
 {% endblock %}

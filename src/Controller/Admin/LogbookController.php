@@ -25,11 +25,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class LogbookController extends AbstractController
 {
     public const PER_PAGE = 100;
-    public const STATUS_LABELS = [
-        'new' => 'Nouvelle',
-        'prep' => 'En préparation',
+    /** Filtre par étape : « En cuisine » comprend aussi l'ancienne étape prep. */
+    public const STATUS_FILTERS = [
+        'new' => 'En cuisine',
         'ready' => 'Prête',
-        'served' => 'Remise',
+        'served' => 'Partie ou remise',
         'cancelled' => 'Annulée',
     ];
 
@@ -58,7 +58,7 @@ class LogbookController extends AbstractController
             'caisse' => strtoupper($request->query->getString('caisse')),
             'numero' => strtoupper(preg_replace('/\s+/', '', $request->query->getString('numero')) ?? ''),
         ];
-        $history = array_values(array_filter($summary['orders'], static fn (Order $o): bool => ('' === $filters['etat'] || $o->getStatus()->value === $filters['etat'])
+        $history = array_values(array_filter($summary['orders'], static fn (Order $o): bool => ('' === $filters['etat'] || $o->getStatus()->stage()->value === $filters['etat'])
             && ('' === $filters['caisse'] || $o->getTillLetter() === $filters['caisse'])
             && ('' === $filters['numero'] || str_contains($o->getDisplayNumber(), $filters['numero']))));
         $pages = max(1, (int) ceil(\count($history) / self::PER_PAGE));
@@ -78,7 +78,7 @@ class LogbookController extends AbstractController
             'pages' => $pages,
             'filters' => $filters,
             'letters' => array_keys($summary['tills']),
-            'status_labels' => self::STATUS_LABELS,
+            'status_filters' => self::STATUS_FILTERS,
         ]);
     }
 

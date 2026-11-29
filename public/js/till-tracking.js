@@ -1,15 +1,11 @@
-// Suivi des commandes à la caisse : résumé permanent dans l'en-tête, panneau avec
-// les commandes prêtes et en préparation, remise au client au comptoir (avec 5 secondes
-// pour annuler un appui).
+// Suivi des commandes à la caisse, en lecture seule : résumé permanent dans l'en-tête, panneau
+// avec les commandes prêtes et en cuisine. La caisse ne change jamais l'état d'une commande :
+// seule la passe (tablette cuisine) touche « Prête », puis « Partie » ou « Remise au client ».
 
-import { apiFetch, ApiError } from "./api.js";
 import { el } from "./dom.js";
+import { isLate, minutesSince, stage, statusClass, statusLabel } from "./order-status.js";
 import { Lane, Poller } from "./poller.js";
-import { handOverLabel, matchesTracking } from "./table-rules.js";
-
-const LATE_MINUTES = 10;
-const UNDO_SECONDS = 5;
-const STATUS_LABELS = { new: "Nouvelle", prep: "En préparation", ready: "Prête" };
+import { matchesTracking } from "./table-rules.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,8 +18,6 @@ export class TillTracking {
     this.orders = [];
     this.clockOffset = 0;
     this.loaded = false;
-    this.pending = new Map();
-    this.notices = new Map();
     /** Service à table : filtre « À table » proposé, et activé ou non. */
     this.tableService = false;
     this.tableOnly = false;
@@ -94,94 +88,21 @@ export class TillTracking {
     if (!this.loaded) {
       return null;
     }
-    return this.orders.filter((o) => (o.status === "new" || o.status === "prep") && o.uuid !== exceptUuid).length;
+    return this.orders.filter((o) => stage(o.status) === "new" && o.uuid !== exceptUuid).length;
   }
 
   receive(data) {
     this.orders = data.orders;
     this.loaded = true;
-    for (const uuid of this.pending.keys()) {
-      if (!this.orders.some((o) => o.uuid === uuid)) {
-        this.cancelPending(uuid);
-      }
-    }
     this.render();
+  }
+
+  now() {
+    return Date.now() + this.clockOffset;
   }
 
   minutesSince(date) {
-    return Math.max(0, Math.floor((Date.now() + this.clockOffset - new Date(date).getTime()) / 60000));
-  }
-
-  // --- Remise au client ---
-
-  press(order) {
-    // Commande à table : remise au livreur ; le libellé reste celui du moment de l'appui
-    const entry = { deadline: Date.now() + UNDO_SECONDS * 1000, sending: false, error: null, label: handOverLabel(order.tableNumber) };
-    entry.timer = setInterval(() => {
-      if (Date.now() >= entry.deadline) {
-        clearInterval(entry.timer);
-        this.send(order.uuid);
-      } else {
-        this.updateCountdowns();
-      }
-    }, 250);
-    this.pending.set(order.uuid, entry);
-    this.notices.delete(order.uuid);
-    this.render();
-  }
-
-  cancelPending(uuid) {
-    const entry = this.pending.get(uuid);
-    if (entry && !entry.sending) {
-      clearInterval(entry.timer);
-      this.pending.delete(uuid);
-    }
-  }
-
-  async send(uuid) {
-    const entry = this.pending.get(uuid);
-    if (!entry || entry.sending) {
-      return;
-    }
-    entry.sending = true;
-    entry.error = null;
-    this.render();
-
-    try {
-      await apiFetch(`/api/till/orders/${uuid}/served`, { method: "POST" });
-      this.pending.delete(uuid);
-      this.orders = this.orders.filter((o) => o.uuid !== uuid);
-    } catch (error) {
-      entry.sending = false;
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-        this.poller.stop();
-        this.handlers.onFatal(error);
-        return;
-      }
-      if (error instanceof ApiError && error.status !== 0 && error.status < 500) {
-        this.pending.delete(uuid);
-        this.notices.set(uuid, error.message);
-        setTimeout(() => { this.notices.delete(uuid); this.render(); }, 8000);
-      } else {
-        entry.error = "Pas envoyé : la connexion au serveur a échoué.";
-      }
-    }
-    this.render();
-    this.poller.poll();
-  }
-
-  countdownText(entry) {
-    return `${entry.label} dans ${Math.max(1, Math.ceil((entry.deadline - Date.now()) / 1000))} s`;
-  }
-
-  /** Décompte mis à jour sur place : redessiner ferait perdre un appui sur « Annuler ». */
-  updateCountdowns() {
-    for (const element of document.querySelectorAll("[data-track-countdown]")) {
-      const entry = this.pending.get(element.dataset.trackCountdown);
-      if (entry) {
-        element.textContent = this.countdownText(entry);
-      }
-    }
+    return minutesSince(date, this.now());
   }
 
   // --- Affichage ---
@@ -194,8 +115,8 @@ export class TillTracking {
   }
 
   renderSummary() {
-    const ready = this.orders.filter((o) => o.status === "ready" && !this.pending.has(o.uuid));
-    const kitchen = this.orders.filter((o) => o.status === "new" || o.status === "prep");
+    const ready = this.orders.filter((o) => o.status === "ready");
+    const kitchen = this.orders.filter((o) => stage(o.status) === "new");
     const oldest = kitchen.length ? Math.max(...kitchen.map((o) => this.minutesSince(o.createdAt))) : 0;
 
     const parts = ["Suivi"];
@@ -205,7 +126,7 @@ export class TillTracking {
     parts.push(kitchen.length ? `${kitchen.length} en cuisine · ${oldest} min` : "rien en cuisine");
     const button = $("till-track");
     button.textContent = parts.join(" · ");
-    button.classList.toggle("late", oldest >= LATE_MINUTES);
+    button.classList.toggle("late", kitchen.some((o) => isLate(o, this.now())));
     button.classList.toggle("has-ready", ready.length > 0);
   }
 
@@ -231,49 +152,15 @@ export class TillTracking {
   row(order) {
     const ready = order.status === "ready";
     const minutes = this.minutesSince(ready ? order.updatedAt : order.createdAt);
-    const late = !ready && minutes >= LATE_MINUTES;
-    const notice = this.notices.get(order.uuid);
+    const late = isLate(order, this.now());
 
-    return el("li", { class: ["track-row", order.status, late ? "late" : ""].filter(Boolean).join(" ") }, [
+    return el("li", { class: ["track-row", statusClass(order.status), late ? "late" : ""].filter(Boolean).join(" ") }, [
       el("span", { class: "track-number", text: order.displayNumber }),
-      el("span", { class: `pill ${order.status}`, text: STATUS_LABELS[order.status] }),
+      el("span", { class: `pill ${statusClass(order.status)}`, text: statusLabel(order) }),
       el("span", { class: "track-time num", text: ready ? `depuis ${minutes} min` : `${minutes} min` }),
       late ? el("span", { class: "track-late", text: "En retard" }) : null,
       order.tableNumber != null ? el("span", { class: "tag tag-table", text: `Table ${order.tableNumber}` }) : null,
       order.mine ? el("span", { class: "tag", text: "Cette caisse" }) : null,
-      ready ? this.serveAction(order) : null,
-      notice ? el("span", { class: "track-error", attrs: { role: "status" }, text: notice }) : null,
-    ]);
-  }
-
-  serveAction(order) {
-    const entry = this.pending.get(order.uuid);
-    if (!entry) {
-      const label = handOverLabel(order.tableNumber);
-      return el("button", {
-        class: "btn btn-small act-served",
-        text: label,
-        attrs: { type: "button", "aria-label": `${label} : commande ${order.displayNumber}` },
-        on: { click: () => this.press(order) },
-      });
-    }
-
-    const message = entry.sending ? "Envoi…" : entry.error ?? this.countdownText(entry);
-    return el("span", { class: "track-actions" }, [
-      el("span", {
-        class: entry.error ? "track-error" : "track-countdown",
-        attrs: { role: "status", "data-track-countdown": entry.sending || entry.error ? null : order.uuid },
-        text: message,
-      }),
-      el("button", {
-        class: "btn btn-small",
-        text: "Annuler",
-        attrs: { type: "button", disabled: entry.sending, "aria-label": `Annuler la remise de la commande ${order.displayNumber}` },
-        on: { click: () => { this.cancelPending(order.uuid); this.render(); } },
-      }),
-      entry.error
-        ? el("button", { class: "btn btn-small", text: "Réessayer", attrs: { type: "button" }, on: { click: () => this.send(order.uuid) } })
-        : null,
     ]);
   }
 }

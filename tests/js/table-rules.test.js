@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { counterTitle, eraseDigit, handOverLabel, matchesTracking, parseTable, pressDigit, tableForOrder, tableMessage, zoneBadge } from "../../public/js/table-rules.js";
+import { counterTitle, eraseDigit, matchesTracking, parseTable, pressDigit, tableForOrder, tableMessage, zoneBadge } from "../../public/js/table-rules.js";
 
 const type = (keys) => [...keys].reduce((entry, key) => pressDigit(entry, key), "");
 
@@ -74,13 +74,6 @@ test("suivi : recherche par numéro de commande ou de table, filtre « À table 
   assert.ok(matchesTracking(atTable, { tableOnly: true }));
   assert.ok(!matchesTracking(counter, { tableOnly: true }));
   assert.ok(!matchesTracking(atTable, { tableOnly: true, search: "B" }));
-});
-
-test("remise : au client au comptoir, au livreur pour une commande à table", () => {
-  assert.equal(handOverLabel(null), "Remise au client");
-  assert.equal(handOverLabel(undefined), "Remise au client");
-  assert.equal(handOverLabel(304), "Remise au livreur");
-  assert.equal(handOverLabel(7), "Remise au livreur");
 });
 
 test("zone : libellé écrit et couleur, qui se répète au-delà de trois zones", () => {

@@ -21,9 +21,9 @@ body:json {
 }
 
 script:pre-request {
-  // Étape suivante de la commande lue par « 1. Commandes en cours »
-  const next = { new: "prep", prep: "ready", ready: "served" };
-  bru.setVar("kitchenNextStatus", next[bru.getVar("kitchenOrderStatus")] || "prep");
+  // Étape suivante de la commande lue par « 1. Commandes en cours » (prep : ancienne étape, passe aussi en ready)
+  const next = { new: "ready", prep: "ready", ready: "served" };
+  bru.setVar("kitchenNextStatus", next[bru.getVar("kitchenOrderStatus")] || "ready");
 }
 
 script:post-response {
@@ -43,7 +43,7 @@ tests {
 }
 
 docs {
-  Fait passer la commande lue par « 1. Commandes en cours » à l'étape suivante : nouvelle → en préparation → prête → remise au client.
+  Fait passer la commande lue par « 1. Commandes en cours » à l'étape suivante : « En cuisine » (new) → « Prête » (ready) → « Partie » ou « Remise » (served). La passe est le seul poste qui fait avancer une commande.
 
-  Relancez la requête pour avancer encore. Une fois remise au client, la commande quitte la liste : relancez « 1. Commandes en cours » pour en prendre une autre.
+  Relancez la requête pour avancer encore. Une fois partie, la commande passe dans `recent` (« Parties récemment ») : « 4. Revenu à la passe » la remet en « Prête ».
 }

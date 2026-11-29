@@ -23,11 +23,14 @@ Pour **couper le réseau** de la caisse : mode avion sur la tablette (ou partage
 | [ ] | **3. Chrome fermé, puis réseau rétabli.** Avec des commandes en attente, fermez complètement Chrome (bouton des applications récentes d'Android, puis balayer Chrome). Rouvrez l'icône « Comptoir », puis rétablissez le réseau. | Les commandes en attente sont toujours là à la réouverture. Moins d'une minute après le retour du réseau, l'en-tête n'affiche plus rien en attente. Les plats arrivent en cuisine. | |
 | [ ] | **4. Vérification dans le Carnet de bord.** Dans l'administration, **Carnet de bord** de « Essai maison ». | Chaque commande encaissée pendant l'essai y est, **une seule fois**, avec le bon numéro (lettre de la caisse et numéro donné au client), le bon montant et le bon moyen de paiement. Le nombre de commandes a augmenté exactement du nombre encaissé. | |
 | [ ] | **5. Désappairage refusé.** Coupez le réseau, encaissez une commande, puis ouvrez « Tablette » (appui maintenu 2 secondes) et essayez de désappairer. | La tablette **refuse** : un message indique qu'une commande attend d'être envoyée. Rétablissez le réseau, attendez l'envoi : le désappairage n'est plus bloqué (inutile d'aller au bout). | |
+| [ ] | **6. Circuit de la passe, au comptoir.** Encaissez un plat sans table. À la passe, touchez « Prête », puis « Remise au client ». | La commande va de « À préparer » à « Prêt à partir », puis disparaît dans « Parties récemment ». Sur la caisse, le panneau « Suivi » affiche « En cuisine », puis « Prête », **sans aucun bouton** pour changer l'étape. | |
+| [ ] | **7. Commande à table, plateau revenu** (événement avec « Service à table »). Encaissez un plat pour la table 304. À la passe : « Prête », « Partie », puis, dans « Parties récemment », « Revenu à la passe ». | « Partie · table 304 » et l'heure s'affichent ; après « Revenu à la passe », la commande est de nouveau « Prête », colonne « Prêt à partir ». Dans le Carnet de bord, la commande est « Prête ». | |
+| [ ] | **8. Mêmes étapes partout.** Comparez une même commande sur la caisse (« Suivi »), la passe, l'écran Arrivées s'il y en a un, et le Carnet de bord. | Même libellé et même couleur sur chaque écran : « En cuisine » (or), « Prête » (vert sauge), « Remise » ou « Partie » (neutre), « Annulée » (rouge). | |
 
 ## Après l'essai
 
 - [ ] Sur la caisse, l'en-tête n'affiche plus rien en attente ni « À vérifier ».
-- [ ] Les commandes de l'essai sont passées en cuisine jusqu'à « Remise au client » (« Remise au livreur » à table), ou annulées dans le Carnet de bord.
+- [ ] Les commandes de l'essai sont passées à la passe jusqu'à « Remise au client » (« Partie » à table), ou annulées dans le Carnet de bord.
 - [ ] Avant d'activer l'événement du stand de Noël, la règle de la [Clôture](cloture.md) est respectée : aucune commande en attente sur aucune caisse.
 - [ ] Ce qui a coincé est noté ci-dessous, et signalé pour correction avant le stand de Noël.
 

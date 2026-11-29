@@ -26,7 +26,7 @@ tests {
   });
 
   test("le message indique les états possibles", function () {
-    expect(res.body.error).to.include("prep, ready, served");
+    expect(res.body.error).to.include("ready, served");
   });
 }
 

@@ -24,8 +24,8 @@ WITH_KITCHEN="
   caisse/1-menu.bru caisse/7-menu-inchange.bru
   caisse/2-creer-une-commande.bru caisse/3-rejouer-la-commande.bru
   cuisine/1-commandes-en-cours.bru cuisine/3-rien-de-neuf.bru
-  cuisine/2-faire-avancer.bru cuisine/2-faire-avancer.bru
-  caisse/4-suivi-des-commandes.bru caisse/5-remise-au-client.bru
+  cuisine/2-faire-avancer.bru cuisine/2-faire-avancer.bru cuisine/4-revenu-a-la-passe.bru
+  caisse/4-suivi-des-commandes.bru
   caisse/6-commande-hors-ligne.bru caisse/8-commande-a-table.bru
   caisse/9-categorie-hors-ligne.bru
   arrivees

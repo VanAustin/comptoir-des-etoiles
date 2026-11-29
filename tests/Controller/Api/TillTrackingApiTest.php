@@ -47,17 +47,13 @@ class TillTrackingApiTest extends WebTestCase
     }
 
     #[DataProvider('otherRoles')]
-    public function testOnlyTillsCanFollowAndServeOrders(DeviceRole $role): void
+    public function testOnlyTillsCanFollowOrders(DeviceRole $role): void
     {
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
         [, $token] = self::createPairedDevice($this->event, 'Autre tablette', $role);
 
         $this->client->request('GET', '/api/till/orders', server: $this->auth($token));
         self::assertResponseStatusCodeSame(403);
-
-        $this->serve($order, $token);
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(OrderStatus::Ready, $this->reload($order)->getStatus());
     }
 
     public function testListsOpenOrdersOfAllTillsWithoutAmountsOrItems(): void
@@ -96,60 +92,48 @@ class TillTrackingApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(304);
     }
 
-    public function testReadyOrderIsServedAtTheCounter(): void
+    // --- La caisse ne change jamais l'état d'une commande : seule la passe le fait ---
+
+    /** @return iterable<string, array{OrderStatus}> */
+    public static function anyStatus(): iterable
     {
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, letter: 'B');
-        $before = self::revisionsOf($this->event->getId());
-
-        $data = $this->serve($order);
-
-        self::assertResponseStatusCodeSame(200);
-        self::assertSame('served', $data['status']);
-        self::assertRevisionsMoved($before, 1, 0, $this->event->getId());
-        self::assertSame(OrderStatus::Served, $this->reload($order)->getStatus());
-        self::assertSame([], $this->list()['orders']);
+        foreach (OrderStatus::cases() as $status) {
+            yield $status->value => [$status];
+        }
     }
 
-    public function testServingTwiceChangesNothing(): void
-    {
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
-
-        $this->serve($order);
-
-        self::assertResponseStatusCodeSame(200);
-        self::assertSame(OrderStatus::Served, $this->reload($order)->getStatus());
-    }
-
-    /** @return iterable<string, array{OrderStatus, string}> */
-    public static function notServable(): iterable
-    {
-        yield 'nouvelle' => [OrderStatus::New, 'pas encore prête'];
-        yield 'en préparation' => [OrderStatus::Prep, 'pas encore prête'];
-        yield 'annulée' => [OrderStatus::Cancelled, 'annulée'];
-    }
-
-    #[DataProvider('notServable')]
-    public function testOnlyReadyOrdersCanBeServed(OrderStatus $status, string $message): void
+    #[DataProvider('anyStatus')]
+    public function testTillCannotChangeTheStatusOfAnOrder(OrderStatus $status): void
     {
         $order = self::createOrder($this->event, [[$this->crepe, 1]], $status);
+        $before = self::revisionsOf($this->event->getId());
 
-        $data = $this->serve($order);
+        foreach (['ready', 'served', 'prep', 'cancelled'] as $asked) {
+            $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => $asked], $this->auth());
+            self::assertResponseStatusCodeSame(403, 'changer l\'état : réservé à la tablette cuisine');
+        }
+        $this->client->request('POST', '/api/orders/'.$order->getUuid().'/return', server: $this->auth());
+        self::assertResponseStatusCodeSame(403, 'retour à la passe : réservé à la tablette cuisine');
 
-        self::assertResponseStatusCodeSame(409);
-        self::assertStringContainsString($message, $data['error']);
-        self::assertSame($status->value, $data['order']['status']);
         self::assertSame($status, $this->reload($order)->getStatus());
+        self::assertRevisionsMoved($before, 0, 0, $this->event->getId(), 'rien n\'a changé');
     }
 
-    public function testOrderOfAnotherEventCannotBeServed(): void
+    public function testFormerServeAtTheCounterRouteIsGone(): void
     {
-        $other = self::createEvent('Carnaval', active: false);
-        $order = self::createOrder($other, [[self::createProduct($other, 'Beignet', kitchen: true), 1]], OrderStatus::Ready);
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
 
-        $this->serve($order);
+        $this->client->request('POST', '/api/till/orders/'.$order->getUuid().'/served', server: $this->auth());
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame(OrderStatus::Ready, $this->reload($order)->getStatus());
+    }
+
+    public function testTrackingAcceptsOnlyReading(): void
+    {
+        $this->client->request('POST', '/api/till/orders', server: $this->auth());
+
+        self::assertResponseStatusCodeSame(405);
     }
 
     /** @return array<string, string> */
@@ -167,13 +151,6 @@ class TillTrackingApiTest extends WebTestCase
         return json_decode((string) $this->client->getResponse()->getContent(), true);
     }
 
-    /** @return array<string, mixed> */
-    private function serve(Order $order, ?string $token = null): array
-    {
-        $this->client->request('POST', '/api/till/orders/'.$order->getUuid().'/served', server: $this->auth($token));
-
-        return json_decode((string) $this->client->getResponse()->getContent(), true) ?? [];
-    }
 
     private function reload(Order $order): Order
     {

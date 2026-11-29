@@ -2,10 +2,7 @@
 
 {% block title %}Carnet de bord · Administration{% endblock %}
 
-{% macro pill(status, labels) %}
-    {% set classes = {new: '', prep: 'prep', ready: 'ready', served: 'served', cancelled: 'pill-revoked'} %}
-    <span class="pill {{ classes[status] }}">{{ labels[status] }}</span>
-{% endmacro %}
+{% import 'order/_status.html.twig' as order_status %}
 
 {% block body %}
     <div class="section-head">
@@ -156,7 +153,7 @@
                 <label for="etat">État</label>
                 <select name="etat" id="etat">
                     <option value="">Tous</option>
-                    {% for value, label in status_labels %}
+                    {% for value, label in status_filters %}
                         <option value="{{ value }}"{{ filters.etat == value ? ' selected' }}>{{ label }}</option>
                     {% endfor %}
                 </select>
@@ -204,7 +201,7 @@
                                 </td>
                                 <td class="num" data-label="Montant">{{ order.totalCents|euros }}</td>
                                 <td data-label="Paiement">{{ order.paymentMethod.value == 'card' ? 'Carte' : 'Espèces' }}{% if order.changeCents is not null and order.changeCents < 0 %} <span class="pill pill-revoked">écart</span>{% endif %}</td>
-                                <td data-label="État">{{ _self.pill(order.status.value, status_labels) }}</td>
+                                <td data-label="État">{{ order_status.pill(order) }}</td>
                                 <td class="actions">
                                     {% if order.status.value != 'cancelled' %}
                                         <a class="btn btn-small" href="{{ path('admin_logbook_cancel', {id: order.id}) }}">Annuler</a>

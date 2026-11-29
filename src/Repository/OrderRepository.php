@@ -60,6 +60,34 @@ class OrderRepository extends ServiceEntityRepository
     }
 
     /**
+     * Commandes passées en cuisine et parties (ou remises) depuis $since, la plus récente en premier :
+     * « Parties récemment » de la cuisine, pour un plateau revenu à la passe. Les commandes servies
+     * dès l'encaissement (rien pour la cuisine) n'y sont pas.
+     *
+     * @return list<Order>
+     */
+    public function findRecentlyServedFromKitchen(Event $event, \DateTimeImmutable $since): array
+    {
+        /** @var list<Order> $served */
+        $served = $this->createQueryBuilder('o')
+            ->addSelect('l')
+            ->leftJoin('o.lines', 'l')
+            ->where('o.event = :event')
+            ->andWhere('o.status = :served')
+            ->andWhere('o.updatedAt >= :since')
+            ->setParameter('event', $event)
+            ->setParameter('served', OrderStatus::Served->value)
+            ->setParameter('since', $since)
+            ->orderBy('o.updatedAt', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->addOrderBy('l.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter($served, static fn (Order $order): bool => $order->hasKitchenItem()));
+    }
+
+    /**
      * Toutes les commandes de l'événement avec leurs lignes, de la plus récente à la plus ancienne
      * (Carnet de bord). Quelques centaines au plus pour un événement de l'association.
      *

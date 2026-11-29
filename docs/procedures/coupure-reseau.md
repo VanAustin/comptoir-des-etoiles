@@ -29,7 +29,7 @@ Sans réseau, **les caisses continuent d'encaisser** : chaque commande est gard�
 ### Cuisine
 
 1. Travaillez à partir des **tickets papier**, dans l'ordre d'arrivée.
-2. Les boutons « Je prépare », « Prête », « Remise au client » (ou « Remise au livreur ») ne partent pas : le message « Pas envoyé : la connexion au serveur a échoué » s'affiche. Ce n'est pas grave.
+2. Les boutons « Prête », « Remise au client » (ou « Partie ») ne partent pas : le message « Pas envoyé : la connexion au serveur a échoué » s'affiche. Ce n'est pas grave.
 3. Commande prête : **annoncez le numéro à voix haute** (ou écrivez-le sur une ardoise près du comptoir).
 
 ### Arrivées (s'il y en a un)
@@ -47,7 +47,7 @@ Pendant que le service continue, une personne s'en occupe :
 ## Au retour du réseau
 
 1. Les écrans cuisine et Arrivées se reconnectent tout seuls et relisent toutes les commandes en cours. Les caisses envoient toutes seules leurs commandes en attente, dans l'ordre. L'en-tête de chaque caisse ne doit plus afficher « en attente d'envoi » au bout d'une minute environ.
-2. Les commandes de la coupure **apparaissent en cuisine**, alors qu'elles ont déjà été préparées sur papier. Pour chacune, appuyez successivement sur « Je prépare », « Prête », puis « Remise au client » si le client a été servi (« Remise au livreur » si le plateau est parti). Jetez le ticket papier correspondant.
+2. Les commandes de la coupure **apparaissent en cuisine**, alors qu'elles ont déjà été préparées sur papier. Pour chacune, à la passe, appuyez sur « Prête », puis « Remise au client » si le client a été servi (« Partie » si le plateau est parti). Jetez le ticket papier correspondant.
 3. Une commande **« À vérifier »** sur une caisse : le serveur l'a refusée. Elle n'est jamais effacée toute seule. Appelez le ou la responsable : elle garde tout son détail (articles, montant, paiement). Ressaisissez-la si besoin, puis touchez « Ressaisie faite : retirer » (deux appuis).
 4. Les commandes encaissées pendant la coupure dont le prix avait changé entre-temps apparaissent comme des **écarts** dans le Carnet de bord : voir [Clôture](cloture.md).
 
@@ -58,5 +58,5 @@ Pendant la répétition générale :
 1. Passez **une caisse en mode avion** pendant 5 minutes.
 2. Encaissez 3 commandes, dont 2 avec des plats, une en espèces, une par carte. Faites le circuit papier jusqu'à la cuisine.
 3. Coupez aussi le réseau de la cuisine : vérifiez le message, et que l'équipe sait travailler au papier.
-4. Rétablissez le réseau : les 3 commandes doivent arriver en cuisine et dans le Carnet de bord, sans doublon. Faites-les avancer jusqu'à « Remise au client ».
+4. Rétablissez le réseau : les 3 commandes doivent arriver en cuisine et dans le Carnet de bord, sans doublon. Faites-les avancer à la passe : « Prête », puis « Remise au client ».
 5. Notez le temps qu'a pris le retour à la normale, et ce qui a coincé.

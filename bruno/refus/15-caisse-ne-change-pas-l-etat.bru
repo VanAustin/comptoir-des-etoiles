@@ -1,0 +1,31 @@
+meta {
+  name: 15. Une caisse ne change pas l'état
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/orders/{{kitchenOrderUuid}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+body:json {
+  {
+    "status": "served"
+  }
+}
+
+tests {
+  test("refusé (403)", function () {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  Seule la passe (tablette **cuisine**) fait avancer une commande : la caisse encaisse, elle ne touche jamais à l'état. Lancez d'abord « Cuisine / 1. Commandes en cours ».
+}
