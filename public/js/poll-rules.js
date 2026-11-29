@@ -8,6 +8,8 @@
 export const INTERVALS = {
   kitchen: { normal: 3000, fast: 2000 },
   board: { normal: 3000, fast: 2000 },
+  // « En direct » (administration) : même rythme que la cuisine
+  live: { normal: 3000, fast: 2000 },
   tracking: { normal: 10000 },
   menu: { normal: 30000 },
 };

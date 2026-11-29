@@ -1,0 +1,48 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}En direct · Administration{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/css/live.css">
+{% endblock %}
+
+{% block javascripts %}
+    {% if event %}
+        <script type="module" src="{{ app.request.basePath }}/js/live.js"></script>
+    {% endif %}
+{% endblock %}
+
+{#
+  Lecture seule : aucun bouton qui change une commande. Seule la passe (tablette Cuisine)
+  fait avancer une commande ; l'annulation se fait dans le Carnet de bord.
+#}
+{% block body %}
+    <div class="section-head">
+        <div>
+            <h1>En direct</h1>
+            {% if event %}
+                <p class="lede">« {{ event.name }} » : toutes les commandes, mises à jour toutes les 3 secondes. Lecture seule : seule la passe fait avancer une commande.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not event %}
+        <p class="card empty">Aucun événement actif : activez l'événement du jour dans <a href="{{ path('admin_event_index') }}">Événements</a>.</p>
+    {% else %}
+        <section class="live" id="live" data-url="{{ path('admin_live_orders') }}">
+            <noscript><p class="alert alert-error">Cette page a besoin de JavaScript. Ouvrez-la dans Chrome.</p></noscript>
+            <p id="live-fatal" class="alert alert-error" role="status" hidden><span id="live-fatal-text"></span> <a id="live-fatal-login" href="{{ path('app_login') }}">Se connecter</a></p>
+            <p id="live-offline" class="alert alert-error" role="status" hidden>Connexion perdue : la liste n'est peut-être plus à jour. Nouvel essai automatique…</p>
+
+            <p class="live-summary" id="live-summary" aria-live="polite">Chargement des commandes…</p>
+
+            <div class="field">
+                <label for="live-search">Rechercher un numéro de commande ou de table</label>
+                <input type="search" id="live-search" class="num" autocomplete="off" autocapitalize="characters" placeholder="B12 ou 304">
+            </div>
+
+            <ul class="live-list" id="live-list"></ul>
+            <p class="empty" id="live-none" hidden></p>
+        </section>
+    {% endif %}
+{% endblock %}

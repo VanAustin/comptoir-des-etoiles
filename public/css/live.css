@@ -1,0 +1,29 @@
+/* Page « En direct » (administration) : pensée d'abord pour un téléphone.
+   Couleurs : uniquement les variables de tokens.css ; chaque étape a sa couleur et son libellé (base.css). */
+
+.live { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.live .alert { margin: 0; }
+.live-summary { margin: 0; font-weight: 700; color: var(--encre); }
+.live .field input { font-size: 20px; min-height: var(--tactile); }
+
+.live-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Une ligne par commande : numéro et étape, puis table, heure et attente */
+.live-row {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; padding: 10px 14px;
+  background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--kraft); border-radius: var(--rayon-bouton);
+}
+.live-row.st-new { border-left-color: var(--or); }
+.live-row.st-ready { border-left-color: var(--sauge); }
+.live-row.st-cancelled { border-left-color: var(--erreur); }
+.live-row.late { border-left-color: var(--erreur); }
+.live-number { font: 800 26px/1 var(--f-titre); grid-row: span 2; min-width: 64px; }
+.live-row .pill { justify-self: start; font-size: 14px; }
+.live-table { font-weight: 700; color: var(--encre); }
+.live-time, .live-wait { font-size: 15px; color: var(--encre-douce); }
+.live-row.late .live-wait { color: var(--erreur); font-weight: 700; }
+.live-row.st-cancelled .live-number { text-decoration: line-through; }
+
+@media (min-width: 600px) {
+  .live-row { grid-template-columns: 80px auto 1fr auto auto; }
+  .live-number { grid-row: auto; }
+}

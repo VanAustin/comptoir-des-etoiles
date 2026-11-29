@@ -88,6 +88,23 @@ class OrderRepository extends ServiceEntityRepository
     }
 
     /**
+     * Toutes les commandes de l'événement, sans leurs lignes, de la plus ancienne à la plus récente
+     * (page « En direct ») : numéros, étapes, tables et heures seulement.
+     *
+     * @return list<Order>
+     */
+    public function findAllStepsForEvent(Event $event): array
+    {
+        return $this->createQueryBuilder('o')
+            ->where('o.event = :event')
+            ->setParameter('event', $event)
+            ->orderBy('o.createdAt', 'ASC')
+            ->addOrderBy('o.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Toutes les commandes de l'événement avec leurs lignes, de la plus récente à la plus ancienne
      * (Carnet de bord). Quelques centaines au plus pour un événement de l'association.
      *

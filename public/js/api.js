@@ -1,4 +1,5 @@
 // Appels à l'API des tablettes : jeton dans l'en-tête Authorization, réponses JSON.
+// Exception : la page « En direct » de l'administration lit avec la session (option session).
 
 import { getPairing } from "./device-store.js";
 import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
@@ -17,12 +18,12 @@ export class ApiError extends Error {
   }
 }
 
-async function send(path, { method = "GET", body, auth = true, headers: extra = {}, cache = "default", timeout }) {
+async function send(path, { method = "GET", body, auth = true, session = false, headers: extra = {}, cache = "default", timeout }) {
   const headers = { Accept: "application/json", ...extra };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (auth) {
+  if (auth && !session) {
     const pairing = await getPairing();
     if (pairing?.token) {
       headers.Authorization = `Bearer ${pairing.token}`;
@@ -38,7 +39,9 @@ async function send(path, { method = "GET", body, auth = true, headers: extra = 
       // Réseau 4G instable : une requête sans réponse est abandonnée au bout du délai
       signal: timeout ? AbortSignal.timeout(timeout) : undefined,
       // Les tablettes n'utilisent jamais le cookie de session de l'administration
-      credentials: "omit",
+      credentials: session ? "same-origin" : "omit",
+      // Session expirée : le serveur renvoie vers la connexion, à ne pas suivre (voir apiPoll)
+      redirect: session ? "manual" : "follow",
     });
   } catch {
     throw new ApiError("Le serveur ne répond pas. Vérifiez la connexion de la tablette, puis réessayez.", 0);
@@ -69,12 +72,16 @@ export async function apiFetch(path, options = {}) {
  *
  * @param {string} path
  * @param {string|null} etag empreinte de la réponse précédente
+ * @param {{session?: boolean}} options session : page de l'administration, sans jeton de tablette
  * @returns {Promise<{data: object|null, etag: string|null, date: string|null}>}
  *   date : en-tête Date, l'heure du serveur (aussi sur une 304)
  */
-export async function apiPoll(path, etag) {
+export async function apiPoll(path, etag, { session = false } = {}) {
   // no-store : le navigateur ne répond pas lui-même 200 depuis son cache, le 304 arrive jusqu'ici
-  const response = await send(path, { headers: etag ? { "If-None-Match": etag } : {}, cache: "no-store", timeout: REQUEST_TIMEOUT_MS });
+  const response = await send(path, { session, headers: etag ? { "If-None-Match": etag } : {}, cache: "no-store", timeout: REQUEST_TIMEOUT_MS });
+  if (response.type === "opaqueredirect") {
+    throw new ApiError("Votre session a expiré. Reconnectez-vous pour suivre les commandes.", 401);
+  }
   const date = response.headers.get("Date");
   if (response.status === 304) {
     return { data: null, etag, date };
