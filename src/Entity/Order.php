@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\LineKind;
 use App\Enum\OrderStatus;
 use App\Enum\PaymentMethod;
 use App\Repository\OrderRepository;
@@ -236,5 +237,17 @@ class Order
         }
 
         return $this;
+    }
+
+    /** Au moins un article passe en cuisine (figé à la vente) : la commande est passée par la passe. */
+    public function hasKitchenItem(): bool
+    {
+        foreach ($this->lines as $line) {
+            if (LineKind::Article === $line->getKind() && $line->goesToKitchen()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

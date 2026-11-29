@@ -4,7 +4,7 @@ Adresse du site : ______________________________ Responsable : _________________
 
 Les tablettes passent par le **partage de connexion d'un téléphone**. Un second téléphone est prêt en secours. Pour un stand sans cuisine (stand de Noël), seules les caisses servent : ignorez ce qui concerne la cuisine et l'écran Arrivées. L'écran Arrivées est **optionnel** : sans lui, la cuisine appelle les numéros à voix haute à la passe.
 
-Service à table (Loto) : les livreurs ont leur propre fiche, [Livreur](livreur.md).
+**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son « Suivi » sert seulement à répondre : « où en est ma B12 ? »). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Prête », puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
 
 ## 1. Le téléphone, avant d'allumer les tablettes
 
@@ -43,7 +43,7 @@ Aucune commande n'est perdue pendant ce temps : la caisse les garde.
 - **Arrivées** (s'il y en a un) : ne vous y fiez plus jusqu'au retour du réseau.
 - **Jamais** : effacer les données de Chrome, désinstaller l'application, changer la tablette d'une caisse. Les commandes gardées seraient perdues.
 
-Au retour du réseau, tout repart seul. En cuisine, faites avancer les commandes déjà servies sur papier jusqu'à « Remise au client » (« Remise au livreur » pour une commande à table). Une commande « À vérifier » sur une caisse : appelez le ou la responsable. Détail : fiche [Coupure réseau](coupure-reseau.md).
+Au retour du réseau, tout repart seul. À la passe, faites avancer les commandes déjà servies sur papier : « Prête », puis « Remise au client » (« Partie » pour une commande à table). Une commande « À vérifier » sur une caisse : appelez le ou la responsable. Détail : fiche [Coupure réseau](coupure-reseau.md).
 
 ## 5. En fin de soirée
 

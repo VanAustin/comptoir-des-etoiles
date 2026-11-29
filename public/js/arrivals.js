@@ -1,4 +1,4 @@
-// Écran Arrivées : numéros prêts et en préparation, lus de loin, mis à jour toutes les 3 secondes
+// Écran Arrivées : numéros prêts et en cuisine, lus de loin, mis à jour toutes les 3 secondes
 // (2 secondes pendant les 30 secondes qui suivent un changement).
 // Un numéro qui vient d'être prêt est mis en évidence quelques secondes, avec un carillon.
 

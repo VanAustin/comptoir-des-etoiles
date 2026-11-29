@@ -1,46 +1,32 @@
-// Écran Cuisine : tickets des commandes en cours, mis à jour toutes les 3 secondes
-// (2 secondes pendant les 30 secondes qui suivent un changement).
-// Chaque appui (« Je prépare », « Prête », « Remise au client » ou « Remise au livreur » pour une
-// commande à table, touchée quand le plateau part) part après 5 secondes, le temps de l'annuler.
-// Commande à table : numéro de table en grand et zone du livreur (couleur et libellé écrit).
+// Écran Cuisine (la passe) : seul poste qui fait avancer une commande. Mis à jour toutes les
+// 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
+// Deux colonnes : « À préparer » (bouton « Prête ») et « Prêt à partir » (bouton « Partie » pour
+// une commande à table, quand le plateau part ; « Remise au client » au comptoir). En bas,
+// « Parties récemment » (15 minutes) : « Revenu à la passe » remet une commande en « Prête ».
+// Chaque appui part après 5 secondes, le temps de l'annuler.
 
 import { apiFetch, ApiError } from "./api.js";
 import { getPairing } from "./device-store.js";
 import { el } from "./dom.js";
+import { canReturnToPass, handOverAction, isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn, Sound } from "./screen.js";
-import { counterTitle, handOverLabel, zoneBadge } from "./table-rules.js";
+import { counterTitle, zoneBadge } from "./table-rules.js";
 
-const LATE_MINUTES = 10;
 const UNDO_SECONDS = 5;
-const NEXT = { new: "prep", prep: "ready", ready: "served" };
-const STATUS_LABELS = { new: "Nouvelle", prep: "En préparation", ready: "Prête" };
-const ACTIONS = {
-  new: { label: "Je prépare", class: "act-prep" },
-  prep: { label: "Prête", class: "act-ready" },
-  ready: { class: "act-served" },
-};
-
-/** Libellé d'un état ; « served » : remise au client, ou au livreur pour une commande à table. */
-function statusLabel(status, order) {
-  return status === "served" ? handOverLabel(order.tableNumber) : STATUS_LABELS[status];
-}
-
-/** Libellé du bouton de l'état suivant. */
-function actionLabel(order) {
-  return order.status === "ready" ? handOverLabel(order.tableNumber) : ACTIONS[order.status].label;
-}
 
 const $ = (id) => document.getElementById(id);
 
-/** Commandes telles que le serveur les a renvoyées, de la plus ancienne à la plus récente. */
+/** Commandes en cours telles que le serveur les a renvoyées, de la plus ancienne à la plus récente. */
 let orders = [];
+/** Commandes parties depuis moins de 15 minutes, la plus récente en premier. */
+let recent = [];
 /** Écart entre l'heure du serveur et celle de la tablette, en millisecondes. */
 let clockOffset = 0;
 let firstLoad = true;
 /**
  * Appuis en attente, par UUID de commande :
- * {status, deadline, timer, sending, error}. Le ticket affiche déjà l'état demandé.
+ * {kind, url, body, label, deadline, timer, sending, error}.
  */
 const pending = new Map();
 /** Messages affichés quelques secondes sur un ticket (refus du serveur). */
@@ -60,6 +46,8 @@ const poller = new Poller("/api/orders", {
   onError: (error) => setOffline(error),
   onFatal: (error) => showStatus(error.message, { pairLink: true }),
 });
+
+const serverNow = () => Date.now() + clockOffset;
 
 function showStatus(message, { pairLink = false } = {}) {
   $("kitchen-status-text").textContent = message;
@@ -94,7 +82,7 @@ async function start() {
   $("kitchen-status").hidden = true;
   $("kitchen-main").hidden = false;
   poller.start();
-  // Temps d'attente à jour même quand rien ne change
+  // Temps d'attente et « Parties récemment » à jour même quand rien ne change
   setInterval(render, 15000);
 }
 
@@ -126,20 +114,25 @@ function renderSoundHint() {
 
 function receive(data) {
   const known = new Set(orders.map((order) => order.uuid));
-  const arrived = data.orders.some((order) => order.status === "new" && !known.has(order.uuid));
+  const arrived = data.orders.some((order) => stage(order.status) === "new" && !known.has(order.uuid));
   if (arrived && !firstLoad) {
     sound.play("bip");
   }
   firstLoad = false;
 
   orders = data.orders;
-  // Un appui en attente sur une commande qui n'est plus en cours (remise par une autre tablette…) est abandonné
+  recent = data.recent ?? [];
+  // Un appui en attente sur une commande qui n'est plus à l'écran (annulée…) est abandonné
   for (const uuid of pending.keys()) {
-    if (!orders.some((order) => order.uuid === uuid)) {
+    if (!findOrder(uuid)) {
       cancelPending(uuid);
     }
   }
   render();
+}
+
+function findOrder(uuid) {
+  return orders.find((o) => o.uuid === uuid) ?? recent.find((o) => o.uuid === uuid) ?? null;
 }
 
 function setOffline(error) {
@@ -150,7 +143,7 @@ function setOffline(error) {
     return;
   }
   if (!box.dataset.since) {
-    box.dataset.since = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    box.dataset.since = shortTime(new Date());
   }
   box.textContent = `Connexion au serveur perdue depuis ${box.dataset.since} : les commandes affichées ne sont peut-être plus à jour. Nouvel essai automatique…`;
   box.hidden = false;
@@ -158,9 +151,21 @@ function setOffline(error) {
 
 // --- Appuis avec délai d'annulation ---
 
-function press(order) {
-  const status = NEXT[order.status];
-  const entry = { status, deadline: Date.now() + UNDO_SECONDS * 1000, timer: null, sending: false, error: null };
+/** Prochaine étape d'une commande : « Prête », puis « Partie » ou « Remise au client ». */
+function nextStep(order) {
+  if (order.status === "ready") {
+    return { kind: "served", url: `/api/orders/${order.uuid}/status`, body: { status: "served" }, label: handOverAction(order) };
+  }
+  return { kind: "ready", url: `/api/orders/${order.uuid}/status`, body: { status: "ready" }, label: "Prête" };
+}
+
+/** Plateau revenu à la passe : la commande partie redevient « Prête ». */
+function returnStep(order) {
+  return { kind: "return", url: `/api/orders/${order.uuid}/return`, body: null, label: "Revenu à la passe" };
+}
+
+function press(order, step) {
+  const entry = { ...step, deadline: Date.now() + UNDO_SECONDS * 1000, timer: null, sending: false, error: null };
   entry.timer = setInterval(() => {
     if (Date.now() >= entry.deadline) {
       clearInterval(entry.timer);
@@ -192,7 +197,7 @@ async function send(uuid) {
   render();
 
   try {
-    const order = await apiFetch(`/api/orders/${uuid}/status`, { method: "POST", body: { status: entry.status } });
+    const order = await apiFetch(entry.url, { method: "POST", ...(entry.body ? { body: entry.body } : {}) });
     pending.delete(uuid);
     replaceOrder(order);
   } catch (error) {
@@ -203,7 +208,7 @@ async function send(uuid) {
       return;
     }
     if (error instanceof ApiError && error.status !== 0 && error.status < 500) {
-      // Refus du serveur (déjà avancée ailleurs, annulée…) : on affiche son état à lui
+      // Refus du serveur (déjà avancée par une autre tablette, annulée, partie depuis trop longtemps…)
       pending.delete(uuid);
       showNotice(uuid, error.message);
       if (error.data?.order) {
@@ -218,15 +223,15 @@ async function send(uuid) {
   poller.poll();
 }
 
+/** Réponse du serveur pour une commande : elle passe dans la bonne liste, sans attendre l'interrogation. */
 function replaceOrder(order) {
-  const index = orders.findIndex((o) => o.uuid === order.uuid);
-  if (index === -1) {
-    return;
-  }
-  if (order.status === "served" || order.status === "cancelled") {
-    orders.splice(index, 1);
-  } else {
-    orders[index] = order;
+  orders = orders.filter((o) => o.uuid !== order.uuid);
+  recent = recent.filter((o) => o.uuid !== order.uuid);
+  if (order.status === "served") {
+    recent.unshift(order);
+  } else if (order.status !== "cancelled") {
+    orders.push(order);
+    orders.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 }
 
@@ -242,41 +247,44 @@ function showNotice(uuid, message) {
 
 // --- Affichage ---
 
-function minutesWaiting(order) {
-  return Math.max(0, Math.floor((Date.now() + clockOffset - new Date(order.createdAt).getTime()) / 60000));
-}
-
 function render() {
-  // Classement selon l'état connu du serveur : un ticket ne change pas de section pendant le délai d'annulation
-  const toPrepare = orders.filter((order) => order.status !== "ready");
+  const now = serverNow();
+  // Classement selon l'état connu du serveur : un ticket ne change pas de colonne pendant le délai d'annulation
+  const toPrepare = orders.filter((order) => stage(order.status) === "new");
   const ready = orders.filter((order) => order.status === "ready");
+  // Une 304 ne renvoie rien : la tablette retire elle-même les commandes parties depuis plus de 15 minutes
+  const left = recent.filter((order) => canReturnToPass(order, now) || pending.has(order.uuid));
+
   // Rien reçu du serveur (hors ligne au démarrage) : ne pas annoncer « aucune commande »
+  $("kitchen-todo-title").textContent = `À préparer (${toPrepare.length})`;
+  $("kitchen-tickets").replaceChildren(...toPrepare.map((order) => ticket(order, now)));
   $("kitchen-empty").hidden = firstLoad || toPrepare.length > 0;
-  $("kitchen-tickets").replaceChildren(...toPrepare.map(ticket));
-  $("kitchen-ready").hidden = ready.length === 0;
-  $("kitchen-ready-title").textContent = `Prêtes · en attente du client ou du livreur (${ready.length})`;
-  $("kitchen-ready-tickets").replaceChildren(...ready.map(ticket));
+
+  $("kitchen-ready-title").textContent = `Prêt à partir (${ready.length})`;
+  $("kitchen-ready-tickets").replaceChildren(...ready.map((order) => ticket(order, now)));
+  $("kitchen-ready-empty").hidden = firstLoad || ready.length > 0;
+
+  $("kitchen-left").hidden = left.length === 0;
+  $("kitchen-left-list").replaceChildren(...left.map((order) => leftRow(order)));
 }
 
-function ticket(order) {
+function ticket(order, now) {
   const entry = pending.get(order.uuid);
-  // Le ticket montre tout de suite l'état demandé, même avant l'envoi
-  const status = entry?.status ?? order.status;
-  const minutes = minutesWaiting(order);
-  const late = (status === "new" || status === "prep") && minutes >= LATE_MINUTES;
+  const minutes = minutesSince(order.createdAt, now);
+  const late = isLate(order, now);
   const notice = notices.get(order.uuid);
 
   return el("article", {
-    class: ["ticket", status, late ? "late" : "", entry ? "pending" : ""].filter(Boolean).join(" "),
+    class: ["ticket", statusClass(order.status), late ? "late" : "", entry ? "pending" : ""].filter(Boolean).join(" "),
     attrs: { "aria-label": `Commande ${order.displayNumber}${order.tableNumber != null ? `, table ${order.tableNumber}` : ""}` },
   }, [
     el("div", { class: "tk-head" }, [
       el("span", { class: "n num", text: order.displayNumber }),
       el("span", { class: "t num", text: `${minutes} min` }),
     ]),
-    // Service à table : un livreur apporte les plats à cette table
+    // Service à table : table et zone en grand, pour appeler le bon livreur
     order.tableNumber != null ? delivery(order) : null,
-    el("span", { class: `pill ${status}`, text: statusLabel(status, order) + (late ? " · En retard" : "") }),
+    el("span", { class: `pill ${statusClass(order.status)}`, text: statusLabel(order) + (late ? " · En retard" : "") }),
     // Remarque du client : texte brut, inséré avec textContent
     order.note ? el("p", { class: "ticket-note", text: order.note, attrs: { "aria-label": `Remarque : ${order.note}` } }) : null,
     el("ul", { class: "kitchen-lines" }, order.kitchenLines.map(kitchenLine)),
@@ -284,7 +292,7 @@ function ticket(order) {
       ? el("p", { class: "counter", text: `${counterTitle(order.tableNumber)} : ${order.counterLines.map((l) => `${l.quantity} × ${l.label}`).join(", ")}` })
       : null,
     notice ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: notice }) : null,
-    entry ? pendingActions(order, entry) : actionButton(order),
+    entry ? pendingActions(order, entry) : actionButton(order, nextStep(order)),
   ]);
 }
 
@@ -306,29 +314,44 @@ function kitchenLine(line) {
   ]);
 }
 
-function actionButton(order) {
-  const action = ACTIONS[order.status];
-  const label = actionLabel(order);
+/** Partie récemment : numéro, table, heure, et « Revenu à la passe ». */
+function leftRow(order) {
+  const entry = pending.get(order.uuid);
+  const notice = notices.get(order.uuid);
+  const zone = zoneBadge(order.zone);
+  const time = shortTime(order.updatedAt);
+
+  return el("li", { class: "left-row" }, [
+    el("span", { class: "left-number num", text: order.displayNumber }),
+    order.tableNumber != null
+      ? el("span", { class: ["tag", "tag-zone", zone ? zone.className : ""].filter(Boolean).join(" "), text: zone ? `Table ${order.tableNumber} · ${zone.label}` : `Table ${order.tableNumber}` })
+      : el("span", { class: "tag", text: "Comptoir" }),
+    el("span", { class: "left-time num", text: order.tableNumber != null ? `Partie à ${time}` : `Remise à ${time}` }),
+    notice ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: notice }) : null,
+    entry ? pendingActions(order, entry) : actionButton(order, returnStep(order), "btn-small"),
+  ]);
+}
+
+function actionButton(order, step, extraClass = "") {
   return el("button", {
-    class: `btn ${action.class}`,
-    text: label,
-    attrs: { type: "button", "aria-label": `${label} : commande ${order.displayNumber}` },
-    on: { click: () => press(order) },
+    class: ["btn", `act-${step.kind}`, extraClass].filter(Boolean).join(" "),
+    text: step.label,
+    attrs: { type: "button", "aria-label": `${step.label} : commande ${order.displayNumber}` },
+    on: { click: () => press(order, step) },
   });
 }
 
-function countdownText(entry, order) {
+function countdownText(entry) {
   const seconds = Math.max(1, Math.ceil((entry.deadline - Date.now()) / 1000));
-  return `« ${statusLabel(entry.status, order)} » envoyé dans ${seconds} s`;
+  return `« ${entry.label} » envoyé dans ${seconds} s`;
 }
 
 /** Décompte mis à jour sur place : redessiner le ticket ferait perdre un appui sur « Annuler ». */
 function updateCountdowns() {
   for (const element of document.querySelectorAll("[data-countdown]")) {
     const entry = pending.get(element.dataset.countdown);
-    const order = orders.find((o) => o.uuid === element.dataset.countdown);
-    if (entry && order) {
-      element.textContent = countdownText(entry, order);
+    if (entry) {
+      element.textContent = countdownText(entry);
     }
   }
 }
@@ -340,7 +363,7 @@ function pendingActions(order, entry) {
   } else if (entry.error) {
     message = entry.error;
   } else {
-    message = countdownText(entry, order);
+    message = countdownText(entry);
   }
 
   return el("div", { class: "pending-actions" }, [

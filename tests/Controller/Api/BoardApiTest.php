@@ -60,7 +60,7 @@ class BoardApiTest extends WebTestCase
         $this->client->request('GET', '/api/orders', server: $this->auth());
         self::assertResponseStatusCodeSame(403);
 
-        $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => 'prep'], $this->auth());
+        $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => 'ready'], $this->auth());
         self::assertResponseStatusCodeSame(403);
     }
 

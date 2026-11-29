@@ -44,6 +44,13 @@ tests {
     });
   });
 
+  test("parties récemment : seulement des commandes servies", function () {
+    expect(res.body.recent).to.be.an("array");
+    res.body.recent.forEach(function (o) {
+      expect(o.status).to.equal("served");
+    });
+  });
+
   test("zone du livreur : seulement pour une commande à table avec rangée", function () {
     res.body.orders.forEach(function (o) {
       expect(o).to.have.property("zone");
@@ -62,7 +69,7 @@ tests {
 }
 
 docs {
-  Liste complète des commandes en cours (nouvelle, en préparation, prête), de la plus ancienne à la plus récente. La tablette cuisine l'interroge toutes les 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
+  Liste complète des commandes en cours (`orders` : en cuisine, prête), de la plus ancienne à la plus récente, et `recent` : les commandes passées en cuisine et parties depuis moins de 15 minutes, la plus récente en premier. La tablette cuisine l'interroge toutes les 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
 
   L'empreinte (`ETag`) est faite des numéros de révision de l'événement. Renvoyée dans `If-None-Match`, le serveur répond 304 sans contenu tant que rien n'a changé, sans relire les commandes (« 3. Rien de neuf »). L'heure du serveur, pour les temps d'attente, est dans l'en-tête `Date`.
 

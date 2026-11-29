@@ -158,9 +158,12 @@ td.actions > * + * { margin-left: 8px; }
 /* États : toujours une couleur et un libellé écrit */
 .pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--nuage); color: var(--encre-douce); }
 .pill-active { background: var(--sauge-fond); color: var(--sauge-texte); }
-/* États d'une commande : mêmes couleurs en cuisine et dans le suivi de la caisse */
-.pill.prep { background: var(--or-fond); color: var(--or-texte); }
-.pill.ready, .pill.served { background: var(--sauge-fond); color: var(--sauge-texte); }
+/* Étapes d'une commande : mêmes couleurs et libellés sur tous les écrans (public/js/order-status.js,
+   OrderStatus::label()). En cuisine : Or ; Prête : Sauge ; Partie ou Remise : neutre ; Annulée : Erreur. */
+.pill.st-new { background: var(--or-fond); color: var(--or-texte); }
+.pill.st-ready { background: var(--sauge-fond); color: var(--sauge-texte); }
+.pill.st-served { background: var(--nuage); color: var(--encre-douce); border: 1px solid var(--kraft); padding-block: 2px; }
+.pill.st-cancelled { background: var(--erreur-fond); color: var(--erreur); }
 
 .empty { color: var(--encre-douce); }
 

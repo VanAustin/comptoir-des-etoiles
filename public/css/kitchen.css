@@ -7,11 +7,33 @@ main.kitchen { padding-block: 20px; }
 
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 
-/* Prêtes : à part, sous les commandes à préparer, en plus compact */
-.kitchen-ready { margin-top: 32px; }
-.kitchen-ready h2 { margin-bottom: 14px; color: var(--sauge-texte); }
+/* Deux colonnes : à préparer, prêt à partir ; l'une sous l'autre sur un écran étroit */
+.kitchen-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+.kitchen-col h2 { margin-bottom: 14px; }
+.kitchen-todo h2 { color: var(--or-texte); }
+.kitchen-ready h2 { color: var(--sauge-texte); }
 .kitchen-ready .ticket { gap: 8px; }
 .kitchen-ready .kitchen-lines { font-size: 16px; }
+@media (max-width: 900px) {
+  .kitchen-columns { grid-template-columns: 1fr; }
+}
+
+/* Parties récemment : une ligne par commande, de quoi rappeler un plateau revenu */
+.kitchen-left { margin-top: 32px; }
+.kitchen-left h2 { margin-bottom: 14px; color: var(--encre-douce); }
+.left-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.left-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 14px;
+  background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--kraft); border-radius: var(--rayon-bouton);
+}
+.left-number { min-width: 72px; font: 800 26px/1 var(--f-titre); }
+.left-time { color: var(--encre-douce); font-weight: 700; margin-right: auto; }
+.left-row .tag { padding: 4px 10px; border: 1px solid var(--kraft); border-radius: var(--rayon-bouton); font: 800 20px/1.1 var(--f-titre); color: var(--encre); }
+.left-row .tag-zone.zone-1 { background: var(--zone-1); border-color: var(--zone-1); color: var(--zone-encre); }
+.left-row .tag-zone.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
+.left-row .tag-zone.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
+.left-row .alert { flex-basis: 100%; margin: 0; }
+.left-row .pending-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
 
 /* Chaque état a une couleur (bordure du haut) et un libellé écrit (pastille) */
 .ticket {
@@ -19,9 +41,9 @@ main.kitchen { padding-block: 20px; }
   background: var(--papier); border: 1px solid var(--kraft); border-top: 6px solid var(--encre-douce);
   border-radius: 4px 4px var(--rayon) var(--rayon);
 }
-.ticket.prep { border-top-color: var(--or); }
-.ticket.ready { border-top-color: var(--sauge); }
-.ticket.served { border-top-color: var(--kraft); }
+.ticket.st-new { border-top-color: var(--or); }
+.ticket.st-ready { border-top-color: var(--sauge); }
+.ticket.st-served { border-top-color: var(--kraft); }
 .ticket.late { border-top-color: var(--erreur); }
 
 .tk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -51,8 +73,8 @@ main.kitchen { padding-block: 20px; }
 
 /* Boutons d'action : couleur de l'état suivant, jamais le bouton principal (un seul par écran) */
 .ticket > .btn { width: 100%; }
-.act-prep { background: var(--or); border-color: var(--or); color: var(--or-encre); }
 .act-ready { background: var(--sauge); border-color: var(--sauge); color: var(--sauge-encre); }
+.act-served { background: var(--surface); border-color: var(--encre); color: var(--encre); }
 
 .pending-actions { display: flex; flex-direction: column; gap: 8px; }
 .pending-actions .countdown { margin: 0; font-weight: 700; color: var(--encre-douce); }
