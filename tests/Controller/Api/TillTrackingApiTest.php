@@ -73,6 +73,32 @@ class TillTrackingApiTest extends WebTestCase
         self::assertArrayNotHasKey('serverTime', $data, 'heure du serveur : en-tête Date');
     }
 
+    public function testPanelShowsEveryStepOfThisTillOnlyWithoutAmountsOrItems(): void
+    {
+        $new = self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-9 minutes');
+        $served = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served, createdAt: '-7 minutes');
+        $cancelled = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled, createdAt: '-5 minutes');
+        $oldPrep = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, createdAt: '-3 minutes');
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, letter: 'B');
+        self::entityManager()->find(Order::class, $served->getId())->setTableNumber(304);
+        self::entityManager()->flush();
+        $other = self::createEvent('Carnaval', active: false);
+        self::createOrder($other, [[self::createProduct($other, 'Beignet', kitchen: true), 1]]);
+
+        $data = $this->list();
+
+        self::assertSame(
+            [$new->getDisplayNumber(), $served->getDisplayNumber(), $cancelled->getDisplayNumber(), $oldPrep->getDisplayNumber()],
+            array_column($data['mine'], 'displayNumber'),
+            'commandes de la caisse A seulement, toutes étapes',
+        );
+        self::assertSame(['new', 'served', 'cancelled', 'prep'], array_column($data['mine'], 'status'));
+        self::assertSame(304, $data['mine'][1]['tableNumber']);
+        self::assertSame(['displayNumber', 'status', 'tableNumber', 'createdAt', 'updatedAt'], array_keys($data['mine'][0]));
+        // Résumé de l'en-tête : toujours toutes les caisses, commandes en cours
+        self::assertCount(3, $data['orders']);
+    }
+
     public function testOnlyTheDeviceEventIsShown(): void
     {
         $other = self::createEvent('Carnaval', active: false);

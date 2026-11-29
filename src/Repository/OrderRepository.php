@@ -89,15 +89,21 @@ class OrderRepository extends ServiceEntityRepository
 
     /**
      * Toutes les commandes de l'événement, sans leurs lignes, de la plus ancienne à la plus récente
-     * (page « En direct ») : numéros, étapes, tables et heures seulement.
+     * (page « En direct », ou une seule caisse pour son suivi) : numéros, étapes, tables et heures seulement.
      *
      * @return list<Order>
      */
-    public function findAllStepsForEvent(Event $event): array
+    public function findAllStepsForEvent(Event $event, ?string $tillLetter = null): array
     {
-        return $this->createQueryBuilder('o')
+        $query = $this->createQueryBuilder('o')
             ->where('o.event = :event')
-            ->setParameter('event', $event)
+            ->setParameter('event', $event);
+        // Vue de la caisse : seulement ses commandes
+        if (null !== $tillLetter) {
+            $query->andWhere('o.tillLetter = :letter')->setParameter('letter', $tillLetter);
+        }
+
+        return $query
             ->orderBy('o.createdAt', 'ASC')
             ->addOrderBy('o.id', 'ASC')
             ->getQuery()

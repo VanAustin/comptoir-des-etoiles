@@ -29,10 +29,18 @@ tests {
       expect(["new", "prep", "ready"]).to.include(o.status);
     });
   });
+
+  test("commandes de cette caisse, toutes étapes, ni montant ni article", function () {
+    expect(res.body.mine).to.be.an("array").that.is.not.empty;
+    res.body.mine.forEach(function (o) {
+      expect(Object.keys(o).sort()).to.eql(["createdAt", "displayNumber", "status", "tableNumber", "updatedAt"]);
+      expect(["new", "prep", "ready", "served", "cancelled"]).to.include(o.status);
+    });
+  });
 }
 
 docs {
-  Commandes en cours de toutes les caisses, en lecture seule, pour répondre à un client (« où en est ma commande ? »). `mine` repère les commandes de cette caisse. La caisse ne change jamais l'état d'une commande (« Refus / 15 » et « 16 »).
+  Commandes en cours de toutes les caisses, en lecture seule, pour répondre à un client (« où en est ma commande ? »). Dans `orders` (toutes les caisses, en cours : résumé de l'en-tête), `mine` repère les commandes de cette caisse ; la liste `mine` donne toutes les commandes de cette caisse, toutes étapes, pour le panneau « Suivi de cette caisse ». La caisse ne change jamais l'état d'une commande (« Refus / 15 » et « 16 »).
 
   Avec `If-None-Match`, le serveur répond 304 tant que rien n'a changé.
 }
