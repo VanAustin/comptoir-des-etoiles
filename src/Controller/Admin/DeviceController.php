@@ -114,7 +114,7 @@ class DeviceController extends AbstractController
     private static function whyNotDeletable(Device $device): string
     {
         return DeviceRole::Till === $device->getRole() && $device->isPaired()
-            ? 'une caisse appairée se révoque, elle ne se supprime pas (commandes peut-être encore dans le téléphone, lettre à ne jamais réattribuer). Révoquée, elle disparaît de la liste.'
+            ? 'une caisse appairée se révoque, elle ne se supprime pas (commandes peut-être encore dans la tablette, lettre à ne jamais réattribuer). Révoquée, elle disparaît de la liste.'
             : 'elle a encaissé des commandes, que le Carnet de bord rattache à elle.';
     }
 

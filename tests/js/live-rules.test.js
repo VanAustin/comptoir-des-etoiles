@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { countByStage, isOpen, matchesSearch, sortLive, waitText } from "../../public/js/live-rules.js";
+import { countByStage, isOpen, matchesSearch, sortLive, summaryLabel, waitText } from "../../public/js/live-rules.js";
 
 const now = Date.parse("2026-12-18T20:30:00Z");
 const ago = (m) => new Date(now - m * 60000).toISOString();
@@ -49,5 +49,12 @@ test("résumé par étape", () => {
 
 test("temps : attente en cours, durée totale une fois terminée", () => {
   assert.equal(waitText(order("A1", "new", 12), now), "12 min");
-  assert.equal(waitText(order("A2", "served", 30, 18), now), "en 12 min");
+  assert.equal(waitText(order("A2", "served", 30, 18), now), "remise en 12 min");
+  assert.equal(waitText(order("A3", "served", 30, 18, 304), now), "partie en 12 min");
+  assert.equal(waitText(order("A4", "cancelled", 10, 7), now), "annulée après 3 min");
+});
+
+test("en-tête de la caisse : nombre réel de commandes en cours", () => {
+  assert.equal(summaryLabel([]), "Mes commandes · 0 en cours");
+  assert.equal(summaryLabel([order("A1", "new", 1), order("A2", "prep", 1), order("A3", "ready", 1), order("A4", "served", 1), order("A5", "cancelled", 1)]), "Mes commandes · 3 en cours");
 });

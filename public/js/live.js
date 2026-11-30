@@ -81,7 +81,7 @@ function row(order, now) {
     el("span", {
       class: "live-wait num",
       text: waitText(order, now) + (late ? " · En retard" : ""),
-      attrs: { "aria-label": isOpen(order) ? `Attente : ${waitText(order, now)}${late ? ", en retard" : ""}` : `Terminée ${waitText(order, now)}` },
+      attrs: { "aria-label": isOpen(order) ? `Attente : ${waitText(order, now)}${late ? ", en retard" : ""}` : waitText(order, now) },
     }),
   ]);
 }

@@ -187,6 +187,8 @@ main.till { padding-block: 20px; }
 .track-row.st-new { border-left-color: var(--or); }
 .track-row.st-ready { border-left-color: var(--sauge); }
 .track-row.st-cancelled { border-left-color: var(--erreur); }
+/* Commande gardée sur la tablette, en attente d'envoi */
+.track-row.waiting { border-left-color: var(--or); }
 .track-row.late { border-left-color: var(--erreur); }
 .track-number { min-width: 72px; font: 800 28px/1 var(--f-titre); }
 .track-row .pill { font-size: 14px; }

@@ -4,7 +4,7 @@
 // seule la passe (tablette cuisine) touche « Prête », puis « Partie » ou « Remise au client ».
 
 import { el } from "./dom.js";
-import { isOpen, sortLive } from "./live-rules.js";
+import { isOpen, sortLive, summaryLabel } from "./live-rules.js";
 import { isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
 import { Lane, Poller } from "./poller.js";
 import { matchesTracking } from "./table-rules.js";
@@ -119,20 +119,13 @@ export class TillTracking {
     }
   }
 
+  /** En-tête : « Mes commandes · 2 en cours », commandes de cette caisse en cuisine ou prêtes. */
   renderSummary() {
-    const ready = this.orders.filter((o) => o.status === "ready");
-    const kitchen = this.orders.filter((o) => stage(o.status) === "new");
-    const oldest = kitchen.length ? Math.max(...kitchen.map((o) => this.minutesSince(o.createdAt))) : 0;
-
-    const parts = ["Suivi"];
-    if (ready.length) {
-      parts.push(`${ready.length} prête${ready.length > 1 ? "s" : ""}`);
-    }
-    parts.push(kitchen.length ? `${kitchen.length} en cuisine · ${oldest} min` : "rien en cuisine");
+    const open = this.mine.filter((o) => isOpen(o));
     const button = $("till-track");
-    button.textContent = parts.join(" · ");
-    button.classList.toggle("late", kitchen.some((o) => isLate(o, this.now())));
-    button.classList.toggle("has-ready", ready.length > 0);
+    button.textContent = summaryLabel(this.mine);
+    button.classList.toggle("late", open.some((o) => isLate(o, this.now())));
+    button.classList.toggle("has-ready", open.some((o) => o.status === "ready"));
   }
 
   renderPanel() {

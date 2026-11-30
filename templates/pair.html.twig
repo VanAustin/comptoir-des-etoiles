@@ -51,6 +51,14 @@
                 <p class="lede">Pour réutiliser cette tablette pour un autre poste, désappairez-la, puis révoquez-la dans l'administration.</p>
                 <p id="unpair-error" class="alert alert-error" role="alert" hidden></p>
                 <button type="button" id="unpair" class="btn">Désappairer cette tablette</button>
+                {# Confirmation dans la page, jamais de fenêtre confirm() #}
+                <div id="unpair-confirm" class="alert alert-error unpair-confirm" role="alertdialog" aria-labelledby="unpair-warning" hidden>
+                    <p id="unpair-warning"></p>
+                    <div class="row">
+                        <button type="button" id="unpair-cancel" class="btn">Garder l'appairage</button>
+                        <button type="button" id="unpair-yes" class="btn btn-danger">Désappairer</button>
+                    </div>
+                </div>
             </div>
         </div>
 

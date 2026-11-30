@@ -14,7 +14,7 @@
 {% block nav %}
     <span class="who" id="till-who"></span>
     <button type="button" class="btn btn-small outbox-badge" id="till-outbox" hidden></button>
-    <button type="button" class="btn btn-small track-summary" id="till-track" hidden>Suivi</button>
+    <button type="button" class="btn btn-small track-summary" id="till-track" hidden>Mes commandes</button>
     {# À maintenir 2 secondes : quitter l'écran par erreur ferait perdre ce qui est en cours #}
     <button type="button" class="btn btn-small hold" data-hold-href="{{ path('app_pair') }}" aria-describedby="hold-help">Tablette</button>
     <span class="visually-hidden" id="hold-help">Maintenez le bouton 2 secondes pour ouvrir l'appairage de la tablette.</span>
