@@ -5,6 +5,13 @@ main.kitchen { padding-block: 20px; }
 .screen-status { max-width: 520px; margin: 8vh auto 0; text-align: center; }
 .screen-status p { font-weight: 700; margin: 0 0 16px; }
 
+/* Légende d'une ligne : couleur et sens de chaque bouton */
+.kitchen-legend { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; color: var(--encre); }
+.kitchen-legend .pill { font-size: 14px; }
+.kitchen-legend .pill-action { background: var(--encre); color: var(--nuage); }
+.kitchen-legend .sep { color: var(--encre-douce); }
+.kitchen-undo { margin: 4px 0 0; font-size: 14px; color: var(--encre-douce); }
+
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 
 /* Deux colonnes : à préparer, prêt à partir ; l'une sous l'autre sur un écran étroit */
@@ -74,7 +81,8 @@ main.kitchen { padding-block: 20px; }
 /* Boutons d'action : couleur de l'état suivant, jamais le bouton principal (un seul par écran) */
 .ticket > .btn { width: 100%; }
 .act-ready { background: var(--sauge); border-color: var(--sauge); color: var(--sauge-encre); }
-.act-served { background: var(--surface); border-color: var(--encre); color: var(--encre); }
+/* Partie, Remise au client : action principale de « Prêt à partir », bouton plein comme « Prête » (Nuage sur Encre : 11,24:1 en clair, 14,56:1 en sombre) */
+.act-served { background: var(--encre); border-color: var(--encre); color: var(--nuage); }
 
 .pending-actions { display: flex; flex-direction: column; gap: 8px; }
 .pending-actions .countdown { margin: 0; font-weight: 700; color: var(--encre-douce); }

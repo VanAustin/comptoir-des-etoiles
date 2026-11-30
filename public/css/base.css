@@ -205,6 +205,8 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
 .device-info dt { color: var(--encre-douce); font-weight: 700; }
 .device-info dd { margin: 0; font-weight: 700; }
 .unpair { margin-top: 24px; padding-top: 16px; border-top: 1px dashed var(--kraft); }
+.unpair-confirm p { margin: 0 0 12px; font-weight: 700; }
+.unpair-confirm .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .field-help { margin: 0; font-size: 14px; color: var(--encre-douce); }
 .input-short { max-width: 140px; }
 

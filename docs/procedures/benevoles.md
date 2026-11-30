@@ -4,7 +4,7 @@ Adresse du site : ______________________________ Responsable : _________________
 
 Les tablettes passent par le **partage de connexion d'un téléphone**. Un second téléphone est prêt en secours. Pour un stand sans cuisine (stand de Noël), seules les caisses servent : ignorez ce qui concerne la cuisine et l'écran Arrivées. L'écran Arrivées est **optionnel** : sans lui, la cuisine appelle les numéros à voix haute à la passe.
 
-**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son « Suivi » sert seulement à répondre : « où en est ma B12 ? »). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Prête », puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
+**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son bouton « Mes commandes » sert seulement à répondre : « où en est ma B12 ? »). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Prête », puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
 
 ## 1. Le téléphone, avant d'allumer les tablettes
 

@@ -84,3 +84,16 @@ export function replaceQuestion(deviceName) {
     ? `Cette tablette est déjà appairée comme « ${deviceName} ». La remplacer ?`
     : "Cette tablette est déjà appairée. La remplacer ?";
 }
+
+/**
+ * Avertissement avant de désappairer, confirmé dans la page : ce que la tablette ne pourra plus faire.
+ * role : « caisse », « cuisine » ou « affichage ».
+ */
+export function unpairWarning(role) {
+  const loss = {
+    caisse: "ne pourra plus encaisser",
+    cuisine: "ne pourra plus faire avancer les commandes",
+    affichage: "n'affichera plus les numéros",
+  }[role] ?? "ne pourra plus servir";
+  return `Cette tablette ${loss} tant qu'on ne l'aura pas appairée à nouveau.`;
+}

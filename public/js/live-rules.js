@@ -35,9 +35,24 @@ export function countByStage(orders) {
   return counts;
 }
 
-/** Temps affiché : attente depuis la commande, ou durée totale pour une commande terminée. */
+/**
+ * Temps affiché : attente depuis la commande, ou durée totale pour une commande terminée
+ * (« partie en 12 min » à table, « remise en 12 min » au comptoir, « annulée après 3 min »).
+ */
 export function waitText(order, now) {
   const end = isOpen(order) ? now : new Date(order.updatedAt).getTime();
   const minutes = Math.max(0, Math.floor((end - new Date(order.createdAt).getTime()) / 60000));
-  return isOpen(order) ? `${minutes} min` : `en ${minutes} min`;
+  if (isOpen(order)) {
+    return `${minutes} min`;
+  }
+  if (stage(order.status) === "cancelled") {
+    return `annulée après ${minutes} min`;
+  }
+  const atTable = order.tableNumber !== null && order.tableNumber !== undefined;
+  return `${atTable ? "partie" : "remise"} en ${minutes} min`;
+}
+
+/** En-tête de la caisse : « Mes commandes · 2 en cours » (commandes de cette caisse en cuisine ou prêtes). */
+export function summaryLabel(mine) {
+  return `Mes commandes · ${mine.filter((o) => isOpen(o)).length} en cours`;
 }

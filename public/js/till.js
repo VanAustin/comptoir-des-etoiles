@@ -691,9 +691,9 @@ function outboxRow(entry) {
     ? "carte"
     : `espèces${entry.receivedCents !== null ? `, reçu ${formatEuros(entry.receivedCents)}` : ""}`;
 
-  return el("li", { class: `track-row outbox-row${blocked ? " late" : " prep"}` }, [
+  return el("li", { class: `track-row outbox-row${blocked ? " late" : " waiting"}` }, [
     el("span", { class: "track-number", text: entry.displayNumber }),
-    el("span", { class: blocked ? "pill pill-revoked" : "pill prep", text: blocked ? "À vérifier" : "En attente" }),
+    el("span", { class: blocked ? "pill pill-revoked" : "pill pill-waiting", text: blocked ? "À vérifier" : "En attente" }),
     entry.tableNumber ? el("span", { class: "tag", text: `Table ${entry.tableNumber}` }) : null,
     el("span", { class: "track-time num", text: `encaissée à ${time}` }),
     el("span", { class: "outbox-detail" }, [

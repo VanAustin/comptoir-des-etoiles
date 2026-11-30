@@ -12,6 +12,7 @@ import {
   normalizeCode,
   readLinkCode,
   replaceQuestion,
+  unpairWarning,
   waitingMessage,
 } from "../../public/js/pair-link.js";
 
@@ -80,4 +81,11 @@ test("serveur injoignable : le code reste dans le champ pour réessayer", () => 
   for (const status of [null, 0, 500, 503]) {
     assert.equal(keepCodeAfterFailure(status), true, String(status));
   }
+});
+
+test("désappairage : ce que la tablette ne pourra plus faire, selon son rôle", () => {
+  assert.equal(unpairWarning("caisse"), "Cette tablette ne pourra plus encaisser tant qu'on ne l'aura pas appairée à nouveau.");
+  assert.equal(unpairWarning("cuisine"), "Cette tablette ne pourra plus faire avancer les commandes tant qu'on ne l'aura pas appairée à nouveau.");
+  assert.equal(unpairWarning("affichage"), "Cette tablette n'affichera plus les numéros tant qu'on ne l'aura pas appairée à nouveau.");
+  assert.equal(unpairWarning(undefined), "Cette tablette ne pourra plus servir tant qu'on ne l'aura pas appairée à nouveau.");
 });

@@ -49,6 +49,19 @@ class BrowserRulesTest extends TestCase
         }
     }
 
+    /**
+     * Les classes d'état d'avant « Passe seule » (pill prep, ready, served) n'ont plus de style :
+     * une pastille qui s'en sert perd sa couleur. Les étapes passent par st-… (order-status.js).
+     */
+    #[DataProvider('scripts')]
+    public function testScriptUsesOnlyCurrentStatusClasses(string $path): void
+    {
+        $content = (string) file_get_contents($path);
+
+        self::assertDoesNotMatchRegularExpression('/["`\'][^"`\'\n]*\bpill (prep|ready|served|new)\b/', $content, 'Ancienne classe d\'état : utilisez statusClass()');
+        self::assertDoesNotMatchRegularExpression('/["`\'] (prep|ready|served)["`\']/', $content, 'Ancienne classe d\'état ajoutée à une ligne');
+    }
+
     /** @return iterable<string, array{string}> */
     private static function files(string $directory, string $extension): iterable
     {

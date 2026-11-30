@@ -12,6 +12,7 @@ import {
   normalizeCode,
   readLinkCode,
   replaceQuestion,
+  unpairWarning,
   waitingMessage,
 } from "./pair-link.js";
 
@@ -73,6 +74,9 @@ function showPaired(device, offline = false) {
     element.textContent = values[element.dataset.info];
   }
   offlineNote.hidden = !offline;
+  // Une confirmation de désappairage laissée ouverte ne réapparaît pas
+  document.getElementById("unpair-confirm").hidden = true;
+  unpairButton.hidden = false;
   // Chaque tablette continue vers l'écran de son rôle
   const screens = {
     caisse: continueLink.dataset.tillUrl,
@@ -158,17 +162,46 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-// Désappairage en deux temps
-twoStep(unpairButton, async () => {
+// Désappairage : confirmé dans la page, avec ce que la tablette ne pourra plus faire
+const unpairConfirm = document.getElementById("unpair-confirm");
+const unpairError = document.getElementById("unpair-error");
+
+function closeUnpairConfirm() {
+  unpairConfirm.hidden = true;
+  unpairButton.hidden = false;
+}
+
+unpairButton.addEventListener("click", async () => {
   // Des commandes encaissées sans réseau attendent encore : sans l'appairage, elles ne pourraient plus partir
   const count = await waitingCount();
-  const unpairError = document.getElementById("unpair-error");
   if (count > 0) {
     unpairError.hidden = false;
     unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "désappairer") : STORAGE_ERROR;
     return;
   }
   unpairError.hidden = true;
+  const pairing = await getPairing().catch(() => null);
+  document.getElementById("unpair-warning").textContent = unpairWarning(pairing?.device?.role);
+  unpairButton.hidden = true;
+  unpairConfirm.hidden = false;
+  document.getElementById("unpair-cancel").focus();
+});
+
+document.getElementById("unpair-cancel").addEventListener("click", () => {
+  closeUnpairConfirm();
+  unpairButton.focus();
+});
+
+document.getElementById("unpair-yes").addEventListener("click", async () => {
+  // Vérifié à nouveau : une commande hors ligne a pu être gardée entre-temps
+  const count = await waitingCount();
+  if (count > 0) {
+    closeUnpairConfirm();
+    unpairError.hidden = false;
+    unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "désappairer") : STORAGE_ERROR;
+    return;
+  }
+  closeUnpairConfirm();
   await clearPairing();
   showNotice("");
   showForm();

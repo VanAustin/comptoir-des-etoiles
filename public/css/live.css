@@ -7,23 +7,26 @@
 .live .field input { font-size: 20px; min-height: var(--tactile); }
 
 .live-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-/* Une ligne par commande : numéro et étape, puis table, heure et attente */
+/* Une commande par carte : numéro, étape, table, heure et attente. Sur un téléphone, les éléments
+   passent à la ligne entre eux, jamais au milieu d'un texte (« 7 h 26 » reste entier). */
 .live-row {
-  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; padding: 10px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px;
   background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--kraft); border-radius: var(--rayon-bouton);
 }
 .live-row.st-new { border-left-color: var(--or); }
 .live-row.st-ready { border-left-color: var(--sauge); }
 .live-row.st-cancelled { border-left-color: var(--erreur); }
 .live-row.late { border-left-color: var(--erreur); }
-.live-number { font: 800 26px/1 var(--f-titre); grid-row: span 2; min-width: 64px; }
-.live-row .pill { justify-self: start; font-size: 14px; }
+.live-number { font: 800 26px/1 var(--f-titre); min-width: 64px; }
+.live-row .pill { font-size: 14px; }
+.live-row .pill, .live-table, .live-time, .live-wait { white-space: nowrap; }
+/* L'attente, ce qu'on cherche du regard, toujours à droite */
+.live-wait { margin-left: auto; }
 .live-table { font-weight: 700; color: var(--encre); }
 .live-time, .live-wait { font-size: 15px; color: var(--encre-douce); }
 .live-row.late .live-wait { color: var(--erreur); font-weight: 700; }
 .live-row.st-cancelled .live-number { text-decoration: line-through; }
 
 @media (min-width: 600px) {
-  .live-row { grid-template-columns: 80px auto 1fr auto auto; }
-  .live-number { grid-row: auto; }
+  .live-row { display: grid; grid-template-columns: 80px auto 1fr auto auto; }
 }
