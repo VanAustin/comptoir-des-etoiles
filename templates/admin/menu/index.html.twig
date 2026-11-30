@@ -31,7 +31,7 @@
         </td>
     {% endif %}
     {% if with_kitchen %}
-        <td data-label="Cuisine"><input type="checkbox" form="menu-save" name="{{ prefix }}[kitchen]" value="1" {{ v.kitchen ? 'checked' }} aria-label="{{ product.name }} passe en cuisine"></td>
+        <td data-label="Passe par la passe"><input type="checkbox" form="menu-save" name="{{ prefix }}[kitchen]" value="1" {{ v.kitchen ? 'checked' }} aria-label="{{ product.name }} passe par la passe" aria-describedby="kitchen-help"></td>
     {% endif %}
     <td data-label="Consigne"><input type="checkbox" form="menu-save" name="{{ prefix }}[deposit]" value="1" {{ v.deposit ? 'checked' }} aria-label="{{ product.name }} avec consigne"></td>
     {% if with_alone %}
@@ -78,6 +78,9 @@
             <div>
                 <h2 id="articles-title">Articles</h2>
                 <p class="lede">Ce qui se vend à l'unité. Laissez le stock vide pour un article non compté (café, thé…). Décochez « Vendu seul » pour un article vendu seulement dans les formules : il n'apparaît plus sur les caisses, mais son stock est toujours décompté. Les articles sont rangés par catégorie : choisissez-en une dans les onglets. Pour changer la catégorie d'un article, touchez « Modifier ».</p>
+                {% if event.hasKitchen %}
+                    <p class="field-help" id="kitchen-help"><strong>Passe par la passe</strong> · Coché : préparé puis servi par la passe (à table si une table est indiquée). Décoché : remis tout de suite au comptoir, comme une boisson.</p>
+                {% endif %}
             </div>
             <a class="btn" href="{{ path('admin_menu_product_new', menu_params) }}">Ajouter un article</a>
         </div>
@@ -116,7 +119,7 @@
                     <div class="tablewrap">
                         <table class="menu-table stack-table">
                             <thead>
-                                <tr><th>Ordre</th><th>Article</th><th>Prix (€)</th><th>Stock de départ</th>{% if event.hasKitchen %}<th>Cuisine</th>{% endif %}<th>Consigne</th><th>Vendu seul</th><th><span class="visually-hidden">Actions</span></th></tr>
+                                <tr><th>Ordre</th><th>Article</th><th>Prix (€)</th><th>Stock de départ</th>{% if event.hasKitchen %}<th>Passe par la passe</th>{% endif %}<th>Consigne</th><th>Vendu seul</th><th><span class="visually-hidden">Actions</span></th></tr>
                             </thead>
                             <tbody>
                                 {% for product in products %}
@@ -157,7 +160,7 @@
             <div class="tablewrap">
                 <table class="menu-table stack-table">
                     <thead>
-                        <tr><th>Ordre</th><th>Formule</th><th>Prix (€)</th>{% if event.hasKitchen %}<th>Cuisine</th>{% endif %}<th>Consigne</th><th><span class="visually-hidden">Actions</span></th></tr>
+                        <tr><th>Ordre</th><th>Formule</th><th>Prix (€)</th>{% if event.hasKitchen %}<th>Passe par la passe</th>{% endif %}<th>Consigne</th><th><span class="visually-hidden">Actions</span></th></tr>
                     </thead>
                     <tbody>
                         {% for product in formulas %}

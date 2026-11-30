@@ -66,7 +66,8 @@
             </p>
 
             {% if event.hasKitchen %}
-                <label class="check"><input type="checkbox" name="kitchen" value="1" {{ values.kitchen ? 'checked' }}> Passe en cuisine</label>
+                <label class="check"><input type="checkbox" name="kitchen" value="1" {{ values.kitchen ? 'checked' }} aria-describedby="kitchen-help"> Passe par la passe</label>
+                <p class="field-help" id="kitchen-help">Coché : préparé puis servi par la passe (à table si une table est indiquée). Décoché : remis tout de suite au comptoir, comme une boisson.</p>
             {% endif %}
             <label class="check"><input type="checkbox" name="deposit" value="1" {{ values.deposit ? 'checked' }}> Avec consigne{% if event.depositCents %} ({{ event.depositCents|euros }}){% endif %}</label>
             <label class="check"><input type="checkbox" name="alone" value="1" {{ values.alone ? 'checked' }} aria-describedby="alone-help"> Vendu seul</label>

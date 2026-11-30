@@ -596,7 +596,8 @@ class MenuControllerTest extends WebTestCase
         self::entityManager()->flush();
 
         $crawler = $this->client->request('GET', '/admin/menu');
-        self::assertCount(0, $crawler->filterXPath('//th[normalize-space()="Cuisine"]'));
+        self::assertCount(0, $crawler->filterXPath('//th[normalize-space()="Passe par la passe"]'));
+        self::assertCount(0, $crawler->filterXPath('//*[@id="kitchen-help"]'));
         self::assertCount(0, $crawler->filterXPath('//input[contains(@name, "[kitchen]")]'));
 
         $form = $crawler->selectButton('Enregistrer le menu')->form();
@@ -623,8 +624,22 @@ class MenuControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/menu');
 
-        self::assertCount(1, $crawler->filterXPath('//th[normalize-space()="Cuisine"]'));
-        self::assertCount(1, $crawler->filterXPath('//input[contains(@name, "[kitchen]")]'));
+        // « Passe par la passe » : une planche de charcuterie ne se cuisine pas, mais part à table avec le repas
+        self::assertCount(1, $crawler->filterXPath('//th[normalize-space()="Passe par la passe"]'));
+        $box = $crawler->filterXPath('//input[contains(@name, "[kitchen]")]');
+        self::assertCount(1, $box);
+        self::assertSame('Hot-dog passe par la passe', $box->attr('aria-label'));
+        self::assertSame('kitchen-help', $box->attr('aria-describedby'));
+        $help = 'Coché : préparé puis servi par la passe (à table si une table est indiquée). Décoché : remis tout de suite au comptoir, comme une boisson.';
+        self::assertStringContainsString($help, $crawler->filterXPath('//*[@id="kitchen-help"]')->text());
+
+        $crawler = $this->client->request('GET', '/admin/menu/article/nouveau');
+        self::assertStringContainsString('Passe par la passe', $crawler->filterXPath('//input[@name="kitchen"]/ancestor::label')->text());
+        self::assertStringContainsString($help, $crawler->filterXPath('//*[@id="kitchen-help"]')->text());
+
+        $crawler = $this->client->request('GET', '/admin/menu/formule/nouvelle');
+        self::assertStringContainsString('Passe par la passe', $crawler->filterXPath('//input[@name="kitchen"]/ancestor::label')->text());
+        self::assertStringContainsString($help, $crawler->filterXPath('//*[@id="kitchen-help"]')->text());
     }
 
     public function testSoldAloneCanBeUncheckedInTheTable(): void

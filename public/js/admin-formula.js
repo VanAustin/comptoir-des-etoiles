@@ -1,5 +1,5 @@
 // Page Formule : prix des articles achetés séparément, calculé pendant la saisie,
-// et case « Passe en cuisine » cochée dès qu'un article de cuisine est ajouté.
+// et case « Passe par la passe » cochée dès qu'un article qui passe par la passe est ajouté.
 
 import { formatEuros, parseEuros } from "./money.js";
 
