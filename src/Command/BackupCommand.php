@@ -13,6 +13,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Sauvegarde en PHP, sans mysqldump (souvent absent des hébergements mutualisés) :
  * un fichier SQL (structure et données), importable avec phpMyAdmin.
+ *
+ * Écrit sous un nom provisoire (.partiel), puis renommé une fois complet et relu : un fichier
+ * comptoir-….sql est toujours entier, terminé par la ligne END_MARKER.
  */
 #[AsCommand(
     name: 'app:backup',
@@ -20,6 +23,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 )]
 class BackupCommand extends Command
 {
+    /** Dernière ligne du fichier : absente, la sauvegarde est incomplète. */
+    public const END_MARKER = '-- Fin de la sauvegarde';
+
     private const ROWS_PER_INSERT = 100;
 
     public function __construct(
@@ -47,20 +53,20 @@ class BackupCommand extends Command
             return Command::FAILURE;
         }
 
-        $file = fopen($path, 'x');
-        chmod($path, 0o600);
-
-        // Instantané cohérent de toutes les tables, même pendant que les tablettes écrivent
-        $this->connection->executeStatement('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+        $partial = $path.'.partiel';
         try {
-            fwrite($file, "-- Sauvegarde du Comptoir des étoiles\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n");
-            foreach ($this->connection->createSchemaManager()->introspectTableNames() as $tableName) {
-                $this->dumpTable($file, $tableName->toSQL($this->connection->getDatabasePlatform()));
+            $this->write($partial);
+            if (!@rename($partial, $path)) {
+                throw new \RuntimeException('le fichier terminé n\'a pas pu être renommé.');
             }
-            fwrite($file, "\nSET FOREIGN_KEY_CHECKS = 1;\n");
-        } finally {
-            $this->connection->executeStatement('COMMIT');
-            fclose($file);
+        } catch (\Throwable $e) {
+            // Rien qui ressemble à une sauvegarde utilisable ne doit rester
+            if (is_file($partial)) {
+                @unlink($partial);
+            }
+            $io->error(\sprintf('La base n\'est PAS sauvegardée : %s Vérifiez l\'espace disque et les droits d\'écriture de %s, puis relancez la commande.', $e->getMessage(), $this->backupDirectory));
+
+            return Command::FAILURE;
         }
 
         $io->success(\sprintf('Base sauvegardée dans %s (%d Ko).', $path, (int) ceil(filesize($path) / 1024)));
@@ -68,22 +74,67 @@ class BackupCommand extends Command
         return Command::SUCCESS;
     }
 
+    private function write(string $path): void
+    {
+        $file = @fopen($path, 'x');
+        if (false === $file) {
+            throw new \RuntimeException('le fichier n\'a pas pu être créé.');
+        }
+
+        try {
+            chmod($path, 0o600);
+            // Instantané cohérent de toutes les tables, même pendant que les tablettes écrivent
+            $this->connection->executeStatement('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+            try {
+                self::put($file, "-- Sauvegarde du Comptoir des étoiles\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n");
+                foreach ($this->connection->createSchemaManager()->introspectTableNames() as $tableName) {
+                    $this->dumpTable($file, $tableName->toSQL($this->connection->getDatabasePlatform()));
+                }
+                self::put($file, "\nSET FOREIGN_KEY_CHECKS = 1;\n".self::END_MARKER."\n");
+            } finally {
+                $this->connection->executeStatement('COMMIT');
+            }
+            if (!fflush($file)) {
+                throw new \RuntimeException('l\'écriture du fichier a échoué.');
+            }
+        } finally {
+            $closed = fclose($file);
+        }
+
+        // Relu sur le disque : la fin du fichier doit y être
+        if (!$closed || !str_ends_with((string) @file_get_contents($path, offset: max(0, (int) filesize($path) - 200)), self::END_MARKER."\n")) {
+            throw new \RuntimeException('le fichier est incomplet.');
+        }
+    }
+
+    /**
+     * Écrit tout le texte, ou échoue : disque plein, fwrite() écrit moins que demandé sans lever d'erreur.
+     *
+     * @param resource $file
+     */
+    private static function put($file, string $text): void
+    {
+        if (@fwrite($file, $text) !== \strlen($text)) {
+            throw new \RuntimeException('l\'écriture du fichier a échoué.');
+        }
+    }
+
     /** @param resource $file */
     private function dumpTable($file, string $table): void
     {
         $create = $this->connection->fetchNumeric('SHOW CREATE TABLE '.$table)[1];
-        fwrite($file, \sprintf("\nDROP TABLE IF EXISTS %s;\n%s;\n", $table, $create));
+        self::put($file, \sprintf("\nDROP TABLE IF EXISTS %s;\n%s;\n", $table, $create));
 
         $values = [];
         foreach ($this->connection->iterateNumeric('SELECT * FROM '.$table) as $row) {
             $values[] = '('.implode(', ', array_map($this->quote(...), $row)).')';
             if (\count($values) === self::ROWS_PER_INSERT) {
-                fwrite($file, \sprintf("INSERT INTO %s VALUES\n%s;\n", $table, implode(",\n", $values)));
+                self::put($file, \sprintf("INSERT INTO %s VALUES\n%s;\n", $table, implode(",\n", $values)));
                 $values = [];
             }
         }
         if ([] !== $values) {
-            fwrite($file, \sprintf("INSERT INTO %s VALUES\n%s;\n", $table, implode(",\n", $values)));
+            self::put($file, \sprintf("INSERT INTO %s VALUES\n%s;\n", $table, implode(",\n", $values)));
         }
     }
 
