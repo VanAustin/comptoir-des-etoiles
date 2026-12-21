@@ -1,4 +1,4 @@
-// Boutons à maintenir 2 secondes (« Tablette ») : quitter un écran de service par erreur
+// Boutons à maintenir 2 secondes (réglages de la tablette) : quitter un écran de service par erreur
 // ferait perdre la commande en cours. Au doigt, à la souris, ou au clavier (Entrée ou
 // Espace maintenus). Une jauge se remplit pendant l'appui ; un appui court l'explique.
 
@@ -6,21 +6,21 @@ const HOLD_MS = 2000;
 const HINT_MS = 2500;
 
 for (const button of document.querySelectorAll("[data-hold-href]")) {
-  const label = button.textContent;
+  const hint = button.querySelector(".hold-hint");
   let timer = null;
   let hintTimer = null;
 
   const showHint = () => {
-    button.textContent = "Maintenir 2 s";
+    hint.textContent = "Maintenir 2 s";
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => { button.textContent = label; }, HINT_MS);
+    hintTimer = setTimeout(() => { hint.textContent = ""; }, HINT_MS);
   };
   const start = () => {
     if (timer) {
       return;
     }
     clearTimeout(hintTimer);
-    button.textContent = label;
+    hint.textContent = "";
     button.classList.add("holding");
     timer = setTimeout(() => { window.location.href = button.dataset.holdHref; }, HOLD_MS);
   };
