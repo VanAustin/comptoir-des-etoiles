@@ -452,6 +452,111 @@ class KitchenApiTest extends WebTestCase
     // --- Outils ---
 
     /** Heure de départ de la commande, reculée directement en base. */
+    // --- « Annuler » : dernier appui touché par erreur ---
+
+    public function testAnnouncedThenServedCanBeUndoneOneStepAtATime(): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]]);
+        $this->advance($order, 'announced');
+        $announcedAt = $this->reload($order)->getAnnouncedAt();
+        $this->advance($order, 'served');
+        $before = self::revisionsOf($this->event->getId());
+
+        self::assertSame('announced', $this->undo($order, 'served')['status']);
+        self::assertNull($this->reload($order)->getServedAt());
+        self::assertEquals($announcedAt, $this->reload($order)->getAnnouncedAt());
+
+        self::assertSame('new', $this->undo($order, 'announced')['status']);
+        self::assertNull($this->reload($order)->getAnnouncedAt());
+        self::assertRevisionsMoved($before, 2, 0, $this->event->getId(), 'les autres écrans voient chaque annulation');
+
+        $logs = self::entityManager()->getRepository(AuditLog::class)->findBy(['action' => 'order.undo'], ['id' => 'ASC']);
+        self::assertCount(2, $logs);
+        self::assertStringStartsWith('tablette:', $logs[0]->getActor());
+        self::assertSame([['status' => 'served'], ['status' => 'announced']], [$logs[0]->getBefore(), $logs[0]->getAfter()]);
+    }
+
+    public function testUndoingAPressThatNeverArrivedChangesNothing(): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]]);
+        $before = self::revisionsOf($this->event->getId());
+
+        self::assertSame('new', $this->undo($order, 'announced')['status']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertRevisionsMoved($before, 0, 0, $this->event->getId(), 'rien n\'a changé');
+        self::assertSame(0, self::entityManager()->getRepository(AuditLog::class)->count(['action' => 'order.undo']));
+    }
+
+    /** @return iterable<string, array{OrderStatus, string}> */
+    public static function refusedUndos(): iterable
+    {
+        yield 'annoncer, alors que le plateau est parti' => [OrderStatus::Served, 'announced'];
+        yield 'partie, alors qu\'elle n\'est pas annoncée' => [OrderStatus::New, 'served'];
+        yield 'commande annulée par l\'administration' => [OrderStatus::Cancelled, 'announced'];
+    }
+
+    #[DataProvider('refusedUndos')]
+    public function testUndoIsRefusedFromAnotherStep(OrderStatus $status, string $undone): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], $status);
+
+        $data = $this->undo($order, $undone);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame($status->value, $data['order']['status'], 'état actuel renvoyé');
+        self::assertSame($status, $this->reload($order)->getStatus());
+    }
+
+    public function testUndoIsRefusedAfterAMinute(): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
+        self::entityManager()->getConnection()->executeStatement(
+            'UPDATE orders SET announced_at = :at WHERE id = :id',
+            ['at' => (new \DateTimeImmutable('-61 seconds'))->format('Y-m-d H:i:s'), 'id' => $order->getId()],
+        );
+        self::entityManager()->clear();
+
+        $this->undo($order, 'announced');
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(OrderStatus::Announced, $this->reload($order)->getStatus());
+    }
+
+    public function testDrinksHandedOverAtTheCounterCannotBeUndoneFromThePass(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        $order = self::createOrder($this->event, [[$soda, 1]], OrderStatus::Served);
+
+        $this->undo($order, 'served');
+
+        self::assertResponseStatusCodeSame(409);
+    }
+
+    public function testUndoRefusesUnknownStepsAndOtherRoles(): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
+        foreach (['new', 'cancelled', 'ready', 'done'] as $status) {
+            $this->undo($order, $status);
+            self::assertResponseStatusCodeSame(400);
+        }
+
+        foreach ([DeviceRole::Till, DeviceRole::Display] as $role) {
+            [, $token] = self::createPairedDevice($this->event, 'Autre '.$role->value, $role);
+            $this->undo($order, 'announced', $token);
+            self::assertResponseStatusCodeSame(403);
+        }
+        self::assertSame(OrderStatus::Announced, $this->reload($order)->getStatus());
+    }
+
+    /** @return array<string, mixed> */
+    private function undo(Order $order, string $status, ?string $token = null): array
+    {
+        $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/undo', ['status' => $status], $this->auth($token));
+
+        return $this->json();
+    }
+
     private function servedMinutesAgo(Order $order, int $minutes): void
     {
         self::entityManager()->getConnection()->executeStatement(

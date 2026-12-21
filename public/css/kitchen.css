@@ -10,7 +10,15 @@ main.kitchen { padding-block: 20px; }
 .kitchen-legend .pill { font-size: 14px; }
 .kitchen-legend .pill-action { background: var(--encre); color: var(--nuage); }
 .kitchen-legend .sep { color: var(--encre-douce); }
-.kitchen-undo { margin: 4px 0 0; font-size: 14px; color: var(--encre-douce); }
+
+/* Bandeau « Annuler » du dernier appui : en bas, et place libre en fin de page pour voir les derniers tickets */
+#kitchen-main { padding-bottom: 96px; }
+.undo-bar {
+  position: fixed; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 20px; max-width: calc(100vw - 32px); padding: 8px 8px 8px 20px;
+  background: var(--encre); color: var(--nuage); border-radius: var(--rayon); font-weight: 700; font-size: 18px;
+}
+.undo-bar[hidden] { display: none; }
 
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 
@@ -38,7 +46,6 @@ main.kitchen { padding-block: 20px; }
 .left-row .tag-zone.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
 .left-row .tag-zone.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
 .left-row .alert { flex-basis: 100%; margin: 0; }
-.left-row .pending-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
 
 /* Chaque état a une couleur (bordure du haut) et un libellé écrit (pastille) */
 .ticket {
@@ -81,8 +88,3 @@ main.kitchen { padding-block: 20px; }
 .act-announced { background: var(--sauge); border-color: var(--sauge); color: var(--sauge-encre); }
 /* Partie, Remise au client : action principale de « Annoncées », bouton plein comme « Annoncée » (Nuage sur Encre : 11,24:1 en clair, 14,56:1 en sombre) */
 .act-served { background: var(--encre); border-color: var(--encre); color: var(--nuage); }
-
-.pending-actions { display: flex; flex-direction: column; gap: 8px; }
-.pending-actions .countdown { margin: 0; font-weight: 700; color: var(--encre-douce); }
-.pending-actions .row { display: flex; gap: 8px; }
-.pending-actions .btn { flex: 1; }

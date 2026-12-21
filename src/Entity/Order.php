@@ -186,6 +186,9 @@ class Order
             // Plateau revenu à la passe : l'heure de la lecture aux cuisiniers ne change pas
             $this->announcedAt ??= $this->updatedAt;
             $this->servedAt = null;
+        } elseif (OrderStatus::New === $status) {
+            // « Annoncée » touchée par erreur, puis annulée
+            $this->announcedAt = null;
         }
 
         return $this;

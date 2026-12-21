@@ -131,6 +131,53 @@ class KitchenController extends AbstractController
     }
 
     /**
+     * « Annuler » : la passe s'est trompée de commande. Corps : l'étape à annuler, {"status": "announced"}
+     * ou {"status": "served"}. Accepté dans la minute qui suit l'appui (heure du serveur) ; ensuite, un
+     * plateau parti passe par « Revenu à la passe ». Appui jamais arrivé ou déjà annulé : rien ne change.
+     */
+    #[Route('/api/orders/{uuid}/undo', name: 'api_orders_undo', requirements: ['uuid' => self::UUID], methods: ['POST'])]
+    public function undo(#[CurrentUser] Device $device, string $uuid, Request $request, OrderRepository $orders, ProductRepository $products, Revisions $revisions, AuditLogger $auditLogger): JsonResponse
+    {
+        try {
+            $undone = OrderStatus::tryFrom($request->toArray()['status'] ?? '');
+        } catch (\Throwable) {
+            $undone = null;
+        }
+        $previous = $undone?->previous();
+        if (null === $previous) {
+            return new JsonResponse(['error' => 'Étape à annuler inconnue. Valeurs possibles : announced, served.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $event = $device->getEvent();
+        $order = $orders->findOneInEvent($event, $uuid);
+        if (null === $order) {
+            return new JsonResponse(['error' => 'Commande introuvable.'], Response::HTTP_NOT_FOUND);
+        }
+
+        if ($order->getStatus()->stage() !== $previous) {
+            $pressedAt = OrderStatus::Served === $undone ? $order->getServedAt() : $order->getAnnouncedAt();
+            $refusal = match (true) {
+                $order->getStatus() !== $undone => self::refusal($order),
+                !$order->hasKitchenItem() => \sprintf('La commande %s n\'est pas passée en cuisine.', $order->getDisplayNumber()),
+                null === $pressedAt || $pressedAt < new \DateTimeImmutable(\sprintf('-%d seconds', OrderStatus::UNDO_SECONDS)) => \sprintf('Trop tard pour annuler : la commande %s reste à cette étape.', $order->getDisplayNumber()),
+                default => null,
+            };
+            if (null !== $refusal) {
+                return new JsonResponse([
+                    'error' => $refusal,
+                    'order' => self::describe($order, self::productNames($products->findAllForEvent($event))),
+                ], Response::HTTP_CONFLICT);
+            }
+
+            $order->setStatus($previous);
+            $auditLogger->log('order.undo', 'order:'.$order->getId().' '.$order->getDisplayNumber(), before: ['status' => $undone->value], after: ['status' => $previous->value], actor: $device);
+            $revisions->flushOrders($event);
+        }
+
+        return new JsonResponse(self::describe($order, self::productNames($products->findAllForEvent($event))));
+    }
+
+    /**
      * Ce qu'il faut à la cuisine : articles à préparer (avec la composition des
      * formules) et, à part, ce qui se sert au comptoir. Ni prix ni paiement.
      *
