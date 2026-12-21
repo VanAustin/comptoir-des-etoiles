@@ -145,9 +145,10 @@
         </div>
     </section>
 
-    <section class="logbook-section" aria-labelledby="history-title">
+    {# Filtrer ou changer de page recharge le Carnet : #historique ramène à la liste, pas en haut de page #}
+    <section class="logbook-section" id="historique" aria-labelledby="history-title">
         <h2 id="history-title">Historique des commandes</h2>
-        <form method="get" class="logbook-filters">
+        <form method="get" action="{{ path('admin_logbook') }}#historique" class="logbook-filters">
             <input type="hidden" name="evenement" value="{{ event.id }}">
             <div class="field">
                 <label for="etat">État</label>
@@ -214,8 +215,8 @@
             </div>
             {% if pages > 1 %}
                 <nav class="row pagination" aria-label="Pages de l'historique">
-                    {% if page > 1 %}<a class="btn btn-small" href="{{ path('admin_logbook', filters|merge({evenement: event.id, page: page - 1})) }}">Commandes plus récentes</a>{% endif %}
-                    {% if page < pages %}<a class="btn btn-small" href="{{ path('admin_logbook', filters|merge({evenement: event.id, page: page + 1})) }}">Commandes plus anciennes</a>{% endif %}
+                    {% if page > 1 %}<a class="btn btn-small" href="{{ path('admin_logbook', filters|merge({evenement: event.id, page: page - 1})) }}#historique">Commandes plus récentes</a>{% endif %}
+                    {% if page < pages %}<a class="btn btn-small" href="{{ path('admin_logbook', filters|merge({evenement: event.id, page: page + 1})) }}#historique">Commandes plus anciennes</a>{% endif %}
                 </nav>
             {% endif %}
         {% else %}

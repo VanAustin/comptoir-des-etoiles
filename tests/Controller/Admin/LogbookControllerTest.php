@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller\Admin;
 
+use App\Controller\Admin\LogbookController;
 use App\Entity\AdminUser;
 use App\Entity\AuditLog;
 use App\Entity\Event;
@@ -130,6 +131,25 @@ class LogbookControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/carnet?numero='.strtolower($a->getDisplayNumber()));
         self::assertSame([$a->getDisplayNumber()], $this->historyNumbers($crawler));
+    }
+
+    public function testFilteringAndPagingComeBackToTheList(): void
+    {
+        $this->login();
+        for ($i = 0; $i <= LogbookController::PER_PAGE; ++$i) {
+            self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
+        }
+
+        // Sans #historique, la page rechargée s'ouvre tout en haut, loin de la liste demandée
+        $crawler = $this->client->request('GET', '/admin/carnet?etat=served');
+        self::assertCount(1, $crawler->filterXPath('//section[@id="historique"]//table'));
+        self::assertStringEndsWith('/admin/carnet#historique', $crawler->filterXPath('//form[contains(@class, "logbook-filters")]')->attr('action'));
+        $older = $crawler->selectLink('Commandes plus anciennes')->attr('href');
+        self::assertStringEndsWith('page=2#historique', $older);
+
+        $crawler = $this->client->request('GET', $older);
+        self::assertCount(1, $this->historyNumbers($crawler));
+        self::assertStringEndsWith('page=1#historique', $crawler->selectLink('Commandes plus récentes')->attr('href'));
     }
 
     public function testHistoryUsesTheSameStepsAsEveryScreen(): void
