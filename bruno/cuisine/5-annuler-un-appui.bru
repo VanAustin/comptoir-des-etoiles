@@ -1,0 +1,40 @@
+meta {
+  name: 5. Annuler un appui
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/orders/{{kitchenOrderUuid}}/undo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+body:json {
+  {
+    "status": "announced"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("kitchenOrderStatus", res.body.status);
+  }
+}
+
+tests {
+  test("la commande annoncée par erreur redevient à annoncer (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("new");
+  });
+}
+
+docs {
+  Bandeau « Annuler » de la passe. Corps : l'étape à annuler, `announced` (retour à « À annoncer ») ou `served` (retour à « Annoncée »). Seulement depuis une tablette **cuisine**, dans la minute qui suit l'appui (sinon 409). Tracé dans le journal (`order.undo`). Relancer la requête ne change rien.
+
+  Lancez d'abord « 2. Faire avancer la commande ».
+}

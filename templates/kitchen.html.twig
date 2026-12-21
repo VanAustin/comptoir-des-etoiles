@@ -40,7 +40,6 @@
                     <span><span class="pill pill-action">Partie</span> : le livreur l'emporte</span><span class="sep" aria-hidden="true">·</span>
                     <span><span class="pill pill-action">Remise au client</span> : le client l'a récupéré au comptoir</span>
                 </p>
-                <p class="kitchen-undo">Vous avez 5 secondes pour annuler chaque appui.</p>
             </div>
         </div>
         <p id="kitchen-sound-hint" class="alert alert-info" hidden>Touchez l'écran une fois pour activer le signal sonore des nouvelles commandes.</p>
@@ -64,5 +63,11 @@
             <h2 id="kitchen-left-title">Parties récemment · 15 dernières minutes</h2>
             <ul class="left-list" id="kitchen-left-list"></ul>
         </section>
+
+        {# Dernier appui, annulable pendant 5 secondes ; une place vide en bas de page permet de faire défiler les tickets au-dessus #}
+        <div class="undo-bar" id="kitchen-undo" hidden>
+            <span id="kitchen-undo-text" role="status"></span>
+            <button type="button" class="btn" id="kitchen-undo-button">Annuler</button>
+        </div>
     </section>
 {% endblock %}

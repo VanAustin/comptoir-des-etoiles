@@ -21,7 +21,7 @@ script:post-response {
 }
 
 tests {
-  test("la commande partie redevient prête (200)", function () {
+  test("la commande partie redevient annoncée (200)", function () {
     expect(res.status).to.equal(200);
     expect(res.body.status).to.equal("announced");
   });

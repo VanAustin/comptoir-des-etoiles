@@ -17,11 +17,14 @@ enum OrderStatus: string
     /** Délai pendant lequel la passe peut remettre en « Annoncée » une commande partie (plateau revenu). */
     public const RETURN_MINUTES = 15;
 
+    /** Délai pour annuler le dernier appui de la passe : 5 s à l'écran, davantage ici pour un réseau lent. */
+    public const UNDO_SECONDS = 60;
+
     /**
      * Transitions autorisées à la cuisine (la passe) : « À annoncer » → « Annoncée » → « Partie » ou « Remise ».
      * Les anciennes étapes suivent le même chemin : prep comme new, ready comme announced.
-     * Le retour à la passe (served → announced)
-     * est à part, limité dans le temps : voir KitchenController::returnToPass().
+     * Le retour à la passe (served → announced) et l'annulation d'un appui sont à part, limités
+     * dans le temps : voir KitchenController::returnToPass() et undo().
      * L'annulation n'en fait pas partie, elle est réservée à l'administration.
      */
     public function canAdvanceTo(self $next): bool
@@ -30,6 +33,16 @@ enum OrderStatus: string
             self::New, self::Prep => self::Announced === $next,
             self::Announced, self::Ready => self::Served === $next,
             self::Served, self::Cancelled => false,
+        };
+    }
+
+    /** Étape d'avant, pour annuler un appui de la passe ; null si rien à annuler. */
+    public function previous(): ?self
+    {
+        return match ($this) {
+            self::Announced => self::New,
+            self::Served => self::Announced,
+            default => null,
         };
     }
 
