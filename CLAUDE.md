@@ -219,7 +219,7 @@ Le service worker, donc le mode hors ligne, **ne fonctionne qu'en HTTPS** (ou su
 - `.env.local`, la base et les sauvegardes ne sont jamais commités (`.gitignore`).
 - `APP_ENV=prod` et `APP_DEBUG=0` en production ; aucune page d'erreur détaillée en production.
 - **Aucune donnée personnelle des clients** : pas de nom, pas de téléphone, pas d'e-mail. Une commande est un numéro. Garder ce principe, il évite l'essentiel des obligations RGPD.
-- Commande de sauvegarde : `php bin/console app:backup` écrit, en PHP (sans `mysqldump`, absent de nombreux mutualisés), un fichier SQL horodaté dans `var/backups/`, lu dans un instantané cohérent et importable avec phpMyAdmin.
+- Commande de sauvegarde : `php bin/console app:backup` écrit, en PHP (sans `mysqldump`, absent de nombreux mutualisés), un fichier SQL horodaté dans `var/backups/`, lu dans un instantané cohérent et importable avec phpMyAdmin. Écrit sous un nom provisoire (`.partiel`), relu puis renommé : la commande échoue et ne laisse aucun fichier si l'écriture n'est pas allée au bout. Dernière ligne : `-- Fin de la sauvegarde`.
 - Les montants, annulations et changements de prix sont tracés dans `AuditLog`.
 
 ### Dépendances et dépôt
@@ -362,7 +362,7 @@ Pistes, rien à faire avant le 18 décembre :
 Suites de l'audit du 16 novembre 2026 (rapport gardé hors du dépôt), après le Loto, une PR chacune, dans cet ordre :
 
 1. Service worker : copie gardée servie en cas d'erreur 500 ou plus (fait, décembre 2026).
-2. `app:backup` : vérifier chaque `fopen` et `fwrite`, écrire une ligne de fin et la contrôler, échouer sinon (disque plein : sauvegarde tronquée annoncée comme réussie).
+2. `app:backup` : sauvegarde incomplète détectée (fait, décembre 2026).
 3. Écran d'appairage : relire le code à l'événement `hashchange`, masquer la section « Remplacer » quand le code n'est plus en mémoire (message trompeur « n'a pas pu être enregistré sur la tablette »).
 4. Passe de style et d'accessibilité : contour de focus et bordures des champs à 3:1 au moins en thème clair (Or sur Nuage : 1,75:1 ; Kraft : 1,58:1), zones tactiles de l'administration à 48 px (champs du Menu, historique du Carnet), `X-Content-Type-Options: nosniff` sur les fichiers statiques (`public/.htaccess`, `mod_headers` dans `<IfModule>`).
 5. `composer.json` : licence AGPL réelle (au lieu de `proprietary`), `name` et `description`.
