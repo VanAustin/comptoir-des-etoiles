@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, undoStep } from "../../public/js/pass-rules.js";
+import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, tableRank, undoStep } from "../../public/js/pass-rules.js";
 
 const at = Date.parse("2027-02-27T19:00:00Z");
 const order = (uuid, status, minutes, extra = {}) => ({
@@ -66,6 +66,40 @@ test("après Annuler, la commande reprend sa colonne, même si le serveur n'a pa
   const server = [order("a", "announced", 5)];
   const shown = project(server, [], new Map([["a", queueAfterUndo([], "a", "announced", at)]]));
   assert.equal(shown.orders[0].status, "new");
+});
+
+test("commandes annoncées d'une même table réunies, à la place de la première ; comptoir à part", () => {
+  const list = [
+    order("a", "announced", 9, { tableNumber: 304 }),
+    order("b", "announced", 7),
+    order("c", "ready", 5, { tableNumber: 304 }),
+    order("d", "announced", 4),
+    order("e", "announced", 3, { tableNumber: 512 }),
+  ];
+  assert.deepEqual(groupByTable(list).map(ids), [["a", "c"], ["b"], ["d"], ["e"]]);
+  assert.deepEqual(groupByTable([]), []);
+});
+
+test("2e commande d'une table : signalée tant que la première n'est pas partie", () => {
+  const first = order("a", "new", 9, { tableNumber: 304 });
+  const second = order("b", "new", 2, { tableNumber: 304 });
+  const other = order("c", "new", 5, { tableNumber: 512 });
+  assert.deepEqual([first, second, other].map((o) => tableRank(o, [first, other, second])), [1, 2, 1]);
+  assert.equal(tableRank(second, [other, second]), 1, "la première est partie");
+  assert.equal(tableRank(order("d", "new", 1), [first, second]), 1, "au comptoir");
+});
+
+test("2e commande annoncée avant la première : c'est la première qui s'ajoute", () => {
+  const first = order("a", "new", 9, { tableNumber: 304 });
+  const second = order("b", "announced", 2, { tableNumber: 304 });
+  assert.equal(tableRank(first, [first, second]), 2);
+  assert.equal(tableRank(second, [first, second]), 1);
+});
+
+test("mention « + 2e commande »", () => {
+  assert.equal(extraOrderLabel(1, 304), null);
+  assert.equal(extraOrderLabel(2, 304), "+ 2e commande · table 304");
+  assert.equal(extraOrderLabel(3, 304), "+ 3e commande · table 304");
 });
 
 test("double appui ignoré", () => {

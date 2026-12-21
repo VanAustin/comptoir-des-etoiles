@@ -75,6 +75,40 @@ export function project(orders, recent, queues) {
   };
 }
 
+/**
+ * Commandes annoncées, réunies par table : le livreur part avec tout. Une commande au comptoir reste
+ * seule. L'ordre reçu est gardé, un groupe prenant la place de sa première commande.
+ *
+ * @returns {object[][]}
+ */
+export function groupByTable(announced) {
+  const groups = new Map();
+  for (const order of announced) {
+    const key = order.tableNumber ?? order.uuid;
+    groups.set(key, [...(groups.get(key) ?? []), order]);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Rang d'une commande parmi celles de sa table qui ne sont pas encore parties : les annoncées d'abord,
+ * puis celles à annoncer. 1 sans table.
+ */
+export function tableRank(order, open) {
+  if (order.tableNumber == null) {
+    return 1;
+  }
+  const sameTable = open.filter((o) => o.tableNumber === order.tableNumber);
+  const announced = sameTable.filter((o) => stage(o.status) === "announced");
+  const others = sameTable.filter((o) => stage(o.status) !== "announced");
+  return [...announced, ...others].findIndex((o) => o.uuid === order.uuid) + 1;
+}
+
+/** « + 2e commande · table 304 », ou null pour la première commande de la table. */
+export function extraOrderLabel(rank, tableNumber) {
+  return rank > 1 ? `+ ${rank}e commande · table ${tableNumber}` : null;
+}
+
 /** Échec provisoire : gardé et renvoyé tout seul. Sinon, refus du serveur : l'écran reprend son état à lui. */
 export function isTemporary(status) {
   return status === 0 || status === 429 || status >= 500;

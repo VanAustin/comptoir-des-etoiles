@@ -4,6 +4,7 @@
 // « Annoncées » (bouton « Partie » pour une commande à table, quand le plateau part ; « Remise au
 // client » au comptoir). En bas, « Parties récemment » (15 minutes) : « Revenu à la passe » remet
 // une commande en « Annoncée ».
+// Les commandes annoncées d'une même table sont réunies : « Partie » les fait partir ensemble.
 // Chaque appui agit tout de suite ; un bandeau « Annuler » reste 5 secondes en bas de l'écran.
 // Files d'appuis et état affiché : pass-rules.js.
 
@@ -11,7 +12,7 @@ import { apiFetch, ApiError } from "./api.js";
 import { getPairing } from "./device-store.js";
 import { el } from "./dom.js";
 import { canReturnToPass, isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
-import { isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, UNDO_SECONDS } from "./pass-rules.js";
+import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, tableRank, UNDO_SECONDS } from "./pass-rules.js";
 import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn, Sound } from "./screen.js";
@@ -31,7 +32,7 @@ const queues = new Map();
 /** Fin du dernier envoi, réussi ou refusé (horloge de la tablette). */
 let lastSettledAt = -Infinity;
 let lastPressAt = -Infinity;
-/** Dernier appui, encore annulable : {uuid, kind, timer}. */
+/** Dernier appui, encore annulable : {uuids, kind, timer} ; plusieurs commandes pour une même table. */
 let undoable = null;
 /** Tickets déjà dessinés, par emplacement et commande : {signature, node}. */
 const drawn = new Map();
@@ -143,8 +144,10 @@ function receive(data) {
       queues.delete(uuid);
     }
   }
-  if (undoable && !present.has(undoable.uuid)) {
-    hideUndo();
+  for (const uuid of undoable?.uuids ?? []) {
+    if (!present.has(uuid)) {
+      dropUndo(uuid);
+    }
   }
   render();
   return true;
@@ -166,24 +169,41 @@ function setOffline(error) {
 
 // --- Appuis : effet immédiat, envoi, annulation ---
 
-function press(order, step) {
+/** Un appui sur une commande, ou sur toutes celles d'une table. @param {Array<{order: object, step: object}>} presses */
+function press(presses) {
   const now = Date.now();
   if (isDoubleTap(now, lastPressAt)) {
     return;
   }
   lastPressAt = now;
-  queues.set(order.uuid, [...(queues.get(order.uuid) ?? []), { ...step, state: "waiting", at: serverNow() }]);
-  notices.delete(order.uuid);
-  showUndo(order, step);
+  for (const { order, step } of presses) {
+    queues.set(order.uuid, [...(queues.get(order.uuid) ?? []), { ...step, state: "waiting", at: serverNow() }]);
+    notices.delete(order.uuid);
+  }
+  showUndo(presses);
   render();
-  send(order.uuid);
+  for (const { order } of presses) {
+    send(order.uuid);
+  }
 }
 
-function showUndo(order, step) {
+function showUndo(presses) {
   hideUndo();
-  undoable = { uuid: order.uuid, kind: step.kind, timer: setTimeout(hideUndo, UNDO_SECONDS * 1000) };
-  $("kitchen-undo-text").textContent = `${order.displayNumber} · ${step.label}`;
+  const [{ step }] = presses;
+  undoable = { uuids: presses.map(({ order }) => order.uuid), kind: step.kind, timer: setTimeout(hideUndo, UNDO_SECONDS * 1000) };
+  $("kitchen-undo-text").textContent = `${presses.map(({ order }) => order.displayNumber).join(" + ")} · ${presses.length > 1 ? "Parties" : step.label}`;
   $("kitchen-undo").hidden = false;
+}
+
+/** Commande refusée par le serveur ou disparue : plus rien à annuler pour elle. */
+function dropUndo(uuid) {
+  if (!undoable) {
+    return;
+  }
+  undoable.uuids = undoable.uuids.filter((u) => u !== uuid);
+  if (undoable.uuids.length === 0) {
+    hideUndo();
+  }
 }
 
 function hideUndo() {
@@ -196,13 +216,15 @@ $("kitchen-undo-button").addEventListener("click", () => {
   if (!undoable) {
     return;
   }
-  const { uuid, kind } = undoable;
+  const { uuids, kind } = undoable;
   hideUndo();
   // Le ticket reprend sa place : un second appui au même endroit serait un double appui
   lastPressAt = Date.now();
-  setQueue(uuid, queueAfterUndo(queues.get(uuid) ?? [], uuid, kind, serverNow()));
+  for (const uuid of uuids) {
+    setQueue(uuid, queueAfterUndo(queues.get(uuid) ?? [], uuid, kind, serverNow()));
+  }
   render();
-  send(uuid);
+  uuids.forEach(send);
 });
 
 function setQueue(uuid, queue) {
@@ -241,9 +263,7 @@ async function send(uuid) {
     // Refus du serveur (déjà avancée par une autre tablette, annulée, trop tard…) : son état fait foi
     lastSettledAt = Date.now();
     queues.delete(uuid);
-    if (undoable?.uuid === uuid) {
-      hideUndo();
-    }
+    dropUndo(uuid);
     showNotice(uuid, error.message);
     if (error.data?.order) {
       replaceOrder(error.data.order);
@@ -290,15 +310,15 @@ function render() {
 
   // Rien reçu du serveur (hors ligne au démarrage) : ne pas annoncer « aucune commande »
   $("kitchen-todo-title").textContent = `À annoncer (${toAnnounce.length})`;
-  sync($("kitchen-todo-tickets"), toAnnounce.map((order) => draw("ticket", order, now, used)));
+  sync($("kitchen-todo-tickets"), toAnnounce.map((order) => drawTicket(`todo ${order.uuid}`, [order], shown.orders, now, used)));
   $("kitchen-todo-empty").hidden = firstLoad || toAnnounce.length > 0;
 
   $("kitchen-announced-title").textContent = `Annoncées (${announced.length})`;
-  sync($("kitchen-announced-tickets"), announced.map((order) => draw("ticket", order, now, used)));
+  sync($("kitchen-announced-tickets"), groupByTable(announced).map((group) => drawTicket(`announced ${group[0].tableNumber ?? group[0].uuid}`, group, shown.orders, now, used)));
   $("kitchen-announced-empty").hidden = firstLoad || announced.length > 0;
 
   $("kitchen-left").hidden = left.length === 0;
-  sync($("kitchen-left-list"), left.map((order) => draw("left", order, now, used)));
+  sync($("kitchen-left-list"), left.map((order) => drawLeft(order, used)));
 
   for (const key of drawn.keys()) {
     if (!used.has(key)) {
@@ -307,16 +327,31 @@ function render() {
   }
 }
 
-/** Ticket ou ligne d'une commande, redessiné seulement si son contenu a changé : un appui en cours n'est jamais perdu. */
-function draw(place, order, now, used) {
-  const message = messageFor(order.uuid);
-  const key = `${place} ${order.uuid}`;
-  const signature = JSON.stringify([order, message, place === "ticket" ? [minutesSince(order.createdAt, now), isLate(order, now)] : null]);
+/** Élément redessiné seulement si son contenu a changé : un appui en cours n'est jamais perdu. */
+function draw(key, content, used, build) {
+  const signature = JSON.stringify(content);
   used.add(key);
   if (drawn.get(key)?.signature !== signature) {
-    drawn.set(key, { signature, node: place === "ticket" ? ticket(order, now, message) : leftRow(order, message) });
+    drawn.set(key, { signature, node: build() });
   }
   return drawn.get(key).node;
+}
+
+/** @param {object[]} group une commande, ou toutes les commandes annoncées d'une table */
+function drawTicket(key, group, open, now, used) {
+  const entries = group.map((order) => ({
+    order,
+    message: messageFor(order.uuid),
+    minutes: minutesSince(order.createdAt, now),
+    late: isLate(order, now),
+    extra: extraOrderLabel(tableRank(order, open), order.tableNumber),
+  }));
+  return draw(key, entries, used, () => ticket(entries));
+}
+
+function drawLeft(order, used) {
+  const message = messageFor(order.uuid);
+  return draw(`left ${order.uuid}`, [order, message], used, () => leftRow(order, message));
 }
 
 /** Met les éléments dans l'ordre sans toucher à ceux qui sont déjà à leur place. */
@@ -342,21 +377,38 @@ function messageFor(uuid) {
   return notices.get(uuid) ?? null;
 }
 
-function ticket(order, now, message) {
-  const minutes = minutesSince(order.createdAt, now);
-  const late = isLate(order, now);
+function ticket(entries) {
+  const [{ order: first }] = entries;
+  const grouped = entries.length > 1;
+  const table = first.tableNumber != null ? `, table ${first.tableNumber}` : "";
+  const numbers = entries.map(({ order }) => order.displayNumber).join(", ");
 
   return el("article", {
-    class: ["ticket", statusClass(order.status), late ? "late" : ""].filter(Boolean).join(" "),
-    attrs: { "aria-label": `Commande ${order.displayNumber}${order.tableNumber != null ? `, table ${order.tableNumber}` : ""}` },
+    class: ["ticket", statusClass(first.status), entries.some((e) => e.late) ? "late" : ""].filter(Boolean).join(" "),
+    attrs: { "aria-label": `${grouped ? "Commandes" : "Commande"} ${numbers}${table}` },
   }, [
+    // Plusieurs commandes : la table une seule fois, en tête
+    grouped ? delivery(first) : null,
+    ...(grouped
+      ? entries.map((entry) => el("section", { class: "tk-part", attrs: { "aria-label": `Commande ${entry.order.displayNumber}` } }, orderContent(entry, false)))
+      : orderContent(entries[0], true)),
+    grouped
+      ? pressButton(`Partie · ${entries.length} commandes`, "served", `Partie : commandes ${numbers}${table}`, entries.map(({ order }) => ({ order, step: nextStep(order) })))
+      : actionButton(first, nextStep(first)),
+  ]);
+}
+
+function orderContent({ order, message, minutes, late, extra }, withTable) {
+  return [
     el("div", { class: "tk-head" }, [
       el("span", { class: "n num", text: order.displayNumber }),
-      el("span", { class: "t num", text: `${minutes} min` }),
+      el("span", { class: ["t num", late ? "late" : ""].filter(Boolean).join(" "), text: `${minutes} min` }),
     ]),
     // Service à table : table et zone en grand, pour appeler le bon livreur
-    order.tableNumber != null ? delivery(order) : null,
-    el("span", { class: `pill ${statusClass(order.status)}`, text: statusLabel(order) + (late ? " · En retard" : "") }),
+    withTable && order.tableNumber != null ? delivery(order) : null,
+    // Une autre commande de cette table n'est pas encore partie
+    extra ? el("p", { class: "tk-extra", text: extra }) : null,
+    el("span", { class: `pill ${late ? "late" : statusClass(order.status)}`, text: statusLabel(order) + (late ? " · En retard" : "") }),
     // Remarque du client : texte brut, inséré avec textContent
     order.note ? el("p", { class: "ticket-note", text: order.note, attrs: { "aria-label": `Remarque : ${order.note}` } }) : null,
     el("ul", { class: "kitchen-lines" }, order.kitchenLines.map(kitchenLine)),
@@ -364,8 +416,7 @@ function ticket(order, now, message) {
       ? el("p", { class: "counter", text: `${counterTitle(order.tableNumber)} : ${order.counterLines.map((l) => `${l.quantity} × ${l.label}`).join(", ")}` })
       : null,
     message ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: message }) : null,
-    actionButton(order, nextStep(order)),
-  ]);
+  ];
 }
 
 function delivery(order) {
@@ -403,11 +454,15 @@ function leftRow(order, message) {
 }
 
 function actionButton(order, step, extraClass = "") {
+  return pressButton(step.label, step.kind, `${step.label} : commande ${order.displayNumber}`, [{ order, step }], extraClass);
+}
+
+function pressButton(text, kind, label, presses, extraClass = "") {
   return el("button", {
-    class: ["btn", `act-${step.kind}`, extraClass].filter(Boolean).join(" "),
-    text: step.label,
-    attrs: { type: "button", "aria-label": `${step.label} : commande ${order.displayNumber}` },
-    on: { click: () => press(order, step) },
+    class: ["btn", `act-${kind}`, extraClass].filter(Boolean).join(" "),
+    text,
+    attrs: { type: "button", "aria-label": label },
+    on: { click: () => press(presses) },
   });
 }
 

@@ -35,6 +35,12 @@ Chaque appui agit **tout de suite** : la commande change de colonne. En bas de l
 2. Appelez le livreur de cette zone. Les boissons ont déjà été remises au comptoir (« Déjà remis au comptoir ») : ne les mettez pas sur le plateau.
 3. Le livreur part avec le plateau : touchez **« Partie »**. Le ticket passe dans « Parties récemment ».
 
+### Plusieurs commandes pour la même table
+
+- Une nouvelle commande arrive pour une table dont le plateau n'est pas encore parti : son ticket porte « + 2e commande · table 304 ». **Annoncez-la comme les autres.**
+- Une fois annoncée, elle rejoint la première sur un seul ticket. Attendez que tout soit prêt, donnez l'ensemble au livreur, puis touchez **« Partie · 2 commandes »**.
+- Dans « Parties récemment », chaque commande garde sa ligne : si un seul plateau revient, touchez « Revenu à la passe » sur ce numéro seulement.
+
 ## Plateau revenu
 
 Le livreur ne trouve pas la table, ou le client n'est plus là : il rapporte le plateau à la passe.
@@ -46,5 +52,5 @@ Le livreur ne trouve pas la table, ou le client n'est plus là : il rapporte le 
 ## À savoir
 
 - Un ticket en rouge (« En retard ») attend depuis 10 minutes ou plus.
-- Une commande n'avance pas (« Pas envoyé : la connexion au serveur a échoué ») : touchez « Réessayer » plus tard, ou suivez la fiche [Coupure réseau](coupure-reseau.md).
+- « Pas encore envoyé » ne disparaît pas : suivez la fiche [Coupure réseau](coupure-reseau.md).
 - Une erreur de saisie à la caisse ne se corrige pas à la passe : le ou la responsable annule la commande dans le Carnet de bord.
