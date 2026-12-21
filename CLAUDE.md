@@ -78,7 +78,7 @@ Une seule installation, déjà en ligne. Détail des opérations : `docs/heberge
 - **API JSON** pour les tablettes, sous `/api`, accessible uniquement aux tablettes appairées (voir Sécurité).
 - **Hors ligne** : service worker qui met en cache l'application ; file d'attente des commandes dans IndexedDB, envoyée au retour du réseau.
   - `/sw.js` est servi par `PwaController` : `App\Pwa\AppShell` y inscrit la liste des fichiers à garder (écrans de service et tout `public/css`, `js`, `fonts`, `img`) et une version calculée sur leur contenu, celui des gabarits et du service worker (`src/Pwa/service-worker.js`). Pas d'outil de build : toute modification change la version, et les tablettes rechargent tout.
-  - Pages : réseau d'abord (4 s), copie locale sinon. Fichiers statiques : copie de la version en cours. Jamais l'API ni l'administration.
+  - Pages : réseau d'abord (4 s), copie locale sinon, y compris quand le serveur répond par une erreur 500 ou plus (`tests/js/service-worker.test.js`). Fichiers statiques : copie de la version en cours. Jamais l'API ni l'administration.
   - Nouvelle version : bandeau « Recharger » sur la tablette, jamais de rechargement automatique (commande en cours de saisie).
   - File d'attente (`public/js/till-outbox.js`) : sans réponse du serveur en 6 s, la commande est gardée dans IndexedDB (magasin `outbox`) avec son UUID et son numéro, et le client reçoit son numéro. Envoi dans l'ordre, une à la fois, au retour du réseau, avec `"offline": true` : mêmes reprises que les interrogations (3, 6, 12 puis 30 s, 8 s au plus par envoi, envoi immédiat à l'événement `online`). Décisions dans `public/js/outbox-rules.js` (fonctions pures, `tests/js/outbox-rules.test.js`). Une commande gardée n'est jamais effacée sans accord : un refus du serveur la met « À vérifier » avec tout son détail (articles, montant, paiement), retirée seulement après ressaisie, en deux appuis. Elle n'est envoyée qu'avec l'appairage d'origine (la lettre du numéro ne doit pas changer), et le désappairage est bloqué tant qu'il en reste.
   - Le dernier menu reçu est gardé dans la tablette : une caisse rechargée sans réseau reste utilisable.
@@ -361,7 +361,7 @@ Pistes, rien à faire avant le 18 décembre :
 
 Suites de l'audit du 16 novembre 2026 (rapport gardé hors du dépôt), après le Loto, une PR chacune, dans cet ordre :
 
-1. Service worker : pour une page, servir la copie gardée quand le serveur répond par une erreur 500 ou plus (aujourd'hui, la page d'erreur s'affiche et la caisse rechargée ne peut plus encaisser).
+1. Service worker : copie gardée servie en cas d'erreur 500 ou plus (fait, décembre 2026).
 2. `app:backup` : vérifier chaque `fopen` et `fwrite`, écrire une ligne de fin et la contrôler, échouer sinon (disque plein : sauvegarde tronquée annoncée comme réussie).
 3. Écran d'appairage : relire le code à l'événement `hashchange`, masquer la section « Remplacer » quand le code n'est plus en mémoire (message trompeur « n'a pas pu être enregistré sur la tablette »).
 4. Passe de style et d'accessibilité : contour de focus et bordures des champs à 3:1 au moins en thème clair (Or sur Nuage : 1,75:1 ; Kraft : 1,58:1), zones tactiles de l'administration à 48 px (champs du Menu, historique du Carnet), `X-Content-Type-Options: nosniff` sur les fichiers statiques (`public/.htaccess`, `mod_headers` dans `<IfModule>`).
