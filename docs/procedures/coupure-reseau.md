@@ -24,7 +24,7 @@ Sans réseau, **les caisses continuent d'encaisser** : chaque commande est gard�
 
    Recharger la page ou fermer l'application ne fait rien perdre.
 
-5. Si une caisse affiche **une page d'erreur** au lieu de l'écran de caisse (le serveur répond, mais en panne), **ne rechargez pas les autres caisses** : elles risqueraient d'afficher la même page et de ne plus pouvoir encaisser. Les commandes déjà gardées dans la tablette ne sont pas perdues. Prévenez le ou la responsable.
+5. **Serveur en panne** (il répond, mais par une erreur) : la caisse fonctionne comme pendant une coupure, même après un rechargement de la page. Si elle affiche malgré tout **une page d'erreur** au lieu de l'écran de caisse, elle n'avait pas encore gardé l'application : prenez une autre caisse et prévenez le ou la responsable. Les commandes déjà gardées dans la tablette ne sont pas perdues.
 
 ### Cuisine
 

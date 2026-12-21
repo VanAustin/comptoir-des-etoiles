@@ -50,13 +50,19 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-/** Pages : la version du serveur si elle arrive à temps, sinon celle gardée sur la tablette. */
+/**
+ * Pages : la version du serveur si elle arrive à temps, sinon celle gardée sur la tablette.
+ * Serveur joignable mais en panne (500 et plus) : la copie aussi, pour continuer à encaisser.
+ */
 async function networkFirst(request, path) {
   const cache = await caches.open(CACHE);
   try {
     const response = await withTimeout(fetch(request), PAGE_TIMEOUT_MS);
     if (response.ok) {
       await cache.put(SCOPE + path, response.clone());
+    }
+    if (response.status >= 500) {
+      return (await cache.match(SCOPE + path)) ?? response;
     }
     return response;
   } catch {
