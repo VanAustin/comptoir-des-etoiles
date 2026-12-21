@@ -245,6 +245,24 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
 .menu-category { margin-top: 24px; scroll-margin-top: 12px; }
 .menu-category-title { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font: 700 24px/1.2 var(--f-titre); color: var(--encre); }
 .menu-category-count { font: 400 15px/1 var(--f-texte); color: var(--encre-douce); }
+/* Fond d'une catégorie, partout où elle est montrée */
+.cat-sable { background: var(--cat-sable); color: var(--encre); }
+.cat-ciel { background: var(--cat-ciel); color: var(--encre); }
+.cat-rose { background: var(--cat-rose); color: var(--encre); }
+.cat-prairie { background: var(--cat-prairie); color: var(--encre); }
+.cat-lilas { background: var(--cat-lilas); color: var(--encre); }
+.cat-abricot { background: var(--cat-abricot); color: var(--encre); }
+.cat-lagon { background: var(--cat-lagon); color: var(--encre); }
+.cat-gris { background: var(--cat-gris); color: var(--encre); }
+.cat-dot { display: inline-block; flex: none; width: 18px; height: 18px; border: 1px solid var(--encre-douce); border-radius: 5px; }
+.menu-category-title .cat-dot { align-self: center; }
+.category-setting { margin: 0 0 20px; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--kraft); }
+.category-setting-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.category-setting-name { flex: 1; padding: 10px 16px; border-radius: var(--rayon-bouton); font: 700 20px/1.2 var(--f-titre); }
+.color-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px solid transparent; border-radius: var(--rayon-bouton); cursor: pointer; }
+.color-choice:has(input:checked) { border-color: var(--encre); font-weight: 700; }
+.color-choice input { width: 20px; height: 20px; accent-color: var(--renard); }
 .menu-save { position: sticky; bottom: 0; margin-top: 20px; padding: 12px 0; background: var(--nuage); border-top: 1px solid var(--kraft); }
 
 /* Page d'un article ou d'une formule */

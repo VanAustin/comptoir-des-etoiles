@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Event;
 use App\Entity\Product;
+use App\Menu\Categories;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -35,15 +36,16 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Catégories de la grille des caisses (articles vendus seuls), dans l'ordre du menu.
+     * Catégories de la grille des caisses (articles vendus seuls), dans leur ordre d'affichage.
      *
      * @return list<string>
      */
     public function saleCategories(Event $event): array
     {
-        $sold = array_filter($this->findForEvent($event), static fn (Product $p): bool => $p->isSoldAlone());
+        $products = $this->findForEvent($event);
+        $sold = array_map(static fn (Product $p): string => $p->getCategory(), array_filter($products, static fn (Product $p): bool => $p->isSoldAlone()));
 
-        return array_values(array_unique(array_map(static fn (Product $p): string => $p->getCategory(), $sold)));
+        return array_values(array_intersect(array_column(Categories::of($event, $products), 'name'), $sold));
     }
 
     public function nextPosition(Event $event): int

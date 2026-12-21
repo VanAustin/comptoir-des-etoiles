@@ -64,10 +64,11 @@
 
             <div class="field">
                 <label for="category">Catégorie</label>
-                <input type="text" id="category" name="category" value="{{ values.category }}" maxlength="40" list="categories" placeholder="Formules"{{ m.invalid(errors, 'category') }}>
+                <input type="text" id="category" name="category" value="{{ values.category }}" maxlength="40" list="categories" placeholder="Salé" required aria-describedby="category-help"{{ m.invalid(errors, 'category') }}>
                 <datalist id="categories">
                     {% for category in categories %}<option value="{{ category }}"></option>{% endfor %}
                 </datalist>
+                <p class="field-help" id="category-help">La vraie catégorie de la formule (« Salé », « Sucré »…) : la caisse la montre à côté des articles vendus seuls.</p>
                 {{ m.error(errors, 'category') }}
             </div>
 

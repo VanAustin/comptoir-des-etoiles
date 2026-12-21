@@ -15,14 +15,17 @@
     </span>
 {% endmacro %}
 
-{% macro row_inputs(product, v, e, with_stock, with_kitchen, with_alone) %}
+{# Une formule n'a pas de stock à elle et se vend toujours seule ; un composant ne se vend jamais seul #}
+{% macro row_inputs(product, v, e, with_kitchen, is_component) %}
     {% import 'admin/menu/_macros.html.twig' as m %}
     {% set prefix = 'products[' ~ product.id ~ ']' %}
     <td data-label="Prix (€)">
         <input type="text" form="menu-save" inputmode="decimal" name="{{ prefix }}[price]" value="{{ v.price }}" class="num input-price" aria-label="Prix de {{ product.name }}"{{ m.invalid(e, 'price') }}>
         {{ m.error(e, 'price') }}
     </td>
-    {% if with_stock %}
+    {% if product.formula %}
+        <td data-label="Stock de départ"><span class="seen">selon ses articles</span></td>
+    {% else %}
         <td data-label="Stock de départ">
             <input type="text" form="menu-save" inputmode="numeric" name="{{ prefix }}[stock]" value="{{ v.stock }}" placeholder="—" title="Vide : non compté" class="num input-price" aria-label="Stock de départ de {{ product.name }} (vide : non compté)"{{ m.invalid(e, 'stock') }}>
             {{ m.error(e, 'stock') }}
@@ -34,7 +37,11 @@
         <td data-label="Passe par la passe"><input type="checkbox" form="menu-save" name="{{ prefix }}[kitchen]" value="1" {{ v.kitchen ? 'checked' }} aria-label="{{ product.name }} passe par la passe" aria-describedby="kitchen-help"></td>
     {% endif %}
     <td data-label="Consigne"><input type="checkbox" form="menu-save" name="{{ prefix }}[deposit]" value="1" {{ v.deposit ? 'checked' }} aria-label="{{ product.name }} avec consigne"></td>
-    {% if with_alone %}
+    {% if product.formula %}
+        <td data-label="Vendu seul"><span class="seen">formule</span></td>
+    {% elseif is_component %}
+        <td data-label="Vendu seul"><span class="seen">jamais</span></td>
+    {% else %}
         <td data-label="Vendu seul"><input type="checkbox" form="menu-save" name="{{ prefix }}[alone]" value="1" {{ v.alone ? 'checked' }} aria-label="{{ product.name }} vendu seul"></td>
     {% endif %}
 {% endmacro %}
@@ -72,27 +79,39 @@
         <p class="alert alert-error" role="alert">Rien n'a été enregistré : corrigez les champs signalés en rouge, puis enregistrez à nouveau.</p>
     {% endif %}
 
-    {# Articles #}
     <section class="menu-section" aria-labelledby="articles-title">
         <div class="section-head">
             <div>
-                <h2 id="articles-title">Articles</h2>
-                <p class="lede">Ce qui se vend à l'unité. Laissez le stock vide pour un article non compté (café, thé…). Décochez « Vendu seul » pour un article vendu seulement dans les formules : il n'apparaît plus sur les caisses, mais son stock est toujours décompté. Les articles sont rangés par catégorie : choisissez-en une dans les onglets. Pour changer la catégorie d'un article, touchez « Modifier ».</p>
+                <h2 id="articles-title">Articles et formules</h2>
+                <p class="lede">Rangés par catégorie, comme sur la caisse : choisissez-en une dans les onglets. Pour changer un article de catégorie, touchez « Modifier ». Laissez le stock vide pour un article non compté (café, thé…).</p>
+                <p class="field-help"><strong>Vendu seul</strong> · Décoché : vendu seulement dans les formules, absent des caisses, stock toujours décompté. Un article rangé dans « {{ components_category }} » n'est jamais montré en caisse.</p>
                 {% if event.hasKitchen %}
                     <p class="field-help" id="kitchen-help"><strong>Passe par la passe</strong> · Coché : préparé puis servi par la passe (à table si une table est indiquée). Décoché : remis tout de suite au comptoir, comme une boisson.</p>
                 {% endif %}
             </div>
-            <a class="btn" href="{{ path('admin_menu_product_new', menu_params) }}">Ajouter un article</a>
+            <div class="row">
+                <a class="btn" href="{{ path('admin_menu_product_new', menu_params) }}">Ajouter un article</a>
+                {% if products is not empty %}
+                    <a class="btn" href="{{ path('admin_menu_formula_new', menu_params) }}">Créer une formule</a>
+                    <a class="btn" href="{{ path('admin_menu_categories', menu_params) }}">Ordre et couleurs des catégories</a>
+                {% endif %}
+            </div>
         </div>
 
+        {% if unsorted_formulas is not empty %}
+            <p class="alert alert-info" id="unsorted-formulas">
+                {% for product in unsorted_formulas %}« {{ product.name }} »{{ not loop.last ? ', ' }}{% endfor %} :
+                à ranger dans {{ unsorted_formulas|length > 1 ? 'leur' : 'sa' }} vraie catégorie (« Salé »…), avec « Modifier ». Tant que ce n'est pas fait, la caisse garde un onglet « Formules ».
+            </p>
+        {% endif %}
         {% if unsellable is not empty %}
             <p class="alert alert-warning" id="unsellable">
                 {% for product in unsellable %}« {{ product.name }} »{{ not loop.last ? ', ' }}{% endfor %}
-                {{ unsellable|length > 1 ? 'ne sont vendus' : 'n\'est vendu' }} ni seul{{ unsellable|length > 1 ? 's' }} ni dans une formule : {{ unsellable|length > 1 ? 'ils sont invisibles' : 'il est invisible' }} sur les caisses. Cochez « Vendu seul », ou ajoutez-{{ unsellable|length > 1 ? 'les' : 'le' }} à une formule.
+                {{ unsellable|length > 1 ? 'ne sont vendus' : 'n\'est vendu' }} ni seul{{ unsellable|length > 1 ? 's' }} ni dans une formule : {{ unsellable|length > 1 ? 'ils sont invisibles' : 'il est invisible' }} sur les caisses. Ajoutez-{{ unsellable|length > 1 ? 'les' : 'le' }} à une formule, ou cochez « Vendu seul » (hors catégorie « {{ components_category }} »).
             </p>
         {% endif %}
 
-        {% if articles is empty %}
+        {% if products is empty %}
             <div class="card empty">
                 <p>Aucun article pour l'instant. Ajoutez vos articles un par un, ou chargez le menu d'exemple du Loto pour tester.</p>
                 <form method="post" action="{{ path('admin_menu_example', menu_params) }}">
@@ -104,32 +123,33 @@
             {# Onglets : une catégorie à la fois (menu-categories.js). Sans JavaScript, tout s'affiche
                et les onglets mènent à chaque catégorie. Les champs cachés restent dans le formulaire :
                changer d'onglet ne perd aucune saisie. #}
-            {% if article_groups|length > 1 %}
+            {% if groups|length > 1 %}
                 <nav class="menu-tabs" aria-label="Catégories">
-                    <a href="#categories" class="menu-tab" data-menu-tab="all">Tout <span class="menu-tab-count">{{ articles|length }}</span></a>
-                    {% for category, products in article_groups %}
-                        <a href="#categorie-{{ loop.index }}" class="menu-tab" data-menu-tab="categorie-{{ loop.index }}">{{ category }} <span class="menu-tab-count">{{ products|length }}</span></a>
+                    <a href="#categories" class="menu-tab" data-menu-tab="all">Tout <span class="menu-tab-count">{{ products|length }}</span></a>
+                    {% for category, group in groups %}
+                        <a href="#categorie-{{ loop.index }}" class="menu-tab" data-menu-tab="categorie-{{ loop.index }}"><span class="cat-dot cat-{{ category_colors[category] }}" aria-hidden="true"></span>{{ category }} <span class="menu-tab-count">{{ group|length }}</span></a>
                     {% endfor %}
                 </nav>
             {% endif %}
             <div id="categories">
-            {% for category, products in article_groups %}
+            {% for category, group in groups %}
                 <section class="menu-category" id="categorie-{{ loop.index }}" data-menu-panel aria-labelledby="categorie-{{ loop.index }}-titre">
-                    <h3 class="menu-category-title" id="categorie-{{ loop.index }}-titre">{{ category }} <span class="menu-category-count">{{ products|length }} article{{ products|length > 1 ? 's' }}</span></h3>
+                    <h3 class="menu-category-title" id="categorie-{{ loop.index }}-titre"><span class="cat-dot cat-{{ category_colors[category] }}" aria-hidden="true"></span>{{ category }} <span class="menu-category-count">{{ group|length }} article{{ group|length > 1 ? 's' }}{{ category == components_category ? ' · jamais en caisse' }}</span></h3>
                     <div class="tablewrap">
                         <table class="menu-table stack-table">
                             <thead>
                                 <tr><th>Ordre</th><th>Article</th><th>Prix (€)</th><th>Stock de départ</th>{% if event.hasKitchen %}<th>Passe par la passe</th>{% endif %}<th>Consigne</th><th>Vendu seul</th><th><span class="visually-hidden">Actions</span></th></tr>
                             </thead>
                             <tbody>
-                                {% for product in products %}
+                                {% for product in group %}
                                     {% set e = row_errors[product.id] ?? {} %}
                                     <tr id="produit-{{ product.id }}"{% if e is not empty %} class="row-invalid"{% endif %}>
                                         <td data-label="Ordre">{{ _self.move_buttons(product, loop.first, loop.last) }}</td>
                                         <td class="stack-title">
                                             <span class="product-name"><span class="{{ icon_class(product.icon) }}" aria-hidden="true"></span> {{ product.name }}</span>
+                                            {% if product.formula %}<span class="seen">Formule : {{ product.describeComposition }}</span>{% endif %}
                                         </td>
-                                        {{ _self.row_inputs(product, row_values[product.id], e, true, event.hasKitchen, true) }}
+                                        {{ _self.row_inputs(product, row_values[product.id], e, event.hasKitchen, category == components_category) }}
                                         <td class="actions"><a class="btn btn-small" href="{{ path('admin_menu_edit', {id: product.id}) }}">Modifier</a></td>
                                     </tr>
                                 {% endfor %}
@@ -142,46 +162,7 @@
         {% endif %}
     </section>
 
-    {# Formules #}
-    <section class="menu-section" aria-labelledby="formulas-title">
-        <div class="section-head">
-            <div>
-                <h2 id="formulas-title">Formules</h2>
-                <p class="lede">Plusieurs articles vendus ensemble à un prix donné. Leur stock se déduit de celui de leurs articles.</p>
-            </div>
-            {% if articles is not empty %}
-                <a class="btn" href="{{ path('admin_menu_formula_new', menu_params) }}">Créer une formule</a>
-            {% endif %}
-        </div>
-
-        {% if formulas is empty %}
-            <p class="card empty">Aucune formule.{% if articles is empty %} Ajoutez d'abord des articles : une formule se compose d'articles existants.{% endif %}</p>
-        {% else %}
-            <div class="tablewrap">
-                <table class="menu-table stack-table">
-                    <thead>
-                        <tr><th>Ordre</th><th>Formule</th><th>Prix (€)</th>{% if event.hasKitchen %}<th>Passe par la passe</th>{% endif %}<th>Consigne</th><th><span class="visually-hidden">Actions</span></th></tr>
-                    </thead>
-                    <tbody>
-                        {% for product in formulas %}
-                            {% set e = row_errors[product.id] ?? {} %}
-                            <tr id="produit-{{ product.id }}"{% if e is not empty %} class="row-invalid"{% endif %}>
-                                <td data-label="Ordre">{{ _self.move_buttons(product, loop.first, loop.last) }}</td>
-                                <td class="stack-title">
-                                    <span class="product-name"><span class="{{ icon_class(product.icon) }}" aria-hidden="true"></span> {{ product.name }}</span>
-                                    <span class="seen">{{ product.describeComposition }}</span>
-                                </td>
-                                {{ _self.row_inputs(product, row_values[product.id], e, false, event.hasKitchen, false) }}
-                                <td class="actions"><a class="btn btn-small" href="{{ path('admin_menu_edit', {id: product.id}) }}">Modifier</a></td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% endif %}
-    </section>
-
-    {% if articles is not empty %}
+    {% if products is not empty %}
         {# Les champs du tableau sont rattachés à ce formulaire par leur attribut form #}
         <form method="post" action="{{ path('admin_menu_save', menu_params) }}" id="menu-save" class="menu-save" novalidate>
             <input type="hidden" name="_token" value="{{ csrf_token('menu-save-' ~ event.id) }}">

@@ -117,6 +117,8 @@ class MenuOfChosenEventTest extends WebTestCase
         $this->createProduct($halloween, 'Ancienne crêpe', 100, 'Crêpes', position: 4)->archive();
         $gouter = $this->createProduct($halloween, 'Goûter', 400, 'Formules', position: 5)
             ->setComponentQuantity($crepe, 2)->setComponentQuantity($soda, 1)->setComponentQuantity($saucisse, 1);
+        $halloween = self::entityManager()->find(Event::class, $halloween->getId())
+            ->setMenuCategories([['name' => 'Formules', 'color' => 'rose'], ['name' => 'Crêpes', 'color' => 'lilas'], ['name' => 'Boissons', 'color' => 'gris']]);
         self::entityManager()->flush();
 
         self::createEvent('Stand de Noël');
@@ -134,7 +136,7 @@ class MenuOfChosenEventTest extends WebTestCase
         self::assertSame(['Halloween'], $this->client->getCrawler()->filterXPath('//select[@name="depuis"]/option')->each(static fn ($o) => explode(' · ', $o->text())[0]), 'ni l\'événement lui-même, ni un événement sans menu');
 
         $crawler = $this->client->request('GET', $base.'&depuis='.$halloween->getId());
-        self::assertSame(['Boissons', 'Crêpes', 'Formules'], $crawler->filterXPath('//input[@name="categories[]"]')->each(static fn ($i) => $i->attr('value')));
+        self::assertSame(['Formules', 'Crêpes', 'Boissons'], $crawler->filterXPath('//input[@name="categories[]"]')->each(static fn ($i) => $i->attr('value')));
         self::assertStringContainsString('Crêpes (2 articles)', $this->content(), 'article retiré non compté');
 
         $crawler = $this->client->request('GET', $base.'&depuis='.$halloween->getId().'&voir=1&categories[]=Crêpes&categories[]=Formules');
@@ -163,6 +165,12 @@ class MenuOfChosenEventTest extends WebTestCase
         }
         self::assertSame($existingSoda->getId(), $this->componentNamed($newGouter, 'soda')->getId(), 'article existant réutilisé');
         self::assertSame(180, $this->componentNamed($newGouter, 'soda')->getPriceCents(), 'prix existant gardé');
+
+        self::assertEquals(
+            [['name' => 'Boissons', 'color' => 'sable'], ['name' => 'Formules', 'color' => 'rose'], ['name' => 'Crêpes', 'color' => 'lilas']],
+            self::entityManager()->find(Event::class, $loto->getId())->getMenuCategories(),
+            'réglage du Loto gardé, nouvelles catégories à la suite, dans l\'ordre et les couleurs d\'Halloween',
+        );
 
         // Halloween intact, commandes jamais copiées, tout tracé
         self::assertSame('1 × Soda, 2 × Crêpe sucre, 1 × Saucisse', self::entityManager()->find(Product::class, $gouter->getId())->describeComposition());

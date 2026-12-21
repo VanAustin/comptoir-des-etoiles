@@ -7,6 +7,7 @@ use App\Entity\Order;
 use App\Entity\OrderLine;
 use App\Entity\Product;
 use App\Entity\ProductComponent;
+use App\Menu\Categories;
 use App\Menu\IconCatalog;
 use App\Repository\OrderRepository;
 use App\Repository\ProductRepository;
@@ -39,7 +40,8 @@ class TillController extends AbstractController
     private static function menuContent(Device $device, ProductRepository $products, StockCalculator $stock, OrderRepository $orders): array
     {
         $event = $device->getEvent();
-        $list = $products->findForEvent($event);
+        // Rangés par catégorie, dans l'ordre réglé dans le Menu
+        $list = Categories::sort($event, $products->findForEvent($event));
         $remaining = $stock->remaining($event, $list);
 
         return [
@@ -57,6 +59,8 @@ class TillController extends AbstractController
             'directSale' => $device->isDirectSale(),
             // La caisse reprend sa numérotation après ce numéro (tablette réinstallée…)
             'lastNumber' => $orders->lastNumber($event, (string) $device->getTillLetter()),
+            // Ordre et couleur de fond des catégories ; « Composants » n'est jamais montrée en caisse
+            'categories' => array_values(array_filter(Categories::of($event, $list), static fn (array $c): bool => !Categories::isComponents($c['name']))),
             'products' => array_map(static fn (Product $p): array => [
                 'id' => $p->getId(),
                 'name' => $p->getName(),

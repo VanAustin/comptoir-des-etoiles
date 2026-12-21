@@ -108,6 +108,25 @@ class TillApiTest extends WebTestCase
         self::assertSame(150, $byName['Soda']['priceCents']);
     }
 
+    public function testMenuFollowsTheCategoryOrderAndHidesComponents(): void
+    {
+        $em = self::entityManager();
+        $em->find(Product::class, $this->ids['Hot-dog'])->setCategory('Composants');
+        $em->find(Product::class, $this->ids['Soda'])->setCategory('Boissons');
+        $em->find(Product::class, $this->ids['Café'])->setCategory('Boissons');
+        $em->find(Product::class, $this->ids['Menu Loto'])->getEvent()->setMenuCategories([['name' => 'Boissons', 'color' => 'lagon']]);
+        $em->flush();
+
+        $menu = $this->getMenu();
+
+        self::assertSame(['name' => 'Boissons', 'color' => 'lagon'], $menu['categories'][0]);
+        self::assertNotContains('Composants', array_column($menu['categories'], 'name'));
+        self::assertSame(['Boissons', 'Boissons'], \array_slice(array_column($menu['products'], 'category'), 0, 2), 'articles rangés dans l\'ordre des catégories');
+        $byName = array_column($menu['products'], null, 'name');
+        self::assertFalse($byName['Hot-dog']['soldAlone'], 'gardé pour décrire les formules, jamais dans la grille');
+        self::assertNotNull($byName['Hot-dog']['remainingStock']);
+    }
+
     public function testMenuOnlyShowsTheDeviceEvent(): void
     {
         $other = self::createEvent('Carnaval', active: false);

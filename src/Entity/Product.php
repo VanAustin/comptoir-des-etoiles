@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Menu\Categories;
 use App\Repository\ProductRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -28,7 +29,7 @@ class Product
     private ?string $icon = null;
 
     #[ORM\Column(length: 40)]
-    private string $category = 'Divers';
+    private string $category = Categories::DEFAULT;
 
     /** Prix en centimes. */
     #[ORM\Column]
@@ -133,7 +134,7 @@ class Product
 
     public function setCategory(string $category): static
     {
-        $this->category = $category;
+        $this->category = Categories::normalize($category);
 
         return $this;
     }
@@ -208,9 +209,16 @@ class Product
         return $this;
     }
 
+    /** Présent sur les caisses : jamais un article de la catégorie « Composants », toujours une formule. */
     public function isSoldAlone(): bool
     {
-        return $this->soldAlone || $this->isFormula();
+        return $this->isFormula() || ($this->soldAlone && !Categories::isComponents($this->category));
+    }
+
+    /** Case « Vendu seul » telle qu'elle a été cochée, gardée si l'article sort de « Composants ». */
+    public function isMarkedSoldAlone(): bool
+    {
+        return $this->soldAlone;
     }
 
     public function setSoldAlone(bool $soldAlone): static

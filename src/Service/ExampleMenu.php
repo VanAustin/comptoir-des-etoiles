@@ -25,7 +25,7 @@ class ExampleMenu
         ['eau', 'glass-water', 'Eau 50 cl', 'Boissons', 100, 48, false, []],
         ['cafe', 'coffee', 'Café', 'Boissons', 100, null, false, []],
         ['chocolat', 'coffee', 'Chocolat chaud', 'Boissons', 150, null, false, []],
-        ['menu-loto', 'star', 'Menu Loto', 'Formules', 550, null, true, ['hotdog', 'soda', 'crepe-sucre']],
+        ['menu-loto', 'star', 'Menu Loto', 'Salé', 550, null, true, ['hotdog', 'soda', 'crepe-sucre']],
     ];
 
     public function __construct(

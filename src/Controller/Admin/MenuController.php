@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\Event;
 use App\Entity\Product;
 use App\Entity\ProductComponent;
+use App\Menu\Categories;
 use App\Menu\IconCatalog;
 use App\Menu\ProductSnapshot;
 use App\Menu\PurchaseUnit;
@@ -23,13 +24,14 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Menu d'un événement choisi (l'actif par défaut), en deux parties : les articles et les formules.
+ * Menu d'un événement choisi (l'actif par défaut), articles et formules rangés par catégorie.
  * Un événement pas encore actif se prépare à l'avance : les tablettes ne voient que l'événement actif.
  *
  * - Le tableau de la page Menu modifie d'un coup ce qui change souvent
  *   (prix, stock, cuisine, consigne) et l'ordre d'affichage (boutons ↑ ↓).
  * - Chaque article et chaque formule a sa page pour le reste (nom, icône,
  *   catégorie, composition).
+ * - « Ordre et couleurs des catégories » : l'ordre et le fond de chaque catégorie sur les caisses.
  *
  * Formulaires HTML traités ici, avec CSRF sur chacun.
  */
@@ -40,8 +42,8 @@ class MenuController extends AbstractController
     private const NAME_MAX_LENGTH = 80;
     private const CATEGORY_MAX_LENGTH = 40;
     private const STOCK_MAX = 99999;
-    private const DEFAULT_CATEGORY = 'Divers';
-    private const FORMULA_CATEGORY = 'Formules';
+    /** Ancienne catégorie d'office des formules, à remplacer par leur vraie catégorie. */
+    private const FORMER_FORMULA_CATEGORY = 'Formules';
 
     public function __construct(
         private readonly EventRepository $events,
@@ -107,9 +109,11 @@ class MenuController extends AbstractController
                 ->setInitialStock($clean['initialStock'])
                 // Colonne masquée sans cuisine : la valeur de l'article est gardée pour un prochain événement
                 ->setGoesToKitchen($event->hasKitchen() ? $clean['kitchen'] : $product->goesToKitchen())
-                ->setHasDeposit($clean['deposit'])
-                // Une formule est toujours vendue seule : sa ligne n'a pas la case
-                ->setSoldAlone($product->isFormula() || $clean['alone']);
+                ->setHasDeposit($clean['deposit']);
+            // Pas de case sur la ligne d'une formule (toujours vendue seule) ni d'un composant (jamais)
+            if (!$product->isFormula() && !Categories::isComponents($product->getCategory())) {
+                $product->setSoldAlone($clean['alone']);
+            }
             if ($this->logChanges($product, $before)) {
                 ++$updated;
             }
@@ -142,9 +146,80 @@ class MenuController extends AbstractController
     public function newFormula(Request $request): Response
     {
         $event = $this->requireEvent($request);
-        $formula = (new Product($event, ''))->setCategory(self::FORMULA_CATEGORY)->setIcon('star');
+        $formula = (new Product($event, ''))->setIcon('star');
 
         return $this->editForm($request, $event, $formula, isFormula: true);
+    }
+
+    /** Ordre et couleur de fond des catégories sur les caisses. ↑ et ↓ enregistrent aussi les couleurs choisies. */
+    #[Route('/categories', name: 'admin_menu_categories', methods: ['GET', 'POST'])]
+    public function categorySettings(Request $request): Response
+    {
+        $event = $this->requireEvent($request);
+        $current = array_values(array_filter(
+            Categories::of($event, $this->products->findForEvent($event)),
+            static fn (array $c): bool => !Categories::isComponents($c['name']),
+        ));
+
+        if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrfValid($request, 'menu-categories-'.$event->getId());
+            $settings = self::readCategories($request->getPayload()->all('categories'), $current, $request->getPayload()->getString('move'));
+            if ($settings === $current) {
+                $this->addFlash('info', 'Aucune modification à enregistrer.');
+            } else {
+                $this->auditLogger->log('menu.categories', 'event:'.$event->getId().' '.$event->getName(), before: ['categories' => $current], after: ['categories' => $settings]);
+                // Réglage d'une catégorie vide pour l'instant : gardé, elle peut resservir
+                $names = array_column($settings, 'name');
+                $unused = array_filter($event->getMenuCategories(), static fn (array $c): bool => !\in_array($c['name'], $names, true));
+                $event->setMenuCategories([...$settings, ...array_values($unused)]);
+                $this->revisions->flushMenu($event);
+                $this->addFlash('info', 'L\'ordre et les couleurs des catégories sont enregistrés.');
+            }
+
+            return $this->redirectToRoute('admin_menu_categories', $this->menuParams($event));
+        }
+
+        return $this->render('admin/menu/categories.html.twig', [
+            'event' => $event,
+            'menu_params' => $this->menuParams($event),
+            'categories' => $current,
+            'colors' => Categories::COLORS,
+        ]);
+    }
+
+    /**
+     * @param array<mixed>                             $input
+     * @param list<array{name: string, color: string}> $current
+     *
+     * @return list<array{name: string, color: string}> toutes les catégories du menu, une fois chacune
+     */
+    private static function readCategories(array $input, array $current, string $move): array
+    {
+        $colors = array_column($current, 'color', 'name');
+        $settings = [];
+        foreach ($input as $row) {
+            $name = \is_array($row) && \is_string($row['name'] ?? null) ? $row['name'] : null;
+            if (null === $name || !isset($colors[$name])) {
+                continue;
+            }
+            $color = \is_string($row['color'] ?? null) && isset(Categories::COLORS[$row['color']]) ? $row['color'] : $colors[$name];
+            $settings[$name] ??= ['name' => $name, 'color' => $color];
+        }
+        // Catégorie créée entre-temps : à la suite, comme partout ailleurs
+        foreach ($current as $category) {
+            $settings[$category['name']] ??= $category;
+        }
+        $settings = array_values($settings);
+
+        if (preg_match('/^(\d{1,3}):(up|down)$/', $move, $m)) {
+            $from = (int) $m[1];
+            $to = $from + ('up' === $m[2] ? -1 : 1);
+            if (isset($settings[$from], $settings[$to])) {
+                [$settings[$from], $settings[$to]] = [$settings[$to], $settings[$from]];
+            }
+        }
+
+        return $settings;
     }
 
     #[Route('/{id<\d+>}/modifier', name: 'admin_menu_edit', methods: ['GET', 'POST'])]
@@ -340,10 +415,8 @@ class MenuController extends AbstractController
             $rowValues[$product->getId()] ??= self::rowOf($product);
         }
 
-        $articles = array_values(array_filter($products, static fn (Product $p) => !$p->isFormula()));
-        $formulas = array_values(array_filter($products, static fn (Product $p) => $p->isFormula()));
         $inFormulas = [];
-        foreach ($formulas as $formula) {
+        foreach ($products as $formula) {
             foreach ($formula->getComponents() as $component) {
                 $inFormulas[$component->getComponent()->getId()] = true;
             }
@@ -360,12 +433,15 @@ class MenuController extends AbstractController
                 $event->getDate() < $today => 'past',
                 default => 'preparing',
             },
-            'articles' => $articles,
-            // Un bloc par catégorie, dans l'ordre du menu (première apparition de chaque catégorie)
-            'article_groups' => self::byCategory($articles),
-            'formulas' => $formulas,
+            'products' => $products,
+            // Un bloc par catégorie, articles et formules ensemble, dans l'ordre des caisses
+            'groups' => self::byCategory(Categories::sort($event, $products)),
+            'category_colors' => array_column(Categories::of($event, $products), 'color', 'name'),
+            'components_category' => Categories::COMPONENTS,
+            // Formules d'avant janvier 2027 : à ranger dans leur vraie catégorie
+            'unsorted_formulas' => array_values(array_filter($products, static fn (Product $p) => $p->isFormula() && self::FORMER_FORMULA_CATEGORY === $p->getCategory())),
             // Ni vendus seuls, ni dans une formule : invisibles sur les caisses
-            'unsellable' => array_values(array_filter($articles, static fn (Product $p) => !$p->isSoldAlone() && !isset($inFormulas[$p->getId()]))),
+            'unsellable' => array_values(array_filter($products, static fn (Product $p) => !$p->isSoldAlone() && !isset($inFormulas[$p->getId()]))),
             'row_values' => $rowValues,
             'row_errors' => $rowErrors,
         ], new Response(status: $status));
@@ -421,7 +497,7 @@ class MenuController extends AbstractController
             'alone' => $values['alone'],
             'name' => $values['name'],
             'icon' => '' === $values['icon'] ? null : $values['icon'],
-            'category' => '' === $values['category'] ? ($isFormula ? self::FORMULA_CATEGORY : self::DEFAULT_CATEGORY) : $values['category'],
+            'category' => '' === $values['category'] ? Categories::DEFAULT : $values['category'],
             'kitchen' => $values['kitchen'],
             'deposit' => $values['deposit'],
         ];
@@ -436,6 +512,10 @@ class MenuController extends AbstractController
         }
         if (mb_strlen($values['category']) > self::CATEGORY_MAX_LENGTH) {
             $errors['category'] = \sprintf('%d caractères au maximum.', self::CATEGORY_MAX_LENGTH);
+        } elseif ($isFormula && '' === $values['category']) {
+            $errors['category'] = 'Choisissez la catégorie où la caisse montre la formule, par exemple « Salé ».';
+        } elseif ($isFormula && Categories::isComponents($values['category'])) {
+            $errors['category'] = 'Une formule se vend en caisse : elle ne peut pas être dans « Composants ». Choisissez une autre catégorie.';
         }
         self::validatePriceAndStock($values, $isFormula, $errors, $clean);
         self::validatePurchaseUnit($values, $errors, $clean);
@@ -527,7 +607,7 @@ class MenuController extends AbstractController
     }
 
     /**
-     * Déplace un article d'un cran parmi ceux de sa catégorie (un article), ou parmi les formules.
+     * Déplace un article ou une formule d'un cran dans sa catégorie.
      * Valeur attendue : « 12:up » ou « 12:down ».
      *
      * @return int|null l'identifiant déplacé
@@ -553,9 +633,8 @@ class MenuController extends AbstractController
         if (null === $target) {
             return null;
         }
-        // Le tableau des articles est découpé par catégorie : on ne saute jamais d'un bloc à l'autre
-        $section = array_values(array_filter($all, static fn (Product $p) => $p->isFormula() === $target->isFormula()
-            && ($target->isFormula() || $p->getCategory() === $target->getCategory())));
+        // Le tableau est découpé par catégorie : on ne saute jamais d'un bloc à l'autre
+        $section = array_values(array_filter($all, static fn (Product $p) => $p->getCategory() === $target->getCategory()));
         $index = array_search($target, $section, true);
         $neighbour = $section[$index + ('up' === $m[2] ? -1 : 1)] ?? null;
         if (null !== $neighbour) {
@@ -601,9 +680,11 @@ class MenuController extends AbstractController
     /** @return list<string> catégories déjà utilisées, proposées à la saisie */
     private function categories(Event $event): array
     {
-        $categories = array_map(static fn (Product $p) => $p->getCategory(), $this->products->findForEvent($event));
-
-        return array_values(array_unique([...$categories, self::DEFAULT_CATEGORY, self::FORMULA_CATEGORY]));
+        return array_values(array_unique([
+            ...array_column(Categories::of($event, $this->products->findForEvent($event)), 'name'),
+            Categories::DEFAULT,
+            Categories::COMPONENTS,
+        ]));
     }
 
     /**
@@ -645,14 +726,14 @@ class MenuController extends AbstractController
         return [
             'name' => $product->getName(),
             'icon' => (string) $product->getIcon(),
-            'category' => null === $product->getId() && self::DEFAULT_CATEGORY === $product->getCategory() ? '' : $product->getCategory(),
+            'category' => null === $product->getId() && Categories::DEFAULT === $product->getCategory() ? '' : $product->getCategory(),
             'price' => null === $product->getId() ? '' : Money::formatEuros($product->getPriceCents()),
             'stock' => null === $product->getInitialStock() ? '' : (string) $product->getInitialStock(),
             'unit' => (string) $product->getPurchaseUnit(),
             'portions' => null === $product->getPortionsPerUnit() ? '' : (string) $product->getPortionsPerUnit(),
             'kitchen' => $product->goesToKitchen(),
             'deposit' => $product->hasDeposit(),
-            'alone' => $product->isSoldAlone(),
+            'alone' => $product->isMarkedSoldAlone(),
         ];
     }
 
