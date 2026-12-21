@@ -26,7 +26,8 @@ class PairingControllerTest extends WebTestCase
 
     public function testPairingReturnsTokenAndStoresOnlyItsHash(): void
     {
-        $event = self::createEvent(date: '2026-12-18');
+        // Date lointaine : une tablette ne s'appaire plus à un événement passé
+        $event = self::createEvent(date: '2099-12-18');
         [$device, $code] = self::createDeviceWithCode($event);
 
         // Saisie souple : minuscules, tiret et espaces acceptés
@@ -38,7 +39,7 @@ class PairingControllerTest extends WebTestCase
         self::assertSame('caisse', $response['device']['role']);
         self::assertSame('A', $response['device']['tillLetter']);
         self::assertSame(
-            (new \DateTimeImmutable('2026-12-19 06:00', new \DateTimeZone('Europe/Paris')))->getTimestamp(),
+            (new \DateTimeImmutable('2099-12-19 06:00', new \DateTimeZone('Europe/Paris')))->getTimestamp(),
             (new \DateTimeImmutable($response['expiresAt']))->getTimestamp(),
         );
 
