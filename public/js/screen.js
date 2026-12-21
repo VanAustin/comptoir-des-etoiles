@@ -1,4 +1,4 @@
-// Outils des écrans posés en continu (cuisine, Arrivées) : écran toujours allumé et signaux sonores.
+// Outils des écrans posés en continu (cuisine, Arrivées) : écran toujours allumé et signal sonore.
 // Les sons sont produits par le navigateur (Web Audio), sans fichier.
 
 import { getPreference, savePreference } from "./device-store.js";
@@ -22,8 +22,6 @@ export function keepScreenOn() {
 const SIGNALS = {
   // Nouvelle commande en cuisine : deux bips brefs
   bip: [[880, 0, 0.12], [880, 0.18, 0.12]],
-  // Commande prête sur l'écran Arrivées : carillon montant
-  carillon: [[659, 0, 0.35], [784, 0.2, 0.35], [988, 0.4, 0.6]],
 };
 
 export class Sound {

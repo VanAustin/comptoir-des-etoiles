@@ -52,8 +52,8 @@ class KitchenController extends AbstractController
     }
 
     /**
-     * Fait avancer une commande : « En cuisine » → ready → served. Corps : {"status": "ready"}.
-     * « prep » n'est plus demandé : une ancienne commande « prep » passe aussi en ready.
+     * Fait avancer une commande : new → announced → served. Corps : {"status": "announced"}.
+     * « prep » et « ready » ne sont plus demandés : anciennes étapes, qui suivent le même chemin.
      * Demander l'état où elle est déjà ne change rien (deux tablettes cuisine).
      */
     #[Route('/api/orders/{uuid}/status', name: 'api_orders_status', requirements: ['uuid' => self::UUID], methods: ['POST'])]
@@ -64,8 +64,8 @@ class KitchenController extends AbstractController
         } catch (\Throwable) {
             $next = null;
         }
-        if (OrderStatus::Ready !== $next && OrderStatus::Served !== $next) {
-            return new JsonResponse(['error' => 'État demandé inconnu. Valeurs possibles : ready, served.'], Response::HTTP_BAD_REQUEST);
+        if (OrderStatus::Announced !== $next && OrderStatus::Served !== $next) {
+            return new JsonResponse(['error' => 'État demandé inconnu. Valeurs possibles : announced, served.'], Response::HTTP_BAD_REQUEST);
         }
 
         $event = $device->getEvent();
@@ -75,7 +75,8 @@ class KitchenController extends AbstractController
         }
 
         $current = $order->getStatus();
-        if ($current !== $next) {
+        // Une ancienne commande « ready » est déjà « Annoncée »
+        if ($current->stage() !== $next) {
             if (!$current->canAdvanceTo($next)) {
                 $names = self::productNames($products->findAllForEvent($event));
 
@@ -92,9 +93,9 @@ class KitchenController extends AbstractController
     }
 
     /**
-     * « Revenu à la passe » : le livreur n'a pas trouvé la table, la commande partie redevient « Prête ».
+     * « Revenu à la passe » : le livreur n'a pas trouvé la table, la commande partie redevient « Annoncée ».
      * Seulement depuis une tablette cuisine, pour une commande passée en cuisine, partie depuis moins
-     * de 15 minutes (heure du serveur). Tracé dans le journal (order.returned). Déjà « Prête » : rien ne change.
+     * de 15 minutes (heure du serveur). Tracé dans le journal (order.returned). Déjà « Annoncée » : rien ne change.
      */
     #[Route('/api/orders/{uuid}/return', name: 'api_orders_return', requirements: ['uuid' => self::UUID], methods: ['POST'])]
     public function returnToPass(#[CurrentUser] Device $device, string $uuid, OrderRepository $orders, ProductRepository $products, Revisions $revisions, AuditLogger $auditLogger): JsonResponse
@@ -106,7 +107,7 @@ class KitchenController extends AbstractController
         }
 
         $status = $order->getStatus();
-        if (OrderStatus::Ready !== $status) {
+        if (OrderStatus::Announced !== $status->stage()) {
             $refusal = match (true) {
                 OrderStatus::Served !== $status => self::refusal($order),
                 !$order->hasKitchenItem() => \sprintf('La commande %s n\'est pas passée en cuisine.', $order->getDisplayNumber()),
@@ -121,8 +122,8 @@ class KitchenController extends AbstractController
             }
 
             $servedAt = $order->getUpdatedAt();
-            $order->setStatus(OrderStatus::Ready);
-            $auditLogger->log('order.returned', 'order:'.$order->getId().' '.$order->getDisplayNumber(), before: ['status' => OrderStatus::Served->value, 'servedAt' => $servedAt->format(\DATE_ATOM)], after: ['status' => OrderStatus::Ready->value], actor: $device);
+            $order->setStatus(OrderStatus::Announced);
+            $auditLogger->log('order.returned', 'order:'.$order->getId().' '.$order->getDisplayNumber(), before: ['status' => OrderStatus::Served->value, 'servedAt' => $servedAt->format(\DATE_ATOM)], after: ['status' => OrderStatus::Announced->value], actor: $device);
             $revisions->flushOrders($event);
         }
 

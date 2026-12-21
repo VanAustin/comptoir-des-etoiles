@@ -64,6 +64,25 @@ class Order
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    /**
+     * Heures de chaque étape, à l'horloge du serveur, pour mesurer les attentes après coup.
+     * createdAt vient de la tablette ; null pour les commandes d'avant janvier 2027.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $receivedAt = null;
+
+    /** Lecture aux cuisiniers. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $announcedAt = null;
+
+    /** Départ du plateau ou remise au client ; null si le plateau est revenu à la passe. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $servedAt = null;
+
+    /** Encaissée sans réseau, envoyée plus tard par la file d'attente de la caisse. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $sentOffline = false;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Device $device = null;
@@ -89,6 +108,7 @@ class Order
         $this->paymentMethod = $paymentMethod;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
+        $this->receivedAt = $this->createdAt;
         $this->lines = new ArrayCollection();
     }
 
@@ -160,6 +180,13 @@ class Order
     {
         $this->status = $status;
         $this->updatedAt = new \DateTimeImmutable();
+        if (OrderStatus::Served === $status) {
+            $this->servedAt = $this->updatedAt;
+        } elseif (OrderStatus::Announced === $status) {
+            // Plateau revenu à la passe : l'heure de la lecture aux cuisiniers ne change pas
+            $this->announcedAt ??= $this->updatedAt;
+            $this->servedAt = null;
+        }
 
         return $this;
     }
@@ -180,6 +207,33 @@ class Order
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getReceivedAt(): ?\DateTimeImmutable
+    {
+        return $this->receivedAt;
+    }
+
+    public function getAnnouncedAt(): ?\DateTimeImmutable
+    {
+        return $this->announcedAt;
+    }
+
+    public function getServedAt(): ?\DateTimeImmutable
+    {
+        return $this->servedAt;
+    }
+
+    public function isSentOffline(): bool
+    {
+        return $this->sentOffline;
+    }
+
+    public function setSentOffline(bool $sentOffline): static
+    {
+        $this->sentOffline = $sentOffline;
+
+        return $this;
     }
 
     public function getDevice(): ?Device

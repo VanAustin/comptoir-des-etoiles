@@ -641,6 +641,20 @@ class TillApiTest extends WebTestCase
         self::assertNull($data['changeBreakdown']);
     }
 
+    public function testOfflineSendingIsKeptOnTheOrder(): void
+    {
+        $online = $this->order(['Hot-dog' => 1]);
+        $offline = $this->order(['Hot-dog' => 1], number: 2) + ['offline' => true];
+        $this->post($online);
+        $this->post($offline);
+
+        // Relues en base : ces heures servent à mesurer les attentes, sans compter les envois différés
+        $connection = self::entityManager()->getConnection();
+        $sent = $connection->fetchAllKeyValue('SELECT number, sent_offline FROM orders ORDER BY number');
+        self::assertSame([1 => 0, 2 => 1], array_map(intval(...), $sent));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM orders WHERE received_at IS NULL'));
+    }
+
     public function testOnlineOrderStillNeedsEnoughCash(): void
     {
         $order = $this->order(['Hot-dog' => 1], amount: 250);

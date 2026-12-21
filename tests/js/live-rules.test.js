@@ -14,7 +14,7 @@ const order = (displayNumber, status, created, updated = created, tableNumber = 
 test("en cours d'abord, de la plus ancienne ; puis terminées, de la plus récente", () => {
   const orders = [
     order("A3", "served", 30, 20),
-    order("A5", "ready", 8, 2),
+    order("A5", "announced", 8, 2),
     order("A1", "new", 12),
     order("A4", "cancelled", 25, 5),
     order("A2", "prep", 10),
@@ -22,16 +22,16 @@ test("en cours d'abord, de la plus ancienne ; puis terminées, de la plus récen
   assert.deepEqual(sortLive(orders).map((o) => o.displayNumber), ["A1", "A2", "A5", "A4", "A3"]);
 });
 
-test("commande en cours : En cuisine (y compris l'ancienne étape prep) ou Prête", () => {
+test("commande en cours : À annoncer (y compris l'ancienne étape prep) ou Annoncée", () => {
   assert.equal(isOpen({ status: "new" }), true);
   assert.equal(isOpen({ status: "prep" }), true);
-  assert.equal(isOpen({ status: "ready" }), true);
+  assert.equal(isOpen({ status: "announced" }), true);
   assert.equal(isOpen({ status: "served" }), false);
   assert.equal(isOpen({ status: "cancelled" }), false);
 });
 
 test("recherche par numéro de commande ou de table", () => {
-  const atTable = order("B12", "ready", 3, 1, 304);
+  const atTable = order("B12", "announced", 3, 1, 304);
   assert.equal(matchesSearch(atTable, ""), true);
   assert.equal(matchesSearch(atTable, "b12"), true);
   assert.equal(matchesSearch(atTable, " B 12 "), true);
@@ -43,8 +43,8 @@ test("recherche par numéro de commande ou de table", () => {
 });
 
 test("résumé par étape", () => {
-  const orders = [order("A1", "new", 1), order("A2", "prep", 1), order("A3", "ready", 1), order("A4", "served", 1), order("A5", "cancelled", 1)];
-  assert.deepEqual(countByStage(orders), { new: 2, ready: 1, served: 1, cancelled: 1 });
+  const orders = [order("A1", "new", 1), order("A2", "prep", 1), order("A3", "announced", 1), order("A4", "served", 1), order("A5", "cancelled", 1)];
+  assert.deepEqual(countByStage(orders), { new: 2, announced: 1, served: 1, cancelled: 1 });
 });
 
 test("temps : attente en cours, durée totale une fois terminée", () => {
@@ -56,5 +56,5 @@ test("temps : attente en cours, durée totale une fois terminée", () => {
 
 test("en-tête de la caisse : nombre réel de commandes en cours", () => {
   assert.equal(summaryLabel([]), "Mes commandes · 0 en cours");
-  assert.equal(summaryLabel([order("A1", "new", 1), order("A2", "prep", 1), order("A3", "ready", 1), order("A4", "served", 1), order("A5", "cancelled", 1)]), "Mes commandes · 3 en cours");
+  assert.equal(summaryLabel([order("A1", "new", 1), order("A2", "prep", 1), order("A3", "announced", 1), order("A4", "served", 1), order("A5", "cancelled", 1)]), "Mes commandes · 3 en cours");
 });

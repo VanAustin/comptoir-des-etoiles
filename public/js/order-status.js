@@ -3,16 +3,19 @@
 // Toujours une couleur (classe st-…) et un libellé écrit.
 // Fonctions pures : tests/js/order-status.test.js.
 
-/** Temps d'attente au-delà duquel une commande « En cuisine » ou « Prête » est en retard. */
+/** Temps d'attente au-delà duquel une commande « À annoncer » ou « Annoncée » est en retard. */
 export const LATE_MINUTES = 10;
-/** Délai pendant lequel la passe peut remettre en « Prête » une commande partie (OrderStatus::RETURN_MINUTES). */
+/** Délai pendant lequel la passe peut remettre en « Annoncée » une commande partie (OrderStatus::RETURN_MINUTES). */
 export const RETURN_MINUTES = 15;
 
-const LABELS = { new: "En cuisine", ready: "Prête", served: "Remise", cancelled: "Annulée" };
+const LABELS = { new: "À annoncer", announced: "Annoncée", served: "Remise", cancelled: "Annulée" };
 
-/** Étape affichée : l'ancienne étape « prep » se montre comme « new » (En cuisine). */
+/** Anciennes étapes, pour les commandes existantes : montrées comme les nouvelles. */
+const FORMER = { prep: "new", ready: "announced" };
+
+/** Étape affichée : « prep » se montre « À annoncer », « ready » se montre « Annoncée ». */
 export function stage(status) {
-  return status === "prep" ? "new" : status;
+  return FORMER[status] ?? status;
 }
 
 /** Classe de couleur de l'étape (public/css/base.css). */
@@ -42,7 +45,7 @@ export function statusLabel(order) {
   return LABELS[current] ?? current;
 }
 
-/** Bouton de la passe pour une commande prête : « Partie » à table, « Remise au client » au comptoir. */
+/** Bouton de la passe pour une commande annoncée : « Partie » à table, « Remise au client » au comptoir. */
 export function handOverAction(order) {
   return hasTable(order) ? "Partie" : "Remise au client";
 }
@@ -52,10 +55,15 @@ export function minutesSince(date, now) {
   return Math.max(0, Math.floor((now - new Date(date).getTime()) / 60000));
 }
 
-/** En retard : « En cuisine » ou « Prête » depuis la commande, 10 minutes ou plus. */
-export function isLate(order, now) {
+/** La commande attend encore : « À annoncer » ou « Annoncée ». */
+export function isWaiting(order) {
   const current = stage(order.status);
-  return (current === "new" || current === "ready") && minutesSince(order.createdAt, now) >= LATE_MINUTES;
+  return current === "new" || current === "announced";
+}
+
+/** En retard : attend encore, 10 minutes ou plus après la commande. */
+export function isLate(order, now) {
+  return isWaiting(order) && minutesSince(order.createdAt, now) >= LATE_MINUTES;
 }
 
 /** Partie depuis moins de 15 minutes : le bouton « Revenu à la passe » reste proposé. */

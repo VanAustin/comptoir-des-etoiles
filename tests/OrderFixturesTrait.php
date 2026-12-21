@@ -47,7 +47,8 @@ trait OrderFixturesTrait
             OrderStatus::New => [],
             OrderStatus::Prep => [OrderStatus::Prep],
             OrderStatus::Ready => [OrderStatus::Prep, OrderStatus::Ready],
-            OrderStatus::Served => [OrderStatus::Prep, OrderStatus::Ready, OrderStatus::Served],
+            OrderStatus::Announced => [OrderStatus::Announced],
+            OrderStatus::Served => [OrderStatus::Announced, OrderStatus::Served],
             OrderStatus::Cancelled => [OrderStatus::Cancelled],
         };
         foreach ($steps as $step) {

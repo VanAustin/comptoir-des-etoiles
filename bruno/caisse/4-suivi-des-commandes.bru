@@ -26,7 +26,7 @@ tests {
     res.body.orders.forEach(function (o) {
       // Numéro de table : pour le filtre « À table » (ni montant ni article)
       expect(Object.keys(o).sort()).to.eql(["createdAt", "displayNumber", "mine", "status", "tableNumber", "updatedAt", "uuid"]);
-      expect(["new", "prep", "ready"]).to.include(o.status);
+      expect(["new", "prep", "announced", "ready"]).to.include(o.status);
     });
   });
 
@@ -34,7 +34,7 @@ tests {
     expect(res.body.mine).to.be.an("array").that.is.not.empty;
     res.body.mine.forEach(function (o) {
       expect(Object.keys(o).sort()).to.eql(["createdAt", "displayNumber", "status", "tableNumber", "updatedAt"]);
-      expect(["new", "prep", "ready", "served", "cancelled"]).to.include(o.status);
+      expect(["new", "prep", "announced", "ready", "served", "cancelled"]).to.include(o.status);
     });
   });
 }

@@ -38,7 +38,7 @@ class OrderRepository extends ServiceEntityRepository
     }
 
     /**
-     * Commandes en cours (nouvelle, en préparation, prête), de la plus ancienne
+     * Commandes en cours (à annoncer ou annoncées), de la plus ancienne
      * à la plus récente, avec leurs lignes.
      *
      * @return list<Order>
@@ -51,7 +51,7 @@ class OrderRepository extends ServiceEntityRepository
             ->where('o.event = :event')
             ->andWhere('o.status IN (:open)')
             ->setParameter('event', $event)
-            ->setParameter('open', [OrderStatus::New->value, OrderStatus::Prep->value, OrderStatus::Ready->value])
+            ->setParameter('open', array_map(static fn (OrderStatus $s): string => $s->value, OrderStatus::open()))
             ->orderBy('o.createdAt', 'ASC')
             ->addOrderBy('o.id', 'ASC')
             ->addOrderBy('l.id', 'ASC')

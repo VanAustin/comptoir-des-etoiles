@@ -1,22 +1,17 @@
-// Écran Arrivées : numéros prêts et en cuisine, lus de loin, mis à jour toutes les 3 secondes
-// (2 secondes pendant les 30 secondes qui suivent un changement).
-// Un numéro qui vient d'être prêt est mis en évidence quelques secondes, avec un carillon.
+// Écran Arrivées : numéros en préparation (lus aux cuisiniers), lus de loin, mis à jour toutes les
+// 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
+// Aucun numéro n'y est dit prêt : la passe appelle les clients à voix haute.
 
 import { getPairing } from "./device-store.js";
 import { el } from "./dom.js";
 import { Poller } from "./poller.js";
-import { keepScreenOn, Sound } from "./screen.js";
-
-const FRESH_SECONDS = 10;
+import { keepScreenOn } from "./screen.js";
 
 const $ = (id) => document.getElementById(id);
 
-let board = { ready: [], preparing: [] };
+let preparing = [];
 let firstLoad = true;
-/** Dernier numéro devenu prêt, mis en évidence jusqu'à l'heure indiquée. */
-let fresh = null;
 
-const sound = new Sound("son-arrivees");
 const poller = new Poller("/api/board", {
   kind: "board",
   onData: receive,
@@ -52,7 +47,6 @@ async function start() {
   }
 
   $("arrivals-who").textContent = [pairing.device.name, pairing.device.event?.name].filter(Boolean).join(" · ");
-  renderSoundButton(await sound.load());
   $("arrivals-status").hidden = true;
   $("arrivals-start").hidden = false;
 }
@@ -61,7 +55,6 @@ $("arrivals-start-button").addEventListener("click", () => {
   // Plein écran : refusé sans conséquence (navigateur, réglages)
   document.documentElement.requestFullscreen?.().catch(() => {});
   keepScreenOn();
-  sound.unlock();
   document.documentElement.classList.add("arrivals-started");
   $("arrivals-start").hidden = true;
   $("arrivals-board").hidden = false;
@@ -69,45 +62,16 @@ $("arrivals-start-button").addEventListener("click", () => {
   poller.start();
 });
 
-$("arrivals-sound").addEventListener("click", async () => {
-  renderSoundButton(await sound.toggle());
-  if (sound.enabled) {
-    sound.play("carillon");
-  }
-});
-
-function renderSoundButton(enabled) {
-  const button = $("arrivals-sound");
-  button.textContent = enabled ? "Son activé" : "Son coupé";
-  button.setAttribute("aria-pressed", String(enabled));
-}
-
 function receive(data) {
-  const before = new Set(board.ready);
-  // Les prêtes arrivent de la plus récente à la plus ancienne : la première nouvelle est la dernière prête
-  const latest = data.ready.find((number) => !before.has(number));
-  if (!firstLoad && latest) {
-    fresh = { number: latest, until: Date.now() + FRESH_SECONDS * 1000 };
-    sound.play("carillon");
-    setTimeout(render, FRESH_SECONDS * 1000 + 100);
-  }
   firstLoad = false;
-  board = data;
+  preparing = data.preparing;
   render();
 }
 
 function render() {
-  if (fresh && fresh.until <= Date.now()) {
-    fresh = null;
-  }
-
-  $("arrivals-ready").replaceChildren(
-    ...board.ready.map((number) => el("span", { class: number === fresh?.number ? "num fresh" : "num", text: number })),
-  );
-  $("arrivals-prep").replaceChildren(...board.preparing.map((number) => el("span", { class: "num", text: number })));
+  $("arrivals-prep").replaceChildren(...preparing.map((number) => el("span", { class: "num", text: number })));
   // Rien reçu du serveur (hors ligne au démarrage) : ne pas annoncer « aucune commande »
-  $("arrivals-ready-none").hidden = firstLoad || board.ready.length > 0;
-  $("arrivals-prep-none").hidden = firstLoad || board.preparing.length > 0;
+  $("arrivals-prep-none").hidden = firstLoad || preparing.length > 0;
 }
 
 start();

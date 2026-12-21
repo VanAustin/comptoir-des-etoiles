@@ -1,8 +1,9 @@
 // Écran Cuisine (la passe) : seul poste qui fait avancer une commande. Mis à jour toutes les
 // 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
-// Deux colonnes : « À préparer » (bouton « Prête ») et « Prêt à partir » (bouton « Partie » pour
-// une commande à table, quand le plateau part ; « Remise au client » au comptoir). En bas,
-// « Parties récemment » (15 minutes) : « Revenu à la passe » remet une commande en « Prête ».
+// Deux colonnes : « À annoncer » (bouton « Annoncée », une fois la commande lue aux cuisiniers) et
+// « Annoncées » (bouton « Partie » pour une commande à table, quand le plateau part ; « Remise au
+// client » au comptoir). En bas, « Parties récemment » (15 minutes) : « Revenu à la passe » remet
+// une commande en « Annoncée ».
 // Chaque appui part après 5 secondes, le temps de l'annuler.
 
 import { apiFetch, ApiError } from "./api.js";
@@ -151,15 +152,15 @@ function setOffline(error) {
 
 // --- Appuis avec délai d'annulation ---
 
-/** Prochaine étape d'une commande : « Prête », puis « Partie » ou « Remise au client ». */
+/** Prochaine étape d'une commande : « Annoncée », puis « Partie » ou « Remise au client ». */
 function nextStep(order) {
-  if (order.status === "ready") {
+  if (stage(order.status) === "announced") {
     return { kind: "served", url: `/api/orders/${order.uuid}/status`, body: { status: "served" }, label: handOverAction(order) };
   }
-  return { kind: "ready", url: `/api/orders/${order.uuid}/status`, body: { status: "ready" }, label: "Prête" };
+  return { kind: "announced", url: `/api/orders/${order.uuid}/status`, body: { status: "announced" }, label: "Annoncée" };
 }
 
-/** Plateau revenu à la passe : la commande partie redevient « Prête ». */
+/** Plateau revenu à la passe : la commande partie redevient « Annoncée ». */
 function returnStep(order) {
   return { kind: "return", url: `/api/orders/${order.uuid}/return`, body: null, label: "Revenu à la passe" };
 }
@@ -250,19 +251,19 @@ function showNotice(uuid, message) {
 function render() {
   const now = serverNow();
   // Classement selon l'état connu du serveur : un ticket ne change pas de colonne pendant le délai d'annulation
-  const toPrepare = orders.filter((order) => stage(order.status) === "new");
-  const ready = orders.filter((order) => order.status === "ready");
+  const toAnnounce = orders.filter((order) => stage(order.status) === "new");
+  const announced = orders.filter((order) => stage(order.status) === "announced");
   // Une 304 ne renvoie rien : la tablette retire elle-même les commandes parties depuis plus de 15 minutes
   const left = recent.filter((order) => canReturnToPass(order, now) || pending.has(order.uuid));
 
   // Rien reçu du serveur (hors ligne au démarrage) : ne pas annoncer « aucune commande »
-  $("kitchen-todo-title").textContent = `À préparer (${toPrepare.length})`;
-  $("kitchen-tickets").replaceChildren(...toPrepare.map((order) => ticket(order, now)));
-  $("kitchen-empty").hidden = firstLoad || toPrepare.length > 0;
+  $("kitchen-todo-title").textContent = `À annoncer (${toAnnounce.length})`;
+  $("kitchen-todo-tickets").replaceChildren(...toAnnounce.map((order) => ticket(order, now)));
+  $("kitchen-todo-empty").hidden = firstLoad || toAnnounce.length > 0;
 
-  $("kitchen-ready-title").textContent = `Prêt à partir (${ready.length})`;
-  $("kitchen-ready-tickets").replaceChildren(...ready.map((order) => ticket(order, now)));
-  $("kitchen-ready-empty").hidden = firstLoad || ready.length > 0;
+  $("kitchen-announced-title").textContent = `Annoncées (${announced.length})`;
+  $("kitchen-announced-tickets").replaceChildren(...announced.map((order) => ticket(order, now)));
+  $("kitchen-announced-empty").hidden = firstLoad || announced.length > 0;
 
   $("kitchen-left").hidden = left.length === 0;
   $("kitchen-left-list").replaceChildren(...left.map((order) => leftRow(order)));

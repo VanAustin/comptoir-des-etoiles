@@ -60,7 +60,7 @@ class KitchenApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
 
         // Seule la passe fait avancer une commande : ni la caisse ni l'affichage
-        foreach (['ready', 'served'] as $status) {
+        foreach (['announced', 'served'] as $status) {
             $this->advance($order, $status, $token);
             self::assertResponseStatusCodeSame(403);
         }
@@ -95,7 +95,7 @@ class KitchenApiTest extends WebTestCase
     {
         $recent = self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-1 minute');
         $old = self::createOrder($this->event, [[$this->crepe, 2]], OrderStatus::Prep, createdAt: '-12 minutes');
-        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, createdAt: '-5 minutes');
+        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced, createdAt: '-5 minutes');
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled);
 
@@ -105,7 +105,7 @@ class KitchenApiTest extends WebTestCase
             [$old->getDisplayNumber(), $ready->getDisplayNumber(), $recent->getDisplayNumber()],
             array_column($data['orders'], 'displayNumber'),
         );
-        self::assertSame(['prep', 'ready', 'new'], array_column($data['orders'], 'status'));
+        self::assertSame(['prep', 'announced', 'new'], array_column($data['orders'], 'status'));
         // Heure du serveur dans l'en-tête Date (aussi sur une 304), plus dans le contenu
         self::assertArrayNotHasKey('serverTime', $data);
         self::assertEqualsWithDelta(time(), (new \DateTimeImmutable((string) $this->client->getResponse()->headers->get('Date')))->getTimestamp(), 5);
@@ -186,12 +186,12 @@ class KitchenApiTest extends WebTestCase
 
     // --- Avancement ---
 
-    public function testOrderGoesFromKitchenStraightToReadyThenServed(): void
+    public function testOrderIsAnnouncedThenServed(): void
     {
         $order = self::createOrder($this->event, [[$this->crepe, 1]]);
         $before = self::revisionsOf($this->event->getId());
 
-        foreach (['ready', 'served'] as $status) {
+        foreach (['announced', 'served'] as $status) {
             $data = $this->advance($order, $status);
             self::assertResponseStatusCodeSame(200);
             self::assertSame($status, $data['status']);
@@ -210,32 +210,64 @@ class KitchenApiTest extends WebTestCase
         $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep);
         self::assertSame(['prep'], array_column($this->list()['orders'], 'status'));
 
-        self::assertSame('ready', $this->advance($order, 'ready')['status']);
+        self::assertSame('announced', $this->advance($order, 'announced')['status']);
         self::assertSame('served', $this->advance($order, 'served')['status']);
         self::assertSame(OrderStatus::Served, $this->reload($order)->getStatus());
     }
 
+    public function testOrderStillInTheOldReadyStepIsAnnouncedAndCanLeave(): void
+    {
+        // Commande « Prête » au moment du déploiement : déjà « Annoncée »
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        self::assertSame(['ready'], array_column($this->list()['orders'], 'status'));
+
+        $this->advance($order, 'announced');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(OrderStatus::Ready, $this->reload($order)->getStatus(), 'rien à changer');
+        self::assertSame('served', $this->advance($order, 'served')['status']);
+    }
+
+    public function testEachStepKeepsItsTime(): void
+    {
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-3 minutes');
+        self::assertEqualsWithDelta(time(), $this->reload($order)->getReceivedAt()?->getTimestamp(), 5, 'heure du serveur, pas celle de la tablette');
+        self::assertNull($this->reload($order)->getAnnouncedAt());
+
+        $this->advance($order, 'announced');
+        $announcedAt = $this->reload($order)->getAnnouncedAt();
+        self::assertNotNull($announcedAt);
+        self::assertNull($this->reload($order)->getServedAt());
+
+        $this->advance($order, 'served');
+        self::assertNotNull($this->reload($order)->getServedAt());
+
+        // Plateau revenu : la commande n'est plus partie, elle reste annoncée à la même heure
+        $this->client->request('POST', '/api/orders/'.$order->getUuid().'/return', server: $this->auth());
+        self::assertNull($this->reload($order)->getServedAt());
+        self::assertEquals($announcedAt, $this->reload($order)->getAnnouncedAt());
+    }
+
     public function testAskingTheCurrentStatusAgainChangesNothing(): void
     {
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
         $updatedAt = $this->reload($order)->getUpdatedAt();
         $before = self::revisionsOf($this->event->getId());
 
-        $data = $this->advance($order, 'ready');
+        $data = $this->advance($order, 'announced');
         self::assertRevisionsMoved($before, 0, 0, $this->event->getId(), 'rien n\'a changé : les tablettes gardent leur 304');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame('ready', $data['status']);
+        self::assertSame('announced', $data['status']);
         self::assertEquals($updatedAt, $this->reload($order)->getUpdatedAt());
     }
 
     /** @return iterable<string, array{OrderStatus, string, string}> */
     public static function refusedSteps(): iterable
     {
-        yield 'partir sans être prête' => [OrderStatus::New, 'served', 'n\'est plus à cette étape'];
-        yield 'ancienne étape, partir sans être prête' => [OrderStatus::Prep, 'served', 'n\'est plus à cette étape'];
-        yield 'déjà remise' => [OrderStatus::Served, 'ready', 'déjà été remise'];
-        yield 'annulée' => [OrderStatus::Cancelled, 'ready', 'annulée'];
+        yield 'partir sans être annoncée' => [OrderStatus::New, 'served', 'n\'est plus à cette étape'];
+        yield 'ancienne étape, partir sans être annoncée' => [OrderStatus::Prep, 'served', 'n\'est plus à cette étape'];
+        yield 'déjà remise' => [OrderStatus::Served, 'announced', 'déjà été remise'];
+        yield 'annulée' => [OrderStatus::Cancelled, 'announced', 'annulée'];
     }
 
     #[DataProvider('refusedSteps')]
@@ -257,9 +289,10 @@ class KitchenApiTest extends WebTestCase
         yield 'annulation' => ['cancelled'];
         yield 'retour à nouvelle' => ['new'];
         yield 'ancienne étape « en préparation »' => ['prep'];
+        yield 'ancienne étape « prête »' => ['ready'];
         yield 'inconnu' => ['done'];
         yield 'absent' => [null];
-        yield 'tableau' => [['ready']];
+        yield 'tableau' => [['announced']];
     }
 
     #[DataProvider('invalidStatuses')]
@@ -284,10 +317,10 @@ class KitchenApiTest extends WebTestCase
 
     public function testUnknownOrderIsNotFound(): void
     {
-        $this->client->jsonRequest('POST', '/api/orders/'.self::uuid().'/status', ['status' => 'ready'], $this->auth());
+        $this->client->jsonRequest('POST', '/api/orders/'.self::uuid().'/status', ['status' => 'announced'], $this->auth());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->jsonRequest('POST', '/api/orders/pas-un-uuid/status', ['status' => 'ready'], $this->auth());
+        $this->client->jsonRequest('POST', '/api/orders/pas-un-uuid/status', ['status' => 'announced'], $this->auth());
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -296,7 +329,7 @@ class KitchenApiTest extends WebTestCase
         $other = self::createEvent('Carnaval', active: false);
         $order = self::createOrder($other, [[self::createProduct($other, 'Beignet', kitchen: true), 1]]);
 
-        $this->advance($order, 'ready');
+        $this->advance($order, 'announced');
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame(OrderStatus::New, $this->reload($order)->getStatus());
@@ -321,7 +354,7 @@ class KitchenApiTest extends WebTestCase
         self::assertArrayHasKey('zone', $recent[0]);
     }
 
-    public function testOrderBackAtThePassIsReadyAgainAndTraced(): void
+    public function testOrderBackAtThePassIsAnnouncedAgainAndTraced(): void
     {
         $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
         $this->servedMinutesAgo($order, 14);
@@ -330,11 +363,11 @@ class KitchenApiTest extends WebTestCase
         $this->client->request('POST', '/api/orders/'.$order->getUuid().'/return', server: $this->auth());
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame('ready', $this->json()['status']);
-        self::assertSame(OrderStatus::Ready, $this->reload($order)->getStatus());
+        self::assertSame('announced', $this->json()['status']);
+        self::assertSame(OrderStatus::Announced, $this->reload($order)->getStatus());
         self::assertRevisionsMoved($before, 1, 0, $this->event->getId(), 'les écrans voient la commande revenir');
         $list = $this->list();
-        self::assertSame([$order->getUuid()], array_column($list['orders'], 'uuid'), 'de nouveau « Prêt à partir »');
+        self::assertSame([$order->getUuid()], array_column($list['orders'], 'uuid'), 'de nouveau dans « Annoncées »');
         self::assertSame([], $list['recent']);
 
         $log = self::entityManager()->getRepository(AuditLog::class)->findOneBy(['action' => 'order.returned']);
@@ -342,7 +375,7 @@ class KitchenApiTest extends WebTestCase
         self::assertStringStartsWith('tablette:', $log->getActor());
         self::assertSame('order:'.$order->getId().' '.$order->getDisplayNumber(), $log->getSubject());
         self::assertSame('served', $log->getBefore()['status']);
-        self::assertSame(['status' => 'ready'], $log->getAfter());
+        self::assertSame(['status' => 'announced'], $log->getAfter());
     }
 
     public function testReturningTwiceChangesNothing(): void
@@ -355,7 +388,7 @@ class KitchenApiTest extends WebTestCase
         $this->client->request('POST', '/api/orders/'.$order->getUuid().'/return', server: $this->auth());
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame('ready', $this->json()['status']);
+        self::assertSame('announced', $this->json()['status']);
         self::assertRevisionsMoved($before, 0, 0, $this->event->getId(), 'rien n\'a changé');
         self::assertSame(1, self::entityManager()->getRepository(AuditLog::class)->count(['action' => 'order.returned']));
     }

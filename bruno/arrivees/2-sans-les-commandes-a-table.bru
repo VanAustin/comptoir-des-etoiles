@@ -22,7 +22,6 @@ tests {
   test("la commande à table n'y figure pas", function () {
     const number = bru.getVar("tableDisplayNumber");
     expect(number, "lancez d'abord « Caisse / 8. Commande à table »").to.be.a("string");
-    expect(res.body.ready).to.not.include(number);
     expect(res.body.preparing).to.not.include(number);
   });
 }

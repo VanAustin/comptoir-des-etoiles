@@ -106,6 +106,7 @@ class OrderPlacement
 
         $order = new Order($uuid, $event, $letter, $number, $method);
         $order->setDevice($device);
+        $order->setSentOffline($offline);
         $order->setCreatedAt($this->readCreatedAt($payload['createdAt'] ?? null));
 
         $depositCount = 0;

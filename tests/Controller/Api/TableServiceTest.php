@@ -197,15 +197,15 @@ class TableServiceTest extends WebTestCase
     public function testArrivalsScreenNeverShowsTableOrders(): void
     {
         [, $display] = self::createPairedDevice($this->event, 'Arrivées', DeviceRole::Display);
-        $counter = self::createOrder($this->event, [[$this->hotdog, 1]], OrderStatus::Ready);
-        $preparing = self::createOrder($this->event, [[$this->hotdog, 1]], OrderStatus::Prep);
-        $ready = self::createOrder($this->event, [[$this->hotdog, 1]], OrderStatus::Ready);
-        $this->setTable($preparing, 101);
-        $this->setTable($ready, 102);
+        $counter = self::createOrder($this->event, [[$this->hotdog, 1]], OrderStatus::Announced);
+        $waiting = self::createOrder($this->event, [[$this->hotdog, 1]]);
+        $announced = self::createOrder($this->event, [[$this->hotdog, 1]], OrderStatus::Announced);
+        $this->setTable($waiting, 101);
+        $this->setTable($announced, 102);
 
         $this->request('GET', '/api/board', $display);
 
-        self::assertSame(['ready' => [$counter->getDisplayNumber()], 'preparing' => []], $this->json());
+        self::assertSame(['preparing' => [$counter->getDisplayNumber()]], $this->json());
     }
 
     public function testTillTrackingShowsTheTable(): void

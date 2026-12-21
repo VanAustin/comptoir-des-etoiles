@@ -5,26 +5,30 @@ namespace App\Enum;
 enum OrderStatus: string
 {
     case New = 'new';
-    /** Ancienne étape « En préparation » : plus proposée, gardée pour les commandes existantes, affichée « En cuisine ». */
+    /** Ancienne étape « En préparation » : plus proposée, gardée pour les commandes existantes, affichée « À annoncer ». */
     case Prep = 'prep';
+    /** Lue aux cuisiniers par la passe. */
+    case Announced = 'announced';
+    /** Ancienne étape « Prête » : plus proposée, gardée pour les commandes existantes, affichée « Annoncée ». */
     case Ready = 'ready';
     case Served = 'served';
     case Cancelled = 'cancelled';
 
-    /** Délai pendant lequel la passe peut remettre en « Prête » une commande partie (plateau revenu). */
+    /** Délai pendant lequel la passe peut remettre en « Annoncée » une commande partie (plateau revenu). */
     public const RETURN_MINUTES = 15;
 
     /**
-     * Transitions autorisées à la cuisine (la passe) : « En cuisine » → « Prête » → « Partie » ou « Remise ».
-     * Une ancienne commande « prep » passe aussi en « Prête ». Le retour à la passe (served → ready)
+     * Transitions autorisées à la cuisine (la passe) : « À annoncer » → « Annoncée » → « Partie » ou « Remise ».
+     * Les anciennes étapes suivent le même chemin : prep comme new, ready comme announced.
+     * Le retour à la passe (served → announced)
      * est à part, limité dans le temps : voir KitchenController::returnToPass().
      * L'annulation n'en fait pas partie, elle est réservée à l'administration.
      */
     public function canAdvanceTo(self $next): bool
     {
         return match ($this) {
-            self::New, self::Prep => self::Ready === $next,
-            self::Ready => self::Served === $next,
+            self::New, self::Prep => self::Announced === $next,
+            self::Announced, self::Ready => self::Served === $next,
             self::Served, self::Cancelled => false,
         };
     }
@@ -34,10 +38,24 @@ enum OrderStatus: string
         return self::Cancelled !== $this;
     }
 
-    /** Étape affichée : « prep » se montre comme « new » (En cuisine). */
+    /** Étape affichée : les anciennes étapes se montrent comme les nouvelles (prep : À annoncer, ready : Annoncée). */
     public function stage(): self
     {
-        return self::Prep === $this ? self::New : $this;
+        return match ($this) {
+            self::Prep => self::New,
+            self::Ready => self::Announced,
+            default => $this,
+        };
+    }
+
+    /**
+     * Étapes d'une commande qui attend encore, anciennes comprises.
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return [self::New, self::Prep, self::Announced, self::Ready];
     }
 
     /**
@@ -47,10 +65,10 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this->stage()) {
-            self::Ready => 'Prête',
+            self::Announced => 'Annoncée',
             self::Served => 'Remise',
             self::Cancelled => 'Annulée',
-            default => 'En cuisine',
+            default => 'À annoncer',
         };
     }
 

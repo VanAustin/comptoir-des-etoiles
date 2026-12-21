@@ -47,7 +47,7 @@ class TillTrackingController extends AbstractController
             'displayNumber' => $order->getDisplayNumber(),
             'status' => $order->getStatus()->value,
             'createdAt' => $order->getCreatedAt()->format(\DATE_ATOM),
-            // Dernier changement d'état : pour une commande prête, l'heure où elle l'est devenue
+            // Dernier changement d'état
             'updatedAt' => $order->getUpdatedAt()->format(\DATE_ATOM),
             'mine' => $order->getTillLetter() === $device->getTillLetter(),
             // Service à table : un bénévole apporte le plat, pas de remise au comptoir

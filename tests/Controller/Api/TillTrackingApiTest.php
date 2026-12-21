@@ -49,7 +49,7 @@ class TillTrackingApiTest extends WebTestCase
     #[DataProvider('otherRoles')]
     public function testOnlyTillsCanFollowOrders(DeviceRole $role): void
     {
-        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
         [, $token] = self::createPairedDevice($this->event, 'Autre tablette', $role);
 
         $this->client->request('GET', '/api/till/orders', server: $this->auth($token));
@@ -59,14 +59,14 @@ class TillTrackingApiTest extends WebTestCase
     public function testListsOpenOrdersOfAllTillsWithoutAmountsOrItems(): void
     {
         $mine = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, createdAt: '-6 minutes');
-        $other = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, letter: 'B', createdAt: '-4 minutes');
+        $other = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced, letter: 'B', createdAt: '-4 minutes');
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled);
 
         $data = $this->list();
 
         self::assertSame([$mine->getDisplayNumber(), $other->getDisplayNumber()], array_column($data['orders'], 'displayNumber'));
-        self::assertSame(['prep', 'ready'], array_column($data['orders'], 'status'));
+        self::assertSame(['prep', 'announced'], array_column($data['orders'], 'status'));
         self::assertSame([true, false], array_column($data['orders'], 'mine'), 'commandes de cette caisse repérées');
         // Ni montant ni article ; le numéro de table sert au filtre « À table » (service à table)
         self::assertSame(['uuid', 'displayNumber', 'status', 'createdAt', 'updatedAt', 'mine', 'tableNumber'], array_keys($data['orders'][0]));
@@ -79,7 +79,7 @@ class TillTrackingApiTest extends WebTestCase
         $served = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served, createdAt: '-7 minutes');
         $cancelled = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled, createdAt: '-5 minutes');
         $oldPrep = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, createdAt: '-3 minutes');
-        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, letter: 'B');
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced, letter: 'B');
         self::entityManager()->find(Order::class, $served->getId())->setTableNumber(304);
         self::entityManager()->flush();
         $other = self::createEvent('Carnaval', active: false);
@@ -134,7 +134,7 @@ class TillTrackingApiTest extends WebTestCase
         $order = self::createOrder($this->event, [[$this->crepe, 1]], $status);
         $before = self::revisionsOf($this->event->getId());
 
-        foreach (['ready', 'served', 'prep', 'cancelled'] as $asked) {
+        foreach (['announced', 'served', 'prep', 'cancelled'] as $asked) {
             $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => $asked], $this->auth());
             self::assertResponseStatusCodeSame(403, 'changer l\'état : réservé à la tablette cuisine');
         }
@@ -147,12 +147,12 @@ class TillTrackingApiTest extends WebTestCase
 
     public function testFormerServeAtTheCounterRouteIsGone(): void
     {
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
 
         $this->client->request('POST', '/api/till/orders/'.$order->getUuid().'/served', server: $this->auth());
 
         self::assertResponseStatusCodeSame(404);
-        self::assertSame(OrderStatus::Ready, $this->reload($order)->getStatus());
+        self::assertSame(OrderStatus::Announced, $this->reload($order)->getStatus());
     }
 
     public function testTrackingAcceptsOnlyReading(): void

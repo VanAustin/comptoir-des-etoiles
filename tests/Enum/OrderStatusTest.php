@@ -11,9 +11,10 @@ class OrderStatusTest extends TestCase
     /** @return iterable<string, array{OrderStatus, OrderStatus}> */
     public static function allowedTransitions(): iterable
     {
-        yield 'new → ready' => [OrderStatus::New, OrderStatus::Ready];
-        // Ancienne étape, pour les commandes existantes au moment du déploiement
-        yield 'prep → ready' => [OrderStatus::Prep, OrderStatus::Ready];
+        yield 'new → announced' => [OrderStatus::New, OrderStatus::Announced];
+        yield 'announced → served' => [OrderStatus::Announced, OrderStatus::Served];
+        // Anciennes étapes, pour les commandes existantes au moment du déploiement
+        yield 'prep → announced' => [OrderStatus::Prep, OrderStatus::Announced];
         yield 'ready → served' => [OrderStatus::Ready, OrderStatus::Served];
     }
 
@@ -53,24 +54,26 @@ class OrderStatusTest extends TestCase
         }
     }
 
-    public function testPrepIsNoLongerOffered(): void
+    public function testFormerStepsAreNoLongerOffered(): void
     {
         self::assertFalse(OrderStatus::New->canAdvanceTo(OrderStatus::Prep));
+        self::assertFalse(OrderStatus::New->canAdvanceTo(OrderStatus::Ready));
     }
 
     public function testServedOrderComesBackOnlyThroughTheReturnToThePass(): void
     {
-        // served → ready : route à part, limitée à 15 minutes (KitchenController::returnToPass)
-        self::assertFalse(OrderStatus::Served->canAdvanceTo(OrderStatus::Ready));
+        // served → announced : route à part, limitée à 15 minutes (KitchenController::returnToPass)
+        self::assertFalse(OrderStatus::Served->canAdvanceTo(OrderStatus::Announced));
         self::assertSame(15, OrderStatus::RETURN_MINUTES);
     }
 
     /** @return iterable<string, array{OrderStatus, string, string}> */
     public static function labels(): iterable
     {
-        yield 'new' => [OrderStatus::New, 'En cuisine', 'st-new'];
-        yield 'prep, affichée comme new' => [OrderStatus::Prep, 'En cuisine', 'st-new'];
-        yield 'ready' => [OrderStatus::Ready, 'Prête', 'st-ready'];
+        yield 'new' => [OrderStatus::New, 'À annoncer', 'st-new'];
+        yield 'prep, affichée comme new' => [OrderStatus::Prep, 'À annoncer', 'st-new'];
+        yield 'announced' => [OrderStatus::Announced, 'Annoncée', 'st-announced'];
+        yield 'ready, affichée comme announced' => [OrderStatus::Ready, 'Annoncée', 'st-announced'];
         yield 'served' => [OrderStatus::Served, 'Remise', 'st-served'];
         yield 'cancelled' => [OrderStatus::Cancelled, 'Annulée', 'st-cancelled'];
     }
@@ -87,7 +90,7 @@ class OrderStatusTest extends TestCase
     {
         $js = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/order-status.js');
 
-        foreach (['new', 'ready', 'served', 'cancelled'] as $value) {
+        foreach (['new', 'announced', 'served', 'cancelled'] as $value) {
             self::assertStringContainsString(\sprintf('%s: "%s"', $value, OrderStatus::from($value)->label()), $js);
         }
     }

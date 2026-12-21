@@ -13,13 +13,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** API des tablettes « affichage » (écran Arrivées) : les numéros et leur état, rien d'autre. */
+/** API des tablettes « affichage » (écran Arrivées) : les numéros en préparation, rien d'autre. */
 #[IsGranted('ROLE_DISPLAY')]
 class BoardController extends AbstractController
 {
-    /** Nombre de commandes prêtes affichées : les plus récentes chassent les plus anciennes. */
-    public const READY_SHOWN = 12;
-
     #[Route('/api/board', name: 'api_board', methods: ['GET'])]
     public function board(#[CurrentUser] Device $device, Request $request, PollResponse $poll, OrderRepository $orders): Response
     {
@@ -29,30 +26,18 @@ class BoardController extends AbstractController
     }
 
     /**
+     * Commandes au comptoir lues aux cuisiniers, de la plus ancienne à la plus récente. Aucune étape
+     * ne dit qu'un plat est prêt : la passe appelle le client à voix haute.
+     *
      * @param list<Order> $open
      *
-     * @return array{ready: list<string>, preparing: list<string>}
+     * @return array{preparing: list<string>}
      */
     private static function numbers(array $open): array
     {
-        $ready = [];
-        $preparing = [];
-        foreach ($open as $order) {
-            // Servie à table : le client n'attend pas son numéro à l'écran
-            if (null !== $order->getTableNumber()) {
-                continue;
-            }
-            if (OrderStatus::Ready === $order->getStatus()) {
-                $ready[] = $order;
-            } else {
-                $preparing[] = $order->getDisplayNumber();
-            }
-        }
+        // À table, le client n'attend pas son numéro à l'écran
+        $shown = array_filter($open, static fn (Order $o): bool => OrderStatus::Announced === $o->getStatus()->stage() && null === $o->getTableNumber());
 
-        // Prêtes : la plus récente en premier
-        usort($ready, static fn (Order $a, Order $b): int => [$b->getUpdatedAt(), $b->getId()] <=> [$a->getUpdatedAt(), $a->getId()]);
-        $ready = array_map(static fn (Order $o): string => $o->getDisplayNumber(), \array_slice($ready, 0, self::READY_SHOWN));
-
-        return ['ready' => $ready, 'preparing' => $preparing];
+        return ['preparing' => array_values(array_map(static fn (Order $o): string => $o->getDisplayNumber(), $shown))];
     }
 }
