@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller\Api;
 
+use App\Entity\AuditLog;
 use App\Entity\Event;
 use App\Entity\Order;
 use App\Entity\Product;
@@ -153,6 +154,111 @@ class TillTrackingApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame(OrderStatus::Announced, $this->reload($order)->getStatus());
+    }
+
+    // --- « À remettre au comptoir » ---
+
+    public function testListsOnlyTheCounterItemsThisTillStillHasToHandOver(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        $mixed = self::createOrder($this->event, [[$this->crepe, 1], [$soda, 2]], createdAt: '-5 minutes');
+        $drink = self::createOrder($this->event, [[$soda, 1]], OrderStatus::Served, createdAt: '-3 minutes');
+        self::createOrder($this->event, [[$this->crepe, 1]]);
+        self::createOrder($this->event, [[$soda, 1]], OrderStatus::Cancelled);
+        self::createOrder($this->event, [[$soda, 1]], letter: 'B');
+
+        $toHandOver = $this->list()['toHandOver'];
+
+        self::assertSame([$mixed->getDisplayNumber(), $drink->getDisplayNumber()], array_column($toHandOver, 'displayNumber'), 'cette caisse, la plus ancienne d\'abord');
+        self::assertSame([['label' => 'Soda', 'quantity' => 2]], $toHandOver[0]['lines'], 'ni la crêpe, ni montant');
+        self::assertSame(['uuid', 'displayNumber', 'tableNumber', 'createdAt', 'lines'], array_keys($toHandOver[0]));
+    }
+
+    public function testOnlyTheLastOrdersAreListed(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        for ($i = 0; $i < 22; ++$i) {
+            $last = self::createOrder($this->event, [[$soda, 1]], OrderStatus::Served, createdAt: \sprintf('-%d minutes', 60 - $i));
+        }
+
+        $toHandOver = $this->list()['toHandOver'];
+
+        self::assertCount(20, $toHandOver);
+        self::assertSame($last->getDisplayNumber(), $toHandOver[19]['displayNumber']);
+    }
+
+    public function testGivenIsTracedOnceAndNeverChangesTheStatus(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        $order = self::createOrder($this->event, [[$this->crepe, 1], [$soda, 1]], OrderStatus::Announced);
+        $updatedAt = $this->reload($order)->getUpdatedAt();
+        $before = self::revisionsOf($this->event->getId());
+
+        $this->give($order);
+        self::assertResponseIsSuccessful();
+        self::assertRevisionsMoved($before, 1, 0, $this->event->getId());
+        self::assertSame([], $this->list()['toHandOver']);
+        $order = $this->reload($order);
+        self::assertSame(OrderStatus::Announced, $order->getStatus(), 'seule la passe fait avancer une commande');
+        self::assertEquals($updatedAt, $order->getUpdatedAt());
+        $givenAt = $order->getCounterGivenAt();
+        self::assertNotNull($givenAt);
+
+        // Réponse perdue, appui renvoyé : rien de plus
+        $this->give($order);
+        self::assertResponseIsSuccessful();
+        self::assertRevisionsMoved($before, 1, 0, $this->event->getId());
+        self::assertEquals($givenAt, $this->reload($order)->getCounterGivenAt());
+        $logs = self::entityManager()->getRepository(AuditLog::class)->findBy(['action' => 'order.counter_given']);
+        self::assertCount(1, $logs);
+        self::assertStringContainsString($order->getDisplayNumber(), (string) $logs[0]->getSubject());
+    }
+
+    public function testGivenIsRefusedForAnotherTillACancelledOrderOrKitchenItemsOnly(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        $other = self::createEvent('Carnaval', active: false);
+        $cases = [
+            403 => self::createOrder($this->event, [[$soda, 1]], letter: 'B'),
+            404 => self::createOrder($other, [[self::createProduct($other, 'Jus'), 1]]),
+        ];
+        foreach ($cases as $status => $order) {
+            $this->give($order);
+            self::assertResponseStatusCodeSame($status);
+            self::assertNull($this->reload($order)->getCounterGivenAt());
+        }
+        foreach ([[[$soda, 1], OrderStatus::Cancelled], [[$this->crepe, 1], OrderStatus::New]] as [$line, $status]) {
+            $order = self::createOrder($this->event, [$line], $status);
+            $this->give($order);
+            self::assertResponseStatusCodeSame(409);
+            self::assertNull($this->reload($order)->getCounterGivenAt());
+        }
+    }
+
+    #[DataProvider('otherRoles')]
+    public function testOnlyTillsCanGive(DeviceRole $role): void
+    {
+        $order = self::createOrder($this->event, [[self::createProduct($this->event, 'Soda'), 1]]);
+        [, $token] = self::createPairedDevice($this->event, 'Autre tablette', $role);
+
+        $this->client->request('POST', '/api/till/orders/'.$order->getUuid().'/given', server: $this->auth($token));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->reload($order)->getCounterGivenAt());
+    }
+
+    public function testNothingToHandOverWithoutKitchen(): void
+    {
+        self::createOrder($this->event, [[self::createProduct($this->event, 'Soda'), 1]], OrderStatus::Served);
+        self::entityManager()->find(Event::class, $this->event->getId())->setWithKitchen(false);
+        self::entityManager()->flush();
+
+        self::assertSame([], $this->list()['toHandOver']);
+    }
+
+    private function give(Order $order): void
+    {
+        $this->client->request('POST', '/api/till/orders/'.$order->getUuid().'/given', server: $this->auth());
     }
 
     public function testTrackingAcceptsOnlyReading(): void

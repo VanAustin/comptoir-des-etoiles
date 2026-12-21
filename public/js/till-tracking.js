@@ -13,10 +13,11 @@ const $ = (id) => document.getElementById(id);
 
 export class TillTracking {
   /**
-   * @param {{onOpen: () => void, onClose: () => void, onFatal: (error: ApiError) => void, lane?: Lane}} handlers
+   * @param {{onOpen: () => void, onClose: () => void, onFatal: (error: ApiError) => void, onData?: (data: object) => void, onReachable?: () => void, lane?: Lane}} handlers
+   *   onData : liste reçue ; onReachable : le serveur a répondu (même 304)
    *   lane : partagée avec le menu de la caisse, jamais deux requêtes à la fois
    */
-  constructor({ onOpen, onClose, onFatal, lane = new Lane() }) {
+  constructor({ onOpen, onClose, onFatal, onData = () => {}, onReachable = () => {}, lane = new Lane() }) {
     this.orders = [];
     this.mine = [];
     this.clockOffset = 0;
@@ -29,13 +30,17 @@ export class TillTracking {
     this.poller = new Poller("/api/till/orders", {
       kind: "tracking",
       lane,
-      onData: (data) => this.receive(data),
+      onData: (data) => {
+        this.receive(data);
+        onData(data);
+      },
       onSuccess: ({ clockOffset }) => {
         // Temps d'attente sur l'heure du serveur (en-tête Date), pas sur celle de la tablette
         if (clockOffset !== null) {
           this.clockOffset = clockOffset;
         }
         $("track-offline").hidden = true;
+        onReachable();
       },
       onError: () => { $("track-offline").hidden = false; },
       onFatal: (error) => this.handlers.onFatal(error),

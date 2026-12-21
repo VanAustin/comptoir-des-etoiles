@@ -79,6 +79,13 @@ class Order
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $servedAt = null;
 
+    /**
+     * « Donné » : la caisse d'origine a remis les articles du comptoir (boissons…). Ce n'est pas une
+     * étape de la commande, que seule la passe fait avancer.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $counterGivenAt = null;
+
     /** Encaissée sans réseau, envoyée plus tard par la file d'attente de la caisse. */
     #[ORM\Column(options: ['default' => false])]
     private bool $sentOffline = false;
@@ -227,6 +234,18 @@ class Order
         return $this->servedAt;
     }
 
+    public function getCounterGivenAt(): ?\DateTimeImmutable
+    {
+        return $this->counterGivenAt;
+    }
+
+    public function markCounterGiven(): static
+    {
+        $this->counterGivenAt ??= new \DateTimeImmutable();
+
+        return $this;
+    }
+
     public function isSentOffline(): bool
     {
         return $this->sentOffline;
@@ -306,5 +325,18 @@ class Order
         }
 
         return false;
+    }
+
+    /**
+     * Articles remis au comptoir par la caisse (figés à la vente), hors consigne.
+     *
+     * @return list<OrderLine>
+     */
+    public function getCounterLines(): array
+    {
+        return array_values(array_filter(
+            $this->lines->toArray(),
+            static fn (OrderLine $line): bool => LineKind::Article === $line->getKind() && !$line->goesToKitchen(),
+        ));
     }
 }

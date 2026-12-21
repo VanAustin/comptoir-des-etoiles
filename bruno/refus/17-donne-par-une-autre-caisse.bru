@@ -1,0 +1,26 @@
+meta {
+  name: 17. Donné par une autre caisse
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/till/orders/{{counterOrderUuid}}/given
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse_boissons}}
+}
+
+tests {
+  test("refusé (403) : seule la caisse d'origine", function () {
+    expect(res.status).to.equal(403);
+    expect(res.body.error).to.contain("autre caisse");
+  });
+}
+
+docs {
+  « Donné » n'est accepté que de la caisse qui a encaissé la commande.
+}

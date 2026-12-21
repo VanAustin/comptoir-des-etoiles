@@ -9,6 +9,8 @@ const OUTBOX = "outbox";
 const KEY = "current";
 const NUMBERING_KEY = "numbering";
 const MENU_KEY = "menu";
+/** Colonne « À remettre au comptoir » : commandes affichées et appuis « Donné » pas encore envoyés. */
+const HANDOVER_KEY = "handover";
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -56,6 +58,7 @@ export function clearPairing() {
   return withStore("readwrite", (store) => {
     store.delete(NUMBERING_KEY);
     store.delete(MENU_KEY);
+    store.delete(HANDOVER_KEY);
     return store.delete(KEY);
   });
 }
@@ -69,6 +72,7 @@ export function replacePairing(pairing) {
   return withStore("readwrite", (store) => {
     store.delete(NUMBERING_KEY);
     store.delete(MENU_KEY);
+    store.delete(HANDOVER_KEY);
     return store.put(pairing, KEY);
   });
 }
@@ -103,6 +107,15 @@ export async function getMenuCache() {
 
 export function saveMenuCache(menu) {
   return withStore("readwrite", (store) => store.put(menu, MENU_KEY));
+}
+
+/** Colonne « À remettre au comptoir », retrouvée après un rechargement, même sans réseau. */
+export async function getHandover() {
+  return (await withStore("readonly", (store) => store.get(HANDOVER_KEY))) ?? null;
+}
+
+export function saveHandover(handover) {
+  return withStore("readwrite", (store) => store.put(handover, HANDOVER_KEY));
 }
 
 /** @returns {Promise<object[]>} commandes en attente, de la plus ancienne à la plus récente */

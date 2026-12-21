@@ -14,6 +14,8 @@
 {% block nav %}
     <span class="who" id="till-who"></span>
     <button type="button" class="btn btn-small outbox-badge" id="till-outbox" hidden></button>
+    {# Écran étroit : ouvre la colonne « À remettre au comptoir » par-dessus le panier #}
+    <button type="button" class="btn btn-small handover-toggle" id="handover-toggle" aria-controls="till-handover" aria-expanded="false" hidden></button>
     <button type="button" class="btn btn-small track-summary" id="till-track" hidden>Mes commandes</button>
     {{ include('_tablet_settings.html.twig') }}
 {% endblock %}
@@ -158,6 +160,16 @@
                 <button type="button" class="btn btn-primary" id="done-next">Commande suivante</button>
             </section>
         </div>
+
+        {# Boissons et autres articles hors cuisine, à donner par cette caisse. « Donné » ne change pas l'état de la commande. #}
+        <aside class="handover" id="till-handover" aria-labelledby="handover-title" hidden>
+            <div class="handover-head">
+                <h2 id="handover-title">À remettre au comptoir</h2>
+                <button type="button" class="btn btn-small handover-close" id="handover-close">Fermer</button>
+            </div>
+            <ul class="handover-list" id="handover-list"></ul>
+            <p class="empty" id="handover-none">Rien à remettre pour l'instant.</p>
+        </aside>
     </section>
 
     <section id="till-track-view" class="card panel track" aria-labelledby="track-title" hidden>
