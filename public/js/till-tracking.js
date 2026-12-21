@@ -1,11 +1,11 @@
 // Suivi des commandes à la caisse, en lecture seule : résumé permanent dans l'en-tête (toutes
 // les caisses), panneau avec les commandes de cette caisse seulement, toutes étapes, pour répondre
 // à un client (« où en est ma B12 ? »). La caisse ne change jamais l'état d'une commande :
-// seule la passe (tablette cuisine) touche « Prête », puis « Partie » ou « Remise au client ».
+// seule la passe (tablette cuisine) touche « Annoncée », puis « Partie » ou « Remise au client ».
 
 import { el } from "./dom.js";
 import { isOpen, sortLive, summaryLabel } from "./live-rules.js";
-import { isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
+import { isLate, minutesSince, shortTime, statusClass, statusLabel } from "./order-status.js";
 import { Lane, Poller } from "./poller.js";
 import { matchesTracking } from "./table-rules.js";
 
@@ -86,12 +86,12 @@ export class TillTracking {
     this.poller.poll();
   }
 
-  /** Commandes en cuisine encore à préparer, hors celle du client qui vient de commander. */
+  /** Commandes pas encore parties, toutes caisses, hors celle du client qui vient de commander. */
   waitingInKitchen(exceptUuid) {
     if (!this.loaded) {
       return null;
     }
-    return this.orders.filter((o) => stage(o.status) === "new" && o.uuid !== exceptUuid).length;
+    return this.orders.filter((o) => isOpen(o) && o.uuid !== exceptUuid).length;
   }
 
   receive(data) {
@@ -119,13 +119,12 @@ export class TillTracking {
     }
   }
 
-  /** En-tête : « Mes commandes · 2 en cours », commandes de cette caisse en cuisine ou prêtes. */
+  /** En-tête : « Mes commandes · 2 en cours », commandes de cette caisse à annoncer ou annoncées. */
   renderSummary() {
     const open = this.mine.filter((o) => isOpen(o));
     const button = $("till-track");
     button.textContent = summaryLabel(this.mine);
     button.classList.toggle("late", open.some((o) => isLate(o, this.now())));
-    button.classList.toggle("has-ready", open.some((o) => o.status === "ready"));
   }
 
   renderPanel() {
@@ -147,13 +146,11 @@ export class TillTracking {
 
   row(order) {
     const open = isOpen(order);
-    const ready = order.status === "ready";
-    const minutes = this.minutesSince(ready ? order.updatedAt : order.createdAt);
     const late = isLate(order, this.now());
     // En cours : attente ; terminée : heure du départ, de la remise ou de l'annulation
     let time = `commandée à ${shortTime(order.createdAt)}`;
     if (open) {
-      time = ready ? `prête depuis ${minutes} min` : `${minutes} min`;
+      time = `${this.minutesSince(order.createdAt)} min`;
     } else if (order.status === "served" && order.tableNumber == null) {
       time = `à ${shortTime(order.updatedAt)}`;
     }

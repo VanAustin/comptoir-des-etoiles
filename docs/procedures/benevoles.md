@@ -4,7 +4,7 @@ Adresse du site : ______________________________ Responsable : _________________
 
 Les tablettes passent par le **partage de connexion d'un téléphone**. Un second téléphone est prêt en secours. Pour un stand sans cuisine (stand de Noël), seules les caisses servent : ignorez ce qui concerne la cuisine et l'écran Arrivées. L'écran Arrivées est **optionnel** : sans lui, la cuisine appelle les numéros à voix haute à la passe.
 
-**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son bouton « Mes commandes » sert seulement à répondre : « où en est ma B12 ? »). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Prête », puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
+**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son bouton « Mes commandes » sert seulement à répondre : « où en est ma B12 ? »). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Annoncée » quand elle l'a lue aux cuisiniers, puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
 
 ## 1. Le téléphone, avant d'allumer les tablettes
 
@@ -20,7 +20,7 @@ Les tablettes passent par le **partage de connexion d'un téléphone**. Un secon
 2. Dans ses paramètres Wi-Fi, reliez la tablette au partage du téléphone.
 3. Ouvrez l'icône **« Comptoir »** : l'écran de la tablette s'ouvre (Caisse, Cuisine ou Arrivées). C'est tout.
 4. Si la tablette demande un **appairage** (la relier à l'événement), demandez-le au ou à la responsable : il ou elle vous montre un **QR code** sur son écran. Ouvrez l'appareil photo de la tablette, visez le QR code et touchez le lien qui s'affiche : la tablette s'appaire seule dans Chrome. Sinon, tapez le code de 8 caractères (valable 10 minutes) : touchez « Appairer cette tablette », tapez le code, puis « Continuer ». Sans icône : ouvrez l'adresse du site dans Chrome.
-5. Sur la cuisine (et l'écran Arrivées, s'il y en a un), touchez le bouton du son jusqu'à lire **« Son activé »**.
+5. Sur la cuisine, touchez le bouton du son jusqu'à lire **« Son activé »**.
 6. Un bandeau « Nouvelle version » apparaît ? Touchez « Recharger » **entre deux commandes**.
 7. Ne maintenez pas le bouton « Tablette » (en haut) sans l'accord du ou de la responsable.
 
@@ -43,7 +43,7 @@ Aucune commande n'est perdue pendant ce temps : la caisse les garde.
 - **Arrivées** (s'il y en a un) : ne vous y fiez plus jusqu'au retour du réseau.
 - **Jamais** : effacer les données de Chrome, désinstaller l'application, changer la tablette d'une caisse. Les commandes gardées seraient perdues.
 
-Au retour du réseau, tout repart seul. À la passe, faites avancer les commandes déjà servies sur papier : « Prête », puis « Remise au client » (« Partie » pour une commande à table). Une commande « À vérifier » sur une caisse : appelez le ou la responsable. Détail : fiche [Coupure réseau](coupure-reseau.md).
+Au retour du réseau, tout repart seul. À la passe, faites avancer les commandes déjà servies sur papier : « Annoncée », puis « Remise au client » (« Partie » pour une commande à table). Une commande « À vérifier » sur une caisse : appelez le ou la responsable. Détail : fiche [Coupure réseau](coupure-reseau.md).
 
 ## 5. En fin de soirée
 

@@ -14,7 +14,7 @@
   background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--kraft); border-radius: var(--rayon-bouton);
 }
 .live-row.st-new { border-left-color: var(--or); }
-.live-row.st-ready { border-left-color: var(--sauge); }
+.live-row.st-announced { border-left-color: var(--sauge); }
 .live-row.st-cancelled { border-left-color: var(--erreur); }
 .live-row.late { border-left-color: var(--erreur); }
 .live-number { font: 800 26px/1 var(--f-titre); min-width: 64px; }

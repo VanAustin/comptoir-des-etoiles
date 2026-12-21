@@ -36,7 +36,7 @@
             <div>
                 <h1>La passe</h1>
                 <p class="kitchen-legend">
-                    <span><span class="pill st-ready">Prête</span> : le plateau est complet</span><span class="sep" aria-hidden="true">·</span>
+                    <span><span class="pill st-announced">Annoncée</span> : lue aux cuisiniers</span><span class="sep" aria-hidden="true">·</span>
                     <span><span class="pill pill-action">Partie</span> : le livreur l'emporte</span><span class="sep" aria-hidden="true">·</span>
                     <span><span class="pill pill-action">Remise au client</span> : le client l'a récupéré au comptoir</span>
                 </p>
@@ -48,18 +48,18 @@
 
         <div class="kitchen-columns">
             <section class="kitchen-col kitchen-todo" aria-labelledby="kitchen-todo-title">
-                <h2 id="kitchen-todo-title">À préparer</h2>
-                <div class="tickets" id="kitchen-tickets"></div>
-                <p id="kitchen-empty" class="card empty" hidden>Aucune commande à préparer. Les nouvelles apparaîtront ici automatiquement.</p>
+                <h2 id="kitchen-todo-title">À annoncer</h2>
+                <div class="tickets" id="kitchen-todo-tickets"></div>
+                <p id="kitchen-todo-empty" class="card empty" hidden>Aucune commande à annoncer. Les nouvelles apparaîtront ici automatiquement.</p>
             </section>
-            <section class="kitchen-col kitchen-ready" aria-labelledby="kitchen-ready-title">
-                <h2 id="kitchen-ready-title">Prêt à partir</h2>
-                <div class="tickets" id="kitchen-ready-tickets"></div>
-                <p id="kitchen-ready-empty" class="card empty" hidden>Aucune commande prête.</p>
+            <section class="kitchen-col kitchen-announced" aria-labelledby="kitchen-announced-title">
+                <h2 id="kitchen-announced-title">Annoncées</h2>
+                <div class="tickets" id="kitchen-announced-tickets"></div>
+                <p id="kitchen-announced-empty" class="card empty" hidden>Aucune commande annoncée en attente de départ.</p>
             </section>
         </div>
 
-        {# Plateau revenu (table introuvable…) : la commande repasse en « Prête » pendant 15 minutes #}
+        {# Plateau revenu (table introuvable…) : la commande repasse en « Annoncée » pendant 15 minutes #}
         <section class="kitchen-left" id="kitchen-left" aria-labelledby="kitchen-left-title" hidden>
             <h2 id="kitchen-left-title">Parties récemment · 15 dernières minutes</h2>
             <ul class="left-list" id="kitchen-left-list"></ul>

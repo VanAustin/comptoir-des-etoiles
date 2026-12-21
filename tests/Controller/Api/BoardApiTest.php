@@ -2,7 +2,6 @@
 
 namespace App\Tests\Controller\Api;
 
-use App\Controller\Api\BoardController;
 use App\Entity\Event;
 use App\Entity\Product;
 use App\Enum\DeviceRole;
@@ -60,44 +59,32 @@ class BoardApiTest extends WebTestCase
         $this->client->request('GET', '/api/orders', server: $this->auth());
         self::assertResponseStatusCodeSame(403);
 
-        $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => 'ready'], $this->auth());
+        $this->client->jsonRequest('POST', '/api/orders/'.$order->getUuid().'/status', ['status' => 'announced'], $this->auth());
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testBoardShowsOnlyNumbersAndStates(): void
+    public function testBoardShowsOnlyAnnouncedNumbers(): void
     {
-        $new = self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-3 minutes');
-        $prep = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, letter: 'B', createdAt: '-8 minutes');
-        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-3 minutes');
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, letter: 'B', createdAt: '-8 minutes');
+        $recent = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced, createdAt: '-1 minute');
+        $old = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, createdAt: '-9 minutes');
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served);
         self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled);
 
-        $data = $this->board();
-
-        self::assertSame([
-            'ready' => [$ready->getDisplayNumber()],
-            'preparing' => [$prep->getDisplayNumber(), $new->getDisplayNumber()],
-        ], $data, 'ni montant, ni article, ni identifiant : seulement les numéros');
-    }
-
-    public function testOnlyTheMostRecentReadyOrdersAreShown(): void
-    {
-        $numbers = [];
-        for ($i = 0; $i < BoardController::READY_SHOWN + 2; ++$i) {
-            $numbers[] = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready)->getDisplayNumber();
-        }
-
-        $ready = $this->board()['ready'];
-
-        self::assertSame(\array_slice(array_reverse($numbers), 0, BoardController::READY_SHOWN), $ready);
+        self::assertSame(
+            ['preparing' => [$old->getDisplayNumber(), $recent->getDisplayNumber()]],
+            $this->board(),
+            'annoncées seulement (ancienne étape « prête » comprise), ni montant, ni article, ni identifiant',
+        );
     }
 
     public function testOnlyTheDeviceEventIsShown(): void
     {
         $other = self::createEvent('Carnaval', active: false);
-        self::createOrder($other, [[self::createProduct($other, 'Beignet', kitchen: true), 1]], OrderStatus::Ready);
+        self::createOrder($other, [[self::createProduct($other, 'Beignet', kitchen: true), 1]], OrderStatus::Announced);
 
-        self::assertSame(['ready' => [], 'preparing' => []], $this->board());
+        self::assertSame(['preparing' => []], $this->board());
     }
 
     public function testUnchangedBoardAnswersNotModified(): void
@@ -110,11 +97,11 @@ class BoardApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(304);
 
         // Tout changement des commandes renvoie l'écran complet, sans relire les commandes avant
-        self::entityManager()->find($order::class, $order->getId())->setStatus(OrderStatus::Ready);
+        self::entityManager()->find($order::class, $order->getId())->setStatus(OrderStatus::Announced);
         self::revisions()->flushOrders($this->event);
         $this->client->request('GET', '/api/board', server: $this->auth() + ['HTTP_IF_NONE_MATCH' => $etag]);
         self::assertResponseStatusCodeSame(200);
-        self::assertSame([$order->getDisplayNumber()], json_decode((string) $this->client->getResponse()->getContent(), true)['ready']);
+        self::assertSame([$order->getDisplayNumber()], json_decode((string) $this->client->getResponse()->getContent(), true)['preparing']);
     }
 
     /** @return array<string, string> */

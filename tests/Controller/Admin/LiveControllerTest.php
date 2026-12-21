@@ -87,20 +87,20 @@ class LiveControllerTest extends WebTestCase
     public function testReadOnly(string $method, string $url): void
     {
         $this->login();
-        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        $order = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
         $before = self::revisionsOf($this->event->getId());
 
         $this->client->request($method, $url, ['status' => 'served']);
 
         self::assertResponseStatusCodeSame(405);
-        self::assertSame(OrderStatus::Ready, self::entityManager()->find(Order::class, $order->getId())->getStatus());
+        self::assertSame(OrderStatus::Announced, self::entityManager()->find(Order::class, $order->getId())->getStatus());
         self::assertRevisionsMoved($before, 0, 0, $this->event->getId(), 'rien n\'a changé');
     }
 
     public function testPageHasNoActionOnOrders(): void
     {
         $this->login();
-        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready);
+        self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced);
 
         $crawler = $this->client->request('GET', '/admin/direct');
 
@@ -118,7 +118,7 @@ class LiveControllerTest extends WebTestCase
     {
         $this->login();
         $new = self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '-12 minutes');
-        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Ready, createdAt: '-8 minutes');
+        $ready = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Announced, createdAt: '-8 minutes');
         $served = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Served, createdAt: '-6 minutes');
         $cancelled = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Cancelled, createdAt: '-4 minutes');
         $oldPrep = self::createOrder($this->event, [[$this->crepe, 1]], OrderStatus::Prep, createdAt: '-2 minutes');
@@ -133,7 +133,7 @@ class LiveControllerTest extends WebTestCase
             [$new->getDisplayNumber(), $ready->getDisplayNumber(), $served->getDisplayNumber(), $cancelled->getDisplayNumber(), $oldPrep->getDisplayNumber()],
             array_column($data['orders'], 'displayNumber'),
         );
-        self::assertSame(['new', 'ready', 'served', 'cancelled', 'prep'], array_column($data['orders'], 'status'));
+        self::assertSame(['new', 'announced', 'served', 'cancelled', 'prep'], array_column($data['orders'], 'status'));
         self::assertSame(304, $data['orders'][2]['tableNumber']);
         self::assertSame(['displayNumber', 'status', 'tableNumber', 'createdAt', 'updatedAt'], array_keys($data['orders'][0]));
         $json = (string) $this->client->getResponse()->getContent();

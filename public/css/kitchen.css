@@ -14,13 +14,11 @@ main.kitchen { padding-block: 20px; }
 
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 
-/* Deux colonnes : à préparer, prêt à partir ; l'une sous l'autre sur un écran étroit */
-.kitchen-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+/* Deux colonnes : à annoncer, annoncées ; l'une sous l'autre sur un écran étroit */
+.kitchen-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .kitchen-col h2 { margin-bottom: 14px; }
 .kitchen-todo h2 { color: var(--or-texte); }
-.kitchen-ready h2 { color: var(--sauge-texte); }
-.kitchen-ready .ticket { gap: 8px; }
-.kitchen-ready .kitchen-lines { font-size: 16px; }
+.kitchen-announced h2 { color: var(--sauge-texte); }
 @media (max-width: 900px) {
   .kitchen-columns { grid-template-columns: 1fr; }
 }
@@ -49,7 +47,7 @@ main.kitchen { padding-block: 20px; }
   border-radius: 4px 4px var(--rayon) var(--rayon);
 }
 .ticket.st-new { border-top-color: var(--or); }
-.ticket.st-ready { border-top-color: var(--sauge); }
+.ticket.st-announced { border-top-color: var(--sauge); }
 .ticket.st-served { border-top-color: var(--kraft); }
 .ticket.late { border-top-color: var(--erreur); }
 
@@ -80,8 +78,8 @@ main.kitchen { padding-block: 20px; }
 
 /* Boutons d'action : couleur de l'état suivant, jamais le bouton principal (un seul par écran) */
 .ticket > .btn { width: 100%; }
-.act-ready { background: var(--sauge); border-color: var(--sauge); color: var(--sauge-encre); }
-/* Partie, Remise au client : action principale de « Prêt à partir », bouton plein comme « Prête » (Nuage sur Encre : 11,24:1 en clair, 14,56:1 en sombre) */
+.act-announced { background: var(--sauge); border-color: var(--sauge); color: var(--sauge-encre); }
+/* Partie, Remise au client : action principale de « Annoncées », bouton plein comme « Annoncée » (Nuage sur Encre : 11,24:1 en clair, 14,56:1 en sombre) */
 .act-served { background: var(--encre); border-color: var(--encre); color: var(--nuage); }
 
 .pending-actions { display: flex; flex-direction: column; gap: 8px; }

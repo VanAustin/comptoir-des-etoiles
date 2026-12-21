@@ -8,21 +8,28 @@ L'écran a deux colonnes, et une liste en bas :
 
 | Colonne | Ce que vous y voyez | Ce que vous touchez |
 | --- | --- | --- |
-| **À préparer** (« En cuisine », or) | Numéro, table et zone en grand, plats à préparer, remarque du client | « Prête » quand tout est prêt |
-| **Prêt à partir** (« Prête », vert sauge) | Numéro, zone en couleur pour appeler le bon livreur | « Partie » (à table) ou « Remise au client » (au comptoir) |
+| **À annoncer** (or) | Numéro, table et zone en grand, plats, remarque du client | « Annoncée » dès que vous avez lu la commande aux cuisiniers |
+| **Annoncées** (vert sauge) | Les commandes que les cuisiniers préparent | « Partie » (à table) ou « Remise au client » (au comptoir), quand le plateau s'en va |
 | **Parties récemment** (15 dernières minutes) | Numéro, table, heure de départ | « Revenu à la passe » si le plateau revient |
 
 Après chaque appui, vous avez **5 secondes pour l'annuler** (bouton « Annuler »).
 
+## Annoncer une commande
+
+1. Lisez la commande **à voix haute aux cuisiniers** : les plats, les quantités, la remarque.
+2. Touchez **« Annoncée »** : elle passe dans la colonne « Annoncées ».
+
+**Chaque commande s'annonce, une par une**, même si une autre commande de la même table est déjà en préparation. Aucun bouton ne dit qu'un plat est prêt : ce sont les cuisiniers qui vous donnent le plateau.
+
 ## Commande au comptoir (sans table)
 
-1. Le plat est prêt : touchez **« Prête »**.
-2. **Appelez le numéro à voix haute** depuis la passe (« A12 ! »). **Jamais au micro** : il sert à l'animation et au tirage du loto. S'il y a un écran Arrivées, le numéro s'y affiche aussi.
+1. Les cuisiniers vous donnent le plateau : vérifiez-le avec le ticket, colonne « Annoncées ».
+2. **Appelez le numéro à voix haute** depuis la passe (« A12 ! »). **Jamais au micro** : il sert à l'animation et au tirage du loto. L'écran Arrivées, s'il y en a un, montre seulement les commandes en préparation : il ne prévient pas le client à votre place.
 3. Le client se présente : vérifiez son numéro, donnez le plateau, puis touchez **« Remise au client »**.
 
 ## Commande à table (Loto)
 
-1. Le plat est prêt : touchez **« Prête »**. Le ticket passe dans « Prêt à partir », avec la **zone** en couleur (« Zone 1 »…).
+1. Les cuisiniers vous donnent le plateau : vérifiez-le avec le ticket, colonne « Annoncées ». La **zone** y est en couleur (« Zone 1 »…).
 2. Appelez le livreur de cette zone. Les boissons ont déjà été remises au comptoir (« Déjà remis au comptoir ») : ne les mettez pas sur le plateau.
 3. Le livreur part avec le plateau : touchez **« Partie »**. Le ticket passe dans « Parties récemment ».
 
@@ -30,7 +37,7 @@ Après chaque appui, vous avez **5 secondes pour l'annuler** (bouton « Annuler 
 
 Le livreur ne trouve pas la table, ou le client n'est plus là : il rapporte le plateau à la passe.
 
-1. Dans « Parties récemment », trouvez le numéro et touchez **« Revenu à la passe »** : la commande redevient « Prête ».
+1. Dans « Parties récemment », trouvez le numéro et touchez **« Revenu à la passe »** : la commande redevient « Annoncée ».
 2. Prévenez le ou la responsable, qui retrouve le client.
 3. Après 15 minutes, la commande disparaît de la liste et ne peut plus revenir : appelez le ou la responsable.
 

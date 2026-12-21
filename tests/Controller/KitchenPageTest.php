@@ -22,7 +22,7 @@ class KitchenPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/kitchen.js"]'));
         self::assertCount(1, $crawler->filterXPath('//link[@rel="stylesheet" and @href="/css/kitchen.css"]'));
-        self::assertCount(1, $crawler->filterXPath('//div[@id="kitchen-tickets"]'));
+        self::assertCount(1, $crawler->filterXPath('//div[@id="kitchen-todo-tickets"]'));
         // « Tablette » se maintient 2 secondes : pas de lien qu'un appui accidentel suivrait
         self::assertCount(1, $crawler->filterXPath('//button[@data-hold-href="/appairer"]'));
         self::assertCount(0, $crawler->filterXPath('//nav//a[@href="/appairer"]'));

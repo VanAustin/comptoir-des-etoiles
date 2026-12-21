@@ -37,7 +37,7 @@ tests {
 
   test("seulement des commandes en cours, sans montant", function () {
     res.body.orders.forEach(function (o) {
-      expect(["new", "prep", "ready"]).to.include(o.status);
+      expect(["new", "prep", "announced", "ready"]).to.include(o.status);
       expect(o.kitchenLines).to.be.an("array");
       expect(o.counterLines).to.be.an("array");
       expect(o).to.not.have.property("totalCents");

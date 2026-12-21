@@ -56,8 +56,8 @@ function render() {
   const now = Date.now() + clockOffset;
   const counts = countByStage(orders);
   $("live-summary").textContent = [
-    `${counts.new} en cuisine`,
-    `${counts.ready} prête${counts.ready > 1 ? "s" : ""}`,
+    `${counts.new} à annoncer`,
+    `${counts.announced} annoncée${counts.announced > 1 ? "s" : ""}`,
     `${counts.served} partie${counts.served > 1 ? "s" : ""} ou remise${counts.served > 1 ? "s" : ""}`,
     `${counts.cancelled} annulée${counts.cancelled > 1 ? "s" : ""}`,
   ].join(" · ");

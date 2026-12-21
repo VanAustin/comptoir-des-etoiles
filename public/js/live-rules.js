@@ -1,7 +1,7 @@
 // Page « En direct » et vue de la caisse : classement, recherche et résumé des commandes.
 // Lecture seule. Fonctions pures : tests/js/live-rules.test.js.
 
-import { stage } from "./order-status.js";
+import { isWaiting, stage } from "./order-status.js";
 
 /** En cours d'abord (la plus ancienne en tête), puis les terminées (la plus récente en tête). */
 export function sortLive(orders) {
@@ -10,10 +10,9 @@ export function sortLive(orders) {
   return [...open, ...done];
 }
 
-/** « En cuisine » ou « Prête » : la commande attend encore. */
+/** « À annoncer » ou « Annoncée » : la commande attend encore. */
 export function isOpen(order) {
-  const current = stage(order.status);
-  return current === "new" || current === "ready";
+  return isWaiting(order);
 }
 
 /** Recherche par numéro de commande (A12, a12, 12) ou de table (304). */
@@ -26,9 +25,9 @@ export function matchesSearch(order, search) {
     || (order.tableNumber !== null && order.tableNumber !== undefined && String(order.tableNumber) === wanted);
 }
 
-/** Nombre de commandes par étape : {new, ready, served, cancelled}. */
+/** Nombre de commandes par étape : {new, announced, served, cancelled}. */
 export function countByStage(orders) {
-  const counts = { new: 0, ready: 0, served: 0, cancelled: 0 };
+  const counts = { new: 0, announced: 0, served: 0, cancelled: 0 };
   for (const order of orders) {
     counts[stage(order.status)] = (counts[stage(order.status)] ?? 0) + 1;
   }
@@ -52,7 +51,7 @@ export function waitText(order, now) {
   return `${atTable ? "partie" : "remise"} en ${minutes} min`;
 }
 
-/** En-tête de la caisse : « Mes commandes · 2 en cours » (commandes de cette caisse en cuisine ou prêtes). */
+/** En-tête de la caisse : « Mes commandes · 2 en cours » (commandes de cette caisse à annoncer ou annoncées). */
 export function summaryLabel(mine) {
   return `Mes commandes · ${mine.filter((o) => isOpen(o)).length} en cours`;
 }

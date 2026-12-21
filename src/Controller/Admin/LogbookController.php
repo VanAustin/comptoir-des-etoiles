@@ -25,10 +25,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class LogbookController extends AbstractController
 {
     public const PER_PAGE = 100;
-    /** Filtre par étape : « En cuisine » comprend aussi l'ancienne étape prep. */
+    /** Filtre par étape : les anciennes étapes prep et ready comprises (OrderStatus::stage). */
     public const STATUS_FILTERS = [
-        'new' => 'En cuisine',
-        'ready' => 'Prête',
+        'new' => 'À annoncer',
+        'announced' => 'Annoncée',
         'served' => 'Partie ou remise',
         'cancelled' => 'Annulée',
     ];

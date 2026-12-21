@@ -173,7 +173,6 @@ main.till { padding-block: 20px; }
 }
 
 /* Suivi des commandes */
-.track-summary.has-ready { border-color: var(--sauge-texte); color: var(--sauge-texte); }
 .track-summary.late { border-color: var(--erreur); color: var(--erreur); }
 .panel.track { max-width: 720px; }
 .track-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -185,7 +184,7 @@ main.till { padding-block: 20px; }
   background: var(--papier); border: 1px solid var(--kraft); border-left: 6px solid var(--encre-douce); border-radius: var(--rayon-bouton);
 }
 .track-row.st-new { border-left-color: var(--or); }
-.track-row.st-ready { border-left-color: var(--sauge); }
+.track-row.st-announced { border-left-color: var(--sauge); }
 .track-row.st-cancelled { border-left-color: var(--erreur); }
 /* Commande gardée sur la tablette, en attente d'envoi */
 .track-row.waiting { border-left-color: var(--or); }

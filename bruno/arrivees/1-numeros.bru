@@ -19,20 +19,16 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("seulement des numéros, prêtes et en préparation", function () {
-    expect(Object.keys(res.body).sort()).to.eql(["preparing", "ready"]);
-    res.body.ready.concat(res.body.preparing).forEach(function (n) {
+  test("seulement des numéros, en préparation", function () {
+    expect(Object.keys(res.body).sort()).to.eql(["preparing"]);
+    res.body.preparing.forEach(function (n) {
       expect(n).to.match(/^[A-Z]\d+$/);
     });
-  });
-
-  test("au plus 12 commandes prêtes", function () {
-    expect(res.body.ready.length).to.be.at.most(12);
   });
 }
 
 docs {
-  Ce que montre l'écran Arrivées : les numéros prêts (le plus récent en premier, 12 au plus) et ceux en préparation. Ni montant, ni article.
+  Ce que montre l'écran Arrivées : les numéros des commandes au comptoir annoncées aux cuisiniers. Ni montant, ni article, ni commande « prête » : la passe appelle les clients à voix haute.
 
   Nécessite une tablette **affichage** appairée.
 }
