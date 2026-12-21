@@ -1,0 +1,45 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Ordre et couleurs des catégories · Administration{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('admin_menu', menu_params) }}">← Retour au menu</a></p>
+
+    <section class="card form-card menu-form">
+        <h1>Ordre et couleurs des catégories</h1>
+        <p class="lede">Menu de « {{ event.name }} »{{ not event.active ? ', pas actif' }}. L'ordre et la couleur de fond des articles sur les caisses. «&nbsp;Composants&nbsp;» n'y figure pas : elle n'est jamais montrée en caisse.</p>
+
+        {% if categories is empty %}
+            <p class="card empty">Aucune catégorie pour l'instant. <a href="{{ path('admin_menu_product_new', menu_params) }}">Ajouter un article</a></p>
+        {% else %}
+            <form method="post" class="category-settings">
+                {% for category in categories %}
+                    {% set index = loop.index0 %}
+                    <fieldset class="category-setting">
+                        <legend class="visually-hidden">{{ category.name }}</legend>
+                        <input type="hidden" name="categories[{{ index }}][name]" value="{{ category.name }}">
+                        <div class="category-setting-head">
+                            <span class="move">
+                                <button type="submit" name="move" value="{{ index }}:up" class="btn btn-icon" aria-label="Monter « {{ category.name }} »"{{ loop.first ? ' disabled' }}>↑</button>
+                                <button type="submit" name="move" value="{{ index }}:down" class="btn btn-icon" aria-label="Descendre « {{ category.name }} »"{{ loop.last ? ' disabled' }}>↓</button>
+                            </span>
+                            <span class="category-setting-name cat-{{ category.color }}">{{ category.name }}</span>
+                        </div>
+                        <div class="color-choices">
+                            {% for key, label in colors %}
+                                <label class="color-choice cat-{{ key }}">
+                                    <input type="radio" name="categories[{{ index }}][color]" value="{{ key }}"{{ category.color == key ? ' checked' }}> {{ label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+                <input type="hidden" name="_token" value="{{ csrf_token('menu-categories-' ~ event.id) }}">
+                <div class="form-actions">
+                    <a class="btn" href="{{ path('admin_menu', menu_params) }}">Annuler</a>
+                    <button type="submit" class="btn btn-primary">Enregistrer les catégories</button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

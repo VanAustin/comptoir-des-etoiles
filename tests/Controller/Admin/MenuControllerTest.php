@@ -172,6 +172,7 @@ class MenuControllerTest extends WebTestCase
         $this->client->request('POST', '/admin/menu/formule/nouvelle', [
             '_token' => $crawler->filterXPath('//form[not(@action)]//input[@name="_token"]')->attr('value'),
             'name' => 'Duo',
+            'category' => 'Sucré',
             'price' => '3',
             'unit' => 'pot',
             'portions' => '25',
@@ -240,6 +241,7 @@ class MenuControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->submitForm('Créer la formule', [
             'name' => 'Goûter',
+            'category' => 'Sucré',
             'price' => '4',
             'components['.$crepe->getId().']' => '2',
             'components['.$soda->getId().']' => '1',
@@ -248,7 +250,7 @@ class MenuControllerTest extends WebTestCase
         $formula = $this->findProduct('Goûter');
         self::assertResponseRedirects('/admin/menu#produit-'.$formula->getId());
         self::assertSame('2 × Crêpe sucre, 1 × Soda', $formula->describeComposition());
-        self::assertSame('Formules', $formula->getCategory());
+        self::assertSame('Sucré', $formula->getCategory());
         self::assertSame('star', $formula->getIcon());
         self::assertNull($formula->getInitialStock());
         self::assertSame('2 × Crêpe sucre, 1 × Soda', self::entityManager()->getRepository(AuditLog::class)->findOneBy(['action' => 'product.create'])->getAfter()['composition']);
@@ -306,23 +308,144 @@ class MenuControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filterXPath('//input[@name="components['.$menu->getId().']"]'));
     }
 
-    public function testMenuShowsArticlesAndFormulasSeparately(): void
+    public function testFormulaIsShownInItsRealCategoryNextToTheArticles(): void
     {
         self::createEvent();
-        $crepe = $this->createProduct('Crêpe sucre', 150);
-        $menu = $this->createProduct('Goûter', 300);
+        $crepe = $this->createProduct('Crêpe sucre', 150)->setCategory('Sucré');
+        $this->createProduct('Soda', 150, position: 2)->setCategory('Boissons');
+        $menu = $this->createProduct('Goûter', 300, position: 3)->setCategory('Sucré');
         $menu->addComponent(self::entityManager()->find(Product::class, $crepe->getId()), 2);
         self::entityManager()->flush();
 
         $crawler = $this->client->request('GET', '/admin/menu');
 
-        $sections = $crawler->filterXPath('//section[contains(@class, "menu-section")]');
-        self::assertStringContainsString('Crêpe sucre', $sections->eq(0)->text());
-        self::assertStringNotContainsString('Goûter', $sections->eq(0)->text());
-        self::assertStringContainsString('Goûter', $sections->eq(1)->text());
-        self::assertStringContainsString('2 × Crêpe sucre', $sections->eq(1)->text());
+        $blocks = $crawler->filterXPath('//section[@data-menu-panel]');
+        self::assertCount(2, $blocks, 'pas de bloc « Formules »');
+        self::assertStringContainsString('Goûter', $blocks->eq(0)->text());
+        self::assertStringContainsString('Formule : 2 × Crêpe sucre', $blocks->eq(0)->text());
         // Pas de stock pour une formule dans le tableau
         self::assertCount(0, $crawler->filterXPath('//input[@name="products['.$menu->getId().'][stock]"]'));
+        self::assertCount(0, $crawler->filterXPath('//*[@id="unsorted-formulas"]'));
+    }
+
+    public function testFormulaStillInTheFormerCategoryIsReported(): void
+    {
+        self::createEvent();
+        $crepe = $this->createProduct('Crêpe sucre', 150);
+        $this->createProduct('Goûter', 300, position: 2)->setCategory('Formules')->setComponentQuantity($crepe, 2);
+        self::entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/menu');
+
+        self::assertStringContainsString('« Goûter » : à ranger dans sa vraie catégorie', $crawler->filterXPath('//*[@id="unsorted-formulas"]')->text());
+    }
+
+    public function testFormulaNeedsACategoryShownOnTheTills(): void
+    {
+        self::createEvent();
+        $crepe = $this->createProduct('Crêpe sucre', 150);
+        $url = '/admin/menu/formule/nouvelle';
+
+        foreach (['' => 'Choisissez la catégorie', 'composants' => 'ne peut pas être dans « Composants »'] as $category => $message) {
+            $this->client->request('POST', $url, [
+                '_token' => $this->tokenOnPage($url),
+                'name' => 'Goûter',
+                'price' => '5',
+                'category' => $category,
+                'components' => [$crepe->getId() => '1'],
+            ]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString($message, $this->content());
+        }
+        self::assertNull($this->productRepository()->findOneBy(['name' => 'Goûter']));
+    }
+
+    public function testComponentsCategoryIsNeverSoldAlone(): void
+    {
+        self::createEvent();
+        $bread = $this->createProduct('Pain', 0, stock: 50);
+        $this->createProduct('Café', 100, position: 2);
+
+        $this->client->request('GET', '/admin/menu/'.$bread->getId().'/modifier');
+        $this->client->submitForm('Enregistrer l\'article', ['category' => 'composants']);
+        self::assertResponseRedirects();
+        $bread = $this->findProduct('Pain');
+        self::assertSame('Composants', $bread->getCategory(), 'une seule écriture de la catégorie réservée');
+        self::assertFalse($bread->isSoldAlone());
+
+        // Dans le tableau : rangée en dernier, sans case « Vendu seul » ; l'enregistrer ne change rien
+        $crawler = $this->client->request('GET', '/admin/menu');
+        self::assertSame(['Divers', 'Composants'], $crawler->filterXPath('//section[@data-menu-panel]')->each(static fn ($b) => trim($b->filterXPath('.//h3/text()')->text())));
+        self::assertCount(0, $crawler->filterXPath('//input[@name="products['.$bread->getId().'][alone]"]'));
+        $this->client->submitForm('Enregistrer le menu');
+
+        // De retour dans une catégorie vendue, la case cochée au départ est retrouvée
+        $this->client->request('GET', '/admin/menu/'.$bread->getId().'/modifier');
+        $this->client->submitForm('Enregistrer l\'article', ['category' => 'Salé']);
+        self::assertTrue($this->findProduct('Pain')->isSoldAlone());
+    }
+
+    // --- Ordre et couleurs des catégories ---
+
+    public function testCategoryOrderAndColoursAreSavedAndTraced(): void
+    {
+        $event = self::createEvent();
+        $this->createProduct('Soda', 150, position: 1)->setCategory('Boissons');
+        $this->createProduct('Crêpe', 150, position: 2)->setCategory('Sucré');
+        $this->createProduct('Pain', 0, position: 3)->setCategory('Composants');
+        self::entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/menu/categories');
+        self::assertSame(['Boissons', 'Sucré'], $crawler->filterXPath('//input[@type="hidden" and contains(@name, "[name]")]')->each(static fn ($i) => $i->attr('value')), 'sans « Composants »');
+        $before = self::revisionsOf();
+
+        // Monter « Sucré » enregistre aussi la couleur choisie
+        $form = $crawler->filterXPath('//button[@name="move" and @value="1:up"]')->form();
+        $form['categories[1][color]'] = 'lilas';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/menu/categories');
+        self::assertRevisionsMoved($before, 0, 1, message: 'les caisses voient le changement');
+        self::entityManager()->clear();
+        self::assertEquals(
+            [['name' => 'Sucré', 'color' => 'lilas'], ['name' => 'Boissons', 'color' => 'sable']],
+            self::entityManager()->find(Event::class, $event->getId())->getMenuCategories(),
+        );
+        self::assertSame(1, self::entityManager()->getRepository(AuditLog::class)->count(['action' => 'menu.categories']));
+
+        $crawler = $this->client->request('GET', '/admin/menu');
+        self::assertSame(['Sucré', 'Boissons', 'Composants'], $crawler->filterXPath('//section[@data-menu-panel]')->each(static fn ($b) => trim($b->filterXPath('.//h3/text()')->text())));
+
+        // Rien de changé : ni journal, ni révision
+        $before = self::revisionsOf();
+        $this->client->request('GET', '/admin/menu/categories');
+        $this->client->submitForm('Enregistrer les catégories');
+        self::assertRevisionsMoved($before, 0, 0);
+    }
+
+    public function testCategorySettingsIgnoreUnknownNamesAndColours(): void
+    {
+        $event = self::createEvent();
+        $this->createProduct('Soda', 150)->setCategory('Boissons');
+        $this->createProduct('Crêpe', 150, position: 2)->setCategory('Sucré');
+        self::entityManager()->flush();
+
+        $this->client->request('POST', '/admin/menu/categories', [
+            '_token' => $this->tokenOnPage('/admin/menu/categories'),
+            'categories' => [['name' => 'Inconnue', 'color' => 'rose'], ['name' => 'Sucré', 'color' => 'url(x)'], 'pas un tableau'],
+            'move' => '9:up',
+        ]);
+
+        self::assertResponseRedirects();
+        self::entityManager()->clear();
+        self::assertEquals(
+            [['name' => 'Sucré', 'color' => 'ciel'], ['name' => 'Boissons', 'color' => 'sable']],
+            self::entityManager()->find(Event::class, $event->getId())->getMenuCategories(),
+            'catégorie oubliée gardée, couleur inconnue refusée',
+        );
+
+        $this->client->request('POST', '/admin/menu/categories', ['categories' => []]);
+        self::assertResponseStatusCodeSame(403, 'jeton CSRF obligatoire');
     }
 
     public function testArticlesAreGroupedByCategoryInMenuOrder(): void
@@ -380,23 +503,22 @@ class MenuControllerTest extends WebTestCase
         self::assertSame(180, $this->findProduct('Crêpe sucre')->getPriceCents(), 'la saisie n\'est pas perdue');
     }
 
-    public function testMoveStaysWithinItsSection(): void
+    public function testFormulaMovesAmongTheArticlesOfItsCategory(): void
     {
         self::createEvent();
         $crepe = $this->createProduct('Crêpe sucre', 150, position: 1);
         $menu = $this->createProduct('Goûter', 300, position: 2);
         $menu->addComponent(self::entityManager()->find(Product::class, $crepe->getId()));
         self::entityManager()->flush();
-        $cafe = $this->createProduct('Café', 100, position: 3);
+        $this->createProduct('Café', 100, position: 3);
 
-        // Le café monte au-dessus de la crêpe, pas de la formule
         $this->client->request('POST', '/admin/menu', [
             '_token' => $this->tokenOnPage('/admin/menu', '/admin/menu'),
-            'move' => $cafe->getId().':up',
+            'move' => $menu->getId().':up',
         ]);
 
         $names = array_map(static fn (Product $p) => $p->getName(), $this->orderedProducts());
-        self::assertSame(['Café', 'Goûter', 'Crêpe sucre'], $names);
+        self::assertSame(['Goûter', 'Crêpe sucre', 'Café'], $names);
     }
 
     public function testEveryFormRequiresCsrfToken(): void

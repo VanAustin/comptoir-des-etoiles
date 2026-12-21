@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Event;
 use App\Entity\Product;
+use App\Menu\Categories;
 use App\Menu\MenuCopyPlan;
 use App\Menu\ProductSnapshot;
 use App\Repository\ProductRepository;
@@ -27,15 +28,16 @@ final class MenuCopier
     }
 
     /**
-     * Catégories du menu d'origine, dans l'ordre du menu, avec leur nombre d'articles.
+     * Catégories du menu d'origine, dans leur ordre d'affichage, avec leur nombre d'articles.
      *
      * @return array<string, int>
      */
     public function categories(Event $source): array
     {
-        $counts = [];
-        foreach ($this->products->findForEvent($source) as $product) {
-            $counts[$product->getCategory()] = ($counts[$product->getCategory()] ?? 0) + 1;
+        $menu = $this->products->findForEvent($source);
+        $counts = array_fill_keys(array_column(Categories::of($source, $menu), 'name'), 0);
+        foreach ($menu as $product) {
+            ++$counts[$product->getCategory()];
         }
 
         return $counts;
@@ -106,6 +108,8 @@ final class MenuCopier
                 $copies[$source->getId()] = $existing;
             }
 
+            $this->copyCategorySettings($plan);
+
             // À la suite du menu de destination, dans l'ordre du menu d'origine
             $position = $this->products->nextPosition($plan->target);
             foreach ($plan->copied as $source) {
@@ -149,6 +153,23 @@ final class MenuCopier
 
             return \count($plan->copied);
         });
+    }
+
+    /** Ordre et couleurs : celles du menu de destination sont gardées, les nouvelles suivent celui d'origine. */
+    private function copyCategorySettings(MenuCopyPlan $plan): void
+    {
+        $settings = [];
+        foreach ([
+            ...Categories::of($plan->target, $this->products->findForEvent($plan->target)),
+            ...$plan->target->getMenuCategories(),
+            ...array_filter(
+                Categories::of($plan->source, $this->products->findForEvent($plan->source)),
+                static fn (array $c): bool => \in_array($c['name'], array_map(static fn (Product $p): string => $p->getCategory(), $plan->copied), true),
+            ),
+        ] as $category) {
+            $settings[$category['name']] ??= $category;
+        }
+        $plan->target->setMenuCategories(array_values($settings));
     }
 
     /** Même nom (sans tenir compte des majuscules) et même nature : article simple ou formule. */

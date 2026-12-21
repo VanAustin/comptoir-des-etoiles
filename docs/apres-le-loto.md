@@ -1,5 +1,7 @@
 # Après le Loto
 
+> **Fait** (lot C, janvier 2027) : les deux évolutions ci-dessous. « Composants » l'emporte sur la case « Vendu seul », qui reste utile pour un article d'une autre catégorie. État à jour dans `CLAUDE.md`, ligne « Menu » du tableau des écrans.
+
 Évolutions demandées, à ne pas coder avant le Loto du 18 décembre 2026. Chacune fera l'objet de sa propre pull request. Les autres pistes sont dans `CLAUDE.md`, section « Plus tard ».
 
 ## Formules rangées dans leur vraie catégorie

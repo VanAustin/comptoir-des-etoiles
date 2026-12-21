@@ -53,6 +53,15 @@ class Event
     private int $rowsPerZone = self::DEFAULT_ROWS_PER_ZONE;
 
     /**
+     * Ordre et couleur des catégories du menu, réglés dans la page Menu. Vide : ordre du menu,
+     * couleurs attribuées d'office (App\Menu\Categories, qui seul lit et complète cette liste).
+     *
+     * @var list<array{name: string, color: string}>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    private array $menuCategories = [];
+
+    /**
      * Numéros de révision, augmentés de 1 à chaque changement des commandes ou du menu, dans
      * la même transaction (App\Service\Revisions, jamais en PHP). Les tablettes interrogent
      * le serveur toutes les quelques secondes : tant que la révision n'a pas changé, il répond
@@ -172,6 +181,20 @@ class Event
         $row = intdiv($tableNumber, 100);
 
         return $row < 1 ? null : intdiv($row - 1, $this->rowsPerZone) + 1;
+    }
+
+    /** @return list<array{name: string, color: string}> */
+    public function getMenuCategories(): array
+    {
+        return $this->menuCategories;
+    }
+
+    /** @param list<array{name: string, color: string}> $menuCategories */
+    public function setMenuCategories(array $menuCategories): static
+    {
+        $this->menuCategories = $menuCategories;
+
+        return $this;
     }
 
     /** Lecture seule : l'augmentation se fait en SQL, voir App\Service\Revisions. */

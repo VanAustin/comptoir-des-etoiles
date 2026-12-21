@@ -56,6 +56,14 @@ tests {
     expect(res.body.products).to.be.an("array").that.is.not.empty;
   });
 
+  test("les catégories ont une couleur, dans l'ordre des articles, sans « Composants »", function () {
+    const names = res.body.categories.map(function (c) { return c.name; });
+    expect(names).to.not.include("Composants");
+    res.body.categories.forEach(function (c) { expect(c.color).to.match(/^[a-z]+$/); });
+    const used = res.body.products.map(function (p) { return p.category; }).filter(function (c, i, all) { return c !== "Composants" && all.indexOf(c) === i; });
+    expect(names).to.eql(used);
+  });
+
   test("chaque article a un prix en centimes et un stock (null = non compté)", function () {
     res.body.products.forEach(function (p) {
       expect(p.priceCents).to.be.a("number");

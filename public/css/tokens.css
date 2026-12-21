@@ -53,6 +53,10 @@
      Texte --zone-encre : 6,85:1, 7,41:1 et 6,66:1 ; en sombre 8,36:1, 8,54:1 et 9,09:1. */
   --zone-1: #2F5D8C;  --zone-2: #7B3F7A;  --zone-3: #0E6670;
   --zone-encre: #FFFFFF;
+  /* Fond des catégories du menu sur la caisse, choisies dans l'administration (App\Menu\Categories::COLORS).
+     Texte Encre, Encre douce ou Erreur : 4,5:1 au moins en clair et en sombre (CategoryColorsTest). */
+  --cat-sable: #F3E6CC;  --cat-ciel: #D3E4F5;  --cat-rose: #F8D9E0;  --cat-prairie: #DDEBC8;
+  --cat-lilas: #E6DCF3;  --cat-abricot: #FBDCC4;  --cat-lagon: #CDE9E8;  --cat-gris: #E4E2DD;
   /* QR code d'appairage : noir sur blanc dans les deux thèmes (un QR inversé est mal lu
      par certains appareils photo). Volontairement absents des blocs du thème sombre. */
   --qr-encre: #000000;
@@ -89,6 +93,8 @@
     --papier: #241F1A;
     --zone-1: #8DB4E2;  --zone-2: #D6A2D3;  --zone-3: #6CC6CF;
     --zone-encre: #1A1612;
+    --cat-sable: #40351F;  --cat-ciel: #1F3348;  --cat-rose: #47262F;  --cat-prairie: #2B3A1D;
+    --cat-lilas: #372B48;  --cat-abricot: #4A2E1B;  --cat-lagon: #17393B;  --cat-gris: #34312D;
     color-scheme: dark;
   }
 }
@@ -110,5 +116,7 @@
   --papier: #241F1A;
   --zone-1: #8DB4E2;  --zone-2: #D6A2D3;  --zone-3: #6CC6CF;
   --zone-encre: #1A1612;
+  --cat-sable: #40351F;  --cat-ciel: #1F3348;  --cat-rose: #47262F;  --cat-prairie: #2B3A1D;
+  --cat-lilas: #372B48;  --cat-abricot: #4A2E1B;  --cat-lagon: #17393B;  --cat-gris: #34312D;
   color-scheme: dark;
 }
