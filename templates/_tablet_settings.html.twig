@@ -1,0 +1,8 @@
+{# Réglages de la tablette (page d'appairage), sur les écrans de service. À maintenir 2 secondes
+   (hold.js) : quitter l'écran par erreur ferait perdre ce qui est en cours. #}
+<button type="button" class="btn btn-small hold tablet-settings" data-hold-href="{{ path('app_pair') }}" aria-describedby="hold-help">
+    <span class="tablet-settings-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">Réglages de la tablette</span>
+    <span class="hold-hint" role="status"></span>
+</button>
+<span class="visually-hidden" id="hold-help">Maintenez le bouton 2 secondes pour ouvrir l'appairage de la tablette.</span>

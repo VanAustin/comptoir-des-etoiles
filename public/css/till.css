@@ -1,53 +1,75 @@
 /* Écran Caisse. Couleurs : uniquement les variables de tokens.css. */
 
-main.till { padding-block: 20px; }
+/* Tout le menu tient sur une tablette 10 pouces (1280 × 800, barres d'Android déduites : environ 728 de haut),
+   colonne « À remettre au comptoir » comprise : marges et en-tête réduits sur cet écran. */
+body:has(main.till) { --gouttiere: 16px; }
+body:has(main.till) .site-header .bar { padding-block: 4px; }
+main.till { padding-block: 8px; }
 
 .till-status { max-width: 520px; margin: 8vh auto 0; text-align: center; }
 .till-status p { font-weight: 700; margin: 0 0 16px; }
 
-.pos { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 30vw, 380px); gap: clamp(16px, 2vw, 24px); align-items: start; }
+/* La grille, puis un seul panneau : panier, paiement ou numéro */
+.pos { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 340px); gap: 12px; align-items: start; }
+.menu-side { min-width: 0; }
+/* Paiement en cours : la commande ne change plus */
+.menu-side[inert] { opacity: .45; }
+/* Le panneau tient dans l'écran : sa fin (total, « Encaisser ») reste toujours visible */
+.side { position: sticky; top: 8px; min-width: 0; max-height: calc(100dvh - 76px); overflow-y: auto; display: flex; flex-direction: column; }
+.side > * { flex: 0 0 auto; }
+/* Commande longue : ses lignes défilent, le reste ne bouge pas */
+.side > .cart { flex: 0 1 auto; min-height: 0; }
 
 /* Catégories */
-.cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .cats button {
-  min-height: 48px; padding: 0 16px; border-radius: 999px;
+  min-height: 48px; padding: 0 13px; border-radius: 999px; font-size: 15px;
   border: 1px solid var(--kraft); background: var(--surface); font-weight: 700; cursor: pointer;
 }
 .cats button[aria-pressed="true"] { background: var(--renard); border-color: var(--renard); color: var(--renard-encre); }
 
-/* Grille d'articles */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+/* Grille d'articles : cases sans icône, 5 par ligne, sur la couleur de leur catégorie */
+.grid-section + .grid-section { margin-top: 6px; }
+.grid-title { margin: 0 0 3px; font: 700 14px/1.2 var(--f-texte); color: var(--encre-douce); }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .item {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-  min-height: 128px; padding: 14px; text-align: left; cursor: pointer;
-  background: var(--surface); border: 1px solid var(--kraft); border-radius: var(--rayon);
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 1px;
+  min-height: 52px; padding: 5px 8px; text-align: left; cursor: pointer;
+  border: 1px solid var(--kraft); border-radius: var(--rayon-bouton);
 }
+/* Menu gardé avant les couleurs ; sinon, le fond vient de la catégorie (.cat-… de base.css) */
+.item:not([class*="cat-"]) { background: var(--surface); }
 .item:active { transform: scale(.97); }
-.item > .icon { font-size: 34px; color: var(--renard-texte); }
-.item .nm { font-weight: 700; line-height: 1.2; }
-.item .pr { margin-top: auto; font-weight: 700; font-size: 17px; }
-.item .stk {
-  position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px;
-  font: 700 13px var(--f-chiffres); background: var(--nuage); color: var(--encre-douce);
-}
-/* Épuisé : information seulement, l'article reste vendable */
-.item .stk.out { background: var(--or-fond); color: var(--or-texte); }
+/* Place gardée à droite pour la pastille : elle ne recouvre jamais le nom, qui ne bouge pas quand elle arrive */
+.item .nm { padding-right: 9px; font-size: 15px; font-weight: 700; line-height: 1.15; overflow-wrap: break-word; }
+.item .foot { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; }
+.item .pr { font-weight: 700; font-size: 15px; white-space: nowrap; }
+/* Stock bas ou épuisé : information seulement, l'article reste vendable */
+.item .stk { font-size: 13px; font-weight: 700; white-space: nowrap; }
 .item .qty {
-  position: absolute; bottom: 10px; right: 10px; min-width: 32px; height: 32px; padding: 0 8px;
+  position: absolute; top: -7px; right: -7px; min-width: 26px; height: 26px; padding: 0 5px;
   border-radius: 999px; background: var(--renard); color: var(--renard-encre);
-  font: 700 16px/32px var(--f-chiffres); text-align: center;
+  font: 700 14px/26px var(--f-chiffres); text-align: center;
 }
 
 /* Commande en cours */
 .cart {
-  position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; padding: clamp(14px, 2vw, 20px);
+  display: flex; flex-direction: column; gap: 10px; padding: 14px;
   container-type: inline-size;
   background: var(--papier); border: 1px solid var(--kraft); border-radius: var(--rayon);
 }
 .cart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .cart-head h2 { font-size: 19px; }
+.last-order { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--sauge-fond); color: var(--sauge-texte); font-size: 14px; }
+.cart-foot { display: flex; flex-direction: column; gap: 10px; }
+/* « Retour de consigne » et « Table » côte à côte */
+.cart-tools, .table-field { display: flex; flex-wrap: wrap; gap: 8px; }
+.table-field { flex: 1 1 auto; }
+.cart-tools .btn { flex: 1 1 auto; padding-inline: 8px; }
 .next-number { color: var(--encre-douce); font-size: 14px; }
-.lines { display: flex; flex-direction: column; max-height: 48vh; overflow: auto; }
+.lines { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 112px; overflow: auto; }
+.lines > * { flex: none; }
+.cart > :not(.lines) { flex: none; }
 .line {
   display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center;
   padding-block: 6px; border-bottom: 1px dashed var(--kraft);
@@ -61,11 +83,14 @@ main.till { padding-block: 20px; }
 }
 .line .q b { min-width: 28px; text-align: center; }
 .line .q.auto { justify-content: center; min-width: 48px; }
-/* Panier étroit (téléphone, petite tablette en paysage) : le nom au-dessus, quantité et prix dessous.
+/* Panier étroit (à côté de la grille) : le nom et le prix à gauche, la quantité à droite.
    Selon la largeur du panier lui-même, pas de l'écran : rien ne dépasse, quel que soit l'appareil. */
-@container (max-width: 339px) {
-  .line { grid-template-columns: 1fr auto; row-gap: 4px; }
-  .line > span:first-child { grid-column: 1 / -1; font-weight: 700; }
+@container (max-width: 359px) {
+  .line { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding-block: 4px; }
+  .line > span:first-child { align-self: end; font-weight: 700; line-height: 1.2; }
+  .line > .q { grid-area: 1 / 2 / 3 / 3; }
+  .line > .num:last-child { grid-area: 2 / 1; align-self: start; text-align: left; }
+  .line .q.auto { min-width: 0; }
 }
 .lines .empty { text-align: center; padding: 24px 8px; margin: 0; }
 .cart .alert { margin: 0; }
@@ -83,6 +108,16 @@ main.till { padding-block: 20px; }
 /* Paiement et confirmation : panneaux dans la page, pas de fenêtre système */
 .panel { max-width: 520px; margin: 4vh auto 0; display: flex; flex-direction: column; gap: 16px; }
 .panel h2 { text-align: center; }
+/* À côté de la grille : toute la largeur du panneau, sans défiler sur une tablette 10 pouces */
+.side .panel { max-width: none; margin: 0; padding: 14px; gap: 10px; }
+.side .row { flex-wrap: nowrap; }
+.side .row .btn { padding-inline: 8px; }
+.side .row > .btn-primary { white-space: normal; }
+.side .segmented .btn { font-size: 16px; }
+#pay-confirm { font-family: var(--f-texte); }
+#pay-back { flex: 0 0 auto; padding-inline: 14px; }
+.pay-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.pay-head .big { font-size: 34px; }
 .panel .lede { text-align: center; }
 .big { font: 800 44px/1 var(--f-chiffres); text-align: center; margin: 0; }
 .segmented .btn[aria-pressed="true"] { border: 3px solid var(--renard); color: var(--renard-texte); }
@@ -115,16 +150,23 @@ main.till { padding-block: 20px; }
 .panel .alert { margin: 0; }
 
 .ordernum { text-align: center; }
-.ordernum .n { font: 800 120px/1 var(--f-titre); color: var(--renard-texte); margin: 8px 0; }
+.ordernum .n { font: 800 96px/1 var(--f-titre); color: var(--renard-texte); margin: 8px 0; }
 .ordernum p { margin: 0; }
 
 /* Rappel de la commande : seulement sur téléphone */
 .cart-mini { display: none; }
 
-/* Tablette en portrait : la commande reste à côté de la grille */
+/* Petite tablette : 4 cases par ligne, 3 si elle est tenue debout */
+@media (max-width: 1099px) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
-  .item { min-height: 116px; padding: 12px; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Tablette 8 pouces en paysage : le panneau défile, le total et « Encaisser » restent en bas */
+@media (max-height: 640px) and (min-width: 641px) {
+  .side > .cart { flex: none; }
+  .cart-foot { position: sticky; bottom: 0; margin: 0 -14px -14px; padding: 0 14px 10px; background: var(--papier); border-radius: 0 0 var(--rayon) var(--rayon); }
 }
 /* Téléphone : la grille au-dessus, la commande toujours visible en bas de l'écran */
 @media (max-width: 640px) {
@@ -132,7 +174,11 @@ main.till { padding-block: 20px; }
   .pos { grid-template-columns: minmax(0, 1fr); }
   .pos > * { min-width: 0; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cart { position: static; scroll-margin-top: 16px; }
+  .side { position: static; max-height: none; overflow: visible; }
+  .side > .cart { flex: none; }
+  #cart-title { scroll-margin-top: 32px; }
+  /* Paiement, table et numéro : à la place de la grille */
+  .pos:not([data-stage="cart"]) > .menu-side, .pos:not([data-stage="cart"]) > .cart-mini { display: none !important; }
   .lines { max-height: none; }
   .cart-mini:not([hidden]) {
     position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -202,8 +248,6 @@ main.till { padding-block: 20px; }
 .outbox-detail { flex-basis: 100%; color: var(--encre-douce); }
 
 /* Service à table (Loto) */
-.table-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.table-field .row { display: flex; gap: 8px; flex-wrap: wrap; }
 #till-table[aria-pressed="true"] { background: var(--or-fond); border-color: var(--or-texte); color: var(--or-texte); }
 .table-hint { margin: 0; font-weight: 700; color: var(--encre-douce); }
 .table-pad .table-entry { margin: 0; min-height: 72px; text-align: center; font: 800 64px/72px var(--f-chiffres); color: var(--encre); }

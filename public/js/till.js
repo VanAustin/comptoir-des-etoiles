@@ -1,52 +1,93 @@
-// Écran Caisse : grille d'articles, panier, paiement et numéro de commande.
+// Écran Caisse : la grille à gauche ; à côté, le panier, puis le paiement et le numéro à sa place.
+// Ici : le démarrage, le panier et l'envoi de la commande. Le reste est dans les fichiers till-*.js.
 // Le serveur recalcule prix, consigne, total et monnaie : les montants affichés
 // après validation sont ceux de sa réponse.
 
 import { apiFetch, apiPoll, ApiError } from "./api.js";
 import { getMenuCache, getNumbering, getPairing, saveMenuCache, saveNumbering } from "./device-store.js";
 import { el } from "./dom.js";
-import { CashReceived, changeBreakdown, describeBreakdown } from "./cash.js";
+import { changeBreakdown, describeBreakdown } from "./cash.js";
 import { formatEuros } from "./money.js";
 import { Lane, Poller } from "./poller.js";
 import { Cart, MAX_QUANTITY, indexMenu, newUuid } from "./till-cart.js";
+import { DonePanel } from "./till-done.js";
+import { TillGrid } from "./till-grid.js";
 import { TillOutbox } from "./till-outbox.js";
+import { renderOutboxPanel } from "./till-outbox-panel.js";
+import { PaymentPanel } from "./till-payment.js";
+import { TablePad } from "./till-table-pad.js";
 import { TillTracking } from "./till-tracking.js";
-import { eraseDigit, parseTable, pressDigit, tableForOrder, tableMessage } from "./table-rules.js";
+import { tableForOrder, tableMessage } from "./table-rules.js";
 
-const ALL = "Tout";
-/** Relecture du menu : stocks des autres caisses, prix modifiés, articles retirés. */
 /** Au-delà, une commande sans réponse part dans la file d'attente de la tablette. */
 const SEND_TIMEOUT_MS = 6000;
+/** Le bouton suivant prend la place du précédent : un double appui ne doit pas l'actionner. */
+const DOUBLE_TAP_MS = 400;
+
+/** Même seuil que till.css : la grille au-dessus, le panneau dessous ou à sa place. */
+const PHONE = window.matchMedia("(max-width: 640px)");
 
 const $ = (id) => document.getElementById(id);
-const views = { status: $("till-status"), main: $("till-main"), pay: $("till-pay"), table: $("till-table-view"), track: $("till-track-view"), outbox: $("till-outbox-view"), done: $("till-done") };
+/** Pages entières, et étapes de la commande dans le panneau à côté de la grille (vue « main »). */
+const views = { status: $("till-status"), main: $("till-main"), track: $("till-track-view"), outbox: $("till-outbox-view") };
+const stages = { cart: $("till-cart"), pay: $("till-pay"), table: $("till-table-view"), done: $("till-done") };
+/** Page ou étape affichée. */
+let current = "status";
+let shownAt = 0;
 
 const cart = new Cart();
 let menu = null;
-let activeCategory = ALL;
 let nextNumber = 1;
 let numberingScope = "";
-const payment = { method: "cash", received: new CashReceived() };
 /** Dernière tentative d'envoi : renvoyée avec le même UUID si rien n'a changé (pas de doublon). */
 let attempt = null;
 let sending = false;
 /** Service à table : numéro choisi pour la commande en cours (null : au comptoir). */
 let tableNumber = null;
-/** Saisie en cours sur le pavé numérique. */
-let tableEntry = "";
 
-/** Vue affichée avant d'ouvrir un panneau (suivi, commandes en attente), pour y revenir. */
-let returnTo = "main";
+/** Étape affichée avant d'ouvrir un panneau (suivi, commandes en attente), pour y revenir. */
+let returnTo = "cart";
+/** Commande refusée (article retiré…) : le menu est relu même pendant le paiement. */
+let menuRefused = false;
 /** Menu lu dans la tablette faute de réseau au démarrage. */
 let menuFromCache = false;
 /** Caisse qui encaisse : une commande en attente n'est envoyée qu'avec le même appairage. */
 let owner = null;
 
+const grid = new TillGrid({ cart, onAdd: addProduct });
+
+const payment = new PaymentPanel({
+  total: () => cart.total(menu),
+  isSending: () => sending,
+  isRetry: () => attempt !== null,
+  onBack: backToCart,
+  onConfirm: submitOrder,
+});
+
+const tablePad = new TablePad({
+  onClose: (table) => {
+    if (table !== undefined) {
+      tableNumber = table;
+    }
+    backToCart();
+  },
+});
+
+const done = new DonePanel({
+  onNext: () => {
+    // Le délai d'une vente directe peut finir alors qu'un panneau est ouvert : on y reviendra
+    if (current === "done") {
+      backToCart();
+    } else if (returnTo === "done") {
+      returnTo = "cart";
+    }
+  },
+});
+
 function openPanel(name) {
-  if (!views[name].hidden || sending) {
+  if (current === name || sending) {
     return false;
   }
-  const current = Object.keys(views).find((key) => !views[key].hidden) ?? "main";
   if (current !== "track" && current !== "outbox") {
     returnTo = current;
   }
@@ -56,9 +97,19 @@ function openPanel(name) {
 
 function closePanel() {
   show(returnTo);
-  if (returnTo === "main") {
+  if (returnTo in stages) {
     render();
   }
+}
+
+function backToCart() {
+  show("cart");
+  render();
+}
+
+/** La commande est figée pendant le paiement (et la saisie de la table) : ni la grille ni le menu ne la changent. */
+function cartIsOpen() {
+  return (current === "cart" || current === "done") && !sending;
 }
 
 /** Suivi et menu passent par la même file : jamais deux requêtes à la fois. */
@@ -69,7 +120,7 @@ const tracking = new TillTracking({
   onOpen: () => {
     if (openPanel("track")) {
       // Sur téléphone, le clavier cacherait la moitié de la liste : pas de curseur d'office
-      if (window.matchMedia("(min-width: 641px)").matches) $("track-search").focus();
+      if (!PHONE.matches) $("track-search").focus();
     }
   },
   onClose: closePanel,
@@ -80,15 +131,16 @@ const outbox = new TillOutbox({ onChange: () => renderOutbox() });
 
 /**
  * Menu relu toutes les 30 secondes (stocks des autres caisses, prix modifiés, articles retirés),
- * seulement sur la grille : pendant le paiement, la commande ne doit pas changer sous les yeux
+ * seulement quand la grille est libre : pendant le paiement, la commande ne doit pas changer sous les yeux
  * du caissier. Relu dès le retour sur la grille si l'heure est passée.
  */
 const menuPoller = new Poller("/api/menu", {
   kind: "menu",
   lane,
-  blocked: () => !menu || views.main.hidden || sending,
-  onData: (data, { forced }) => {
-    if (!forced && (views.main.hidden || sending)) {
+  blocked: () => !menu || !cartIsOpen(),
+  onData: (data) => {
+    // Relu après une vente, le menu peut arriver alors que le client suivant paie déjà
+    if (!cartIsOpen() && !menuRefused) {
       return false; // Paiement commencé entre-temps : la commande ne change pas
     }
     applyMenu(data, { fromCache: false }).catch(() => {});
@@ -97,16 +149,40 @@ const menuPoller = new Poller("/api/menu", {
   onFatal: (error) => showStatus(error.message, { pairLink: true }),
 });
 
+/** Affiche une page (status, track, outbox) ou une étape de la commande (cart, pay, table, done). */
 function show(name) {
+  const samePage = current in stages && name in stages;
+  current = name;
+  shownAt = performance.now();
   for (const [key, view] of Object.entries(views)) {
-    view.hidden = key !== name;
+    view.hidden = key !== (name in stages ? "main" : name);
   }
-  window.scrollTo(0, 0);
+  if (name in stages) {
+    for (const [key, stage] of Object.entries(stages)) {
+      stage.hidden = key !== name;
+    }
+    // Téléphone : la grille s'efface devant le paiement et le numéro (till.css)
+    views.main.dataset.stage = name;
+    $("till-menu").inert = !cartIsOpen() && name !== "done";
+    $("till-side").scrollTop = 0;
+  }
+  // Tablette : la grille ne bouge pas quand le panneau change, le prochain appui tombe au bon endroit
+  if (!samePage || PHONE.matches) {
+    window.scrollTo(0, 0);
+  }
   renderOutbox();
-  if (name === "main") {
+  if (cartIsOpen()) {
     menuPoller.pollIfDue();
   }
 }
+
+$("till-side").addEventListener("click", (event) => {
+  // Boutons d'action seulement : un billet ou « Carte bancaire » touché très vite compte toujours
+  if (performance.now() - shownAt < DOUBLE_TAP_MS && event.target.closest(".row:not(.segmented) .btn, #done-next")) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, { capture: true });
 
 /** Message bloquant : tablette non appairée, serveur injoignable… */
 function showStatus(message, { pairLink = false, retry = false } = {}) {
@@ -168,7 +244,7 @@ async function loadMenu() {
   const initial = !menu;
   await applyMenu(data, { fromCache });
   if (initial) {
-    show("main");
+    show("cart");
   }
   // Sans réseau au démarrage : le poller réessaie (3 s, 6 s…) et remplace le menu gardé
   menuPoller.start({ immediate: fromCache, etag });
@@ -205,77 +281,34 @@ async function setNextNumber(number) {
 // --- Affichage de la caisse ---
 
 function render() {
-  renderCategories();
-  renderGrid();
+  grid.render(menu);
   renderCart();
 }
 
-/**
- * Articles de la grille : pas ceux vendus seulement dans les formules, ni les catégories
- * que cette caisse ne vend pas (menu gardé avant ces réglages : tous).
- */
-function onSale() {
-  return menu.products.filter((product) => product.soldAlone !== false && product.soldHere !== false);
-}
-
-function categories() {
-  return [ALL, ...new Set(onSale().map((product) => product.category))];
-}
-
-function renderCategories() {
-  const list = categories();
-  if (!list.includes(activeCategory)) {
-    activeCategory = ALL;
-  }
-  const container = $("till-cats");
-  container.hidden = list.length <= 2;
-  container.replaceChildren(
-    ...list.map((category) =>
-      el("button", {
-        text: category,
-        attrs: { type: "button", "aria-pressed": String(category === activeCategory) },
-        on: { click: () => { activeCategory = category; render(); } },
-      }),
-    ),
-  );
-}
-
-function renderGrid() {
-  const sold = onSale();
-  $("till-empty-menu").hidden = sold.length > 0;
-  const products = sold.filter((p) => activeCategory === ALL || p.category === activeCategory);
-  $("till-grid").replaceChildren(...products.map(productButton));
-}
-
-function productButton(product) {
-  const inCart = cart.quantities.get(product.id) ?? 0;
-  const stock = cart.remainingStock(menu, product);
-  // Information seulement : un article épuisé reste vendable
-  const stockBadge = stock === null ? null
-    : el("span", { class: stock <= 0 ? "stk out" : "stk", text: stock <= 0 ? "Épuisé" : `Reste ${stock}` });
-  const label = `${product.name}, ${formatEuros(product.priceCents)}${inCart ? `, ${inCart} dans la commande` : ""}`;
-
-  return el("button", {
-    class: "item",
-    attrs: { type: "button", "aria-label": label },
-    on: { click: () => addProduct(product.id) },
-  }, [
-    // Clé d'icône validée par le serveur (catalogue), sinon l'icône par défaut
-    el("span", { class: `icon icon-${product.icon ?? "default"}`, attrs: { "aria-hidden": "true" } }),
-    el("span", { class: "nm", text: product.name }),
-    el("span", { class: "pr num", text: formatEuros(product.priceCents) }),
-    stockBadge,
-    inCart ? el("span", { class: "qty num", text: String(inCart), attrs: { "aria-hidden": "true" } }) : null,
-  ]);
-}
-
 function addProduct(id) {
+  if (!cartIsOpen()) {
+    return;
+  }
+  // Numéro encore affiché : toucher un article commence la commande suivante
+  if (current === "done") {
+    done.next();
+  }
   if (!cart.add(id)) {
     showMessage($("till-cart-error"), "Limite atteinte : 99 exemplaires par article et 50 articles différents par commande.");
     return;
   }
   showMessage($("till-cart-error"), "");
   render();
+  showLine(id);
+}
+
+/** Panier long : la ligne touchée reste visible, sans faire défiler la page. */
+function showLine(id) {
+  const box = $("till-lines");
+  const row = box.querySelector(`[data-product="${id}"]`);
+  if (row && box.scrollHeight > box.clientHeight) {
+    box.scrollTop += row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 4;
+  }
 }
 
 function stepper(label, quantity, { onLess, onMore, canMore = true }) {
@@ -306,7 +339,7 @@ function renderCart() {
       // Consigne : ajoutée automatiquement, non modifiable
       quantity = el("span", { class: "q auto num", text: `${line.quantity} ×` });
     }
-    return el("div", { class: `line line-${line.kind}` }, [
+    return el("div", { class: `line line-${line.kind}`, attrs: { "data-product": line.productId } }, [
       el("span", { text: line.label }),
       quantity,
       el("span", { class: "num", text: formatEuros(line.totalCents) }),
@@ -347,70 +380,19 @@ $("till-note").addEventListener("input", renderNoteCount);
 
 /** Bouton « Table » du panier, et ce que deviendra la commande. */
 function renderTable() {
-  // Réglage décoché entre-temps : une table déjà choisie reste visible, et retirable
+  // Réglage décoché entre-temps : une table déjà choisie reste visible, et retirable (« Sans table »)
   $("till-table-field").hidden = !menu.event.tableService && tableNumber === null;
   $("till-table").textContent = tableNumber === null ? "Table" : `Table ${tableNumber}`;
   $("till-table").setAttribute("aria-pressed", tableNumber === null ? "false" : "true");
-  $("till-table-clear").hidden = tableNumber === null;
   const message = cart.isEmpty() ? null : tableMessage({ table: tableNumber, kitchen: cart.hasKitchenItem(menu), counter: cart.hasCounterItem(menu) });
   $("till-table-hint").hidden = message === null;
   $("till-table-hint").textContent = message ?? "";
 }
 
-function renderTablePad() {
-  $("table-entry").textContent = tableEntry || "—";
-  $("table-ok").disabled = parseTable(tableEntry) === null;
-}
-
-function typeTable(action) {
-  tableEntry = action(tableEntry);
-  renderTablePad();
-}
-
-function closeTablePad(table) {
-  if (table !== undefined) {
-    tableNumber = table;
-  }
-  show("main");
-  render();
-}
-
 $("till-table").addEventListener("click", () => {
-  tableEntry = tableNumber === null ? "" : String(tableNumber);
-  renderTablePad();
+  tablePad.open(tableNumber);
   show("table");
   $("table-ok").focus();
-});
-$("till-table-clear").addEventListener("click", () => { tableNumber = null; render(); });
-for (const key of document.querySelectorAll("#till-table-view [data-digit]")) {
-  key.addEventListener("click", () => typeTable((entry) => pressDigit(entry, key.dataset.digit)));
-}
-$("table-erase").addEventListener("click", () => typeTable(eraseDigit));
-$("table-none").addEventListener("click", () => closeTablePad(null));
-$("table-back").addEventListener("click", () => closeTablePad());
-$("table-ok").addEventListener("click", () => {
-  const table = parseTable(tableEntry);
-  if (table !== null) {
-    closeTablePad(table);
-  }
-});
-// Clavier physique (essais sur ordinateur) : chiffres, retour arrière, Entrée, Échap
-document.addEventListener("keydown", (event) => {
-  if (views.table.hidden || event.altKey || event.ctrlKey || event.metaKey) {
-    return;
-  }
-  if (/^[0-9]$/.test(event.key)) {
-    typeTable((entry) => pressDigit(entry, event.key));
-  } else if (event.key === "Backspace") {
-    typeTable(eraseDigit);
-  } else if (event.key === "Enter" && parseTable(tableEntry) !== null && event.target === document.body) {
-    closeTablePad(parseTable(tableEntry));
-  } else if (event.key === "Escape") {
-    closeTablePad();
-  } else {
-    return;
-  }
-  event.preventDefault();
 });
 $("till-status-retry").addEventListener("click", () => {
   showStatus("Chargement du menu…");
@@ -423,113 +405,9 @@ $("till-checkout").addEventListener("click", () => {
   if (cart.isEmpty()) {
     return;
   }
-  payment.method = "cash";
-  payment.received.clear();
-  showMessage($("pay-error"), "");
-  renderPayment();
+  done.forgetLast();
+  payment.open();
   show("pay");
-});
-
-/** Montant reçu en espèces ; un retour de consigne seul (total nul ou négatif) n'attend rien. */
-function receivedCents(total) {
-  return total <= 0 ? 0 : payment.received.amount(total);
-}
-
-function confirmLabel(total) {
-  if (sending) {
-    return "Envoi…";
-  }
-  const amount = total < 0 ? `rendre ${formatEuros(-total)}` : formatEuros(total);
-  return `${attempt ? "Réessayer" : "Valider"} · ${amount}`;
-}
-
-function renderPayment() {
-  const total = cart.total(menu);
-  const refund = total <= 0;
-  const cash = payment.method === "cash";
-
-  $("pay-total").textContent = refund ? `À rendre : ${formatEuros(-total)}` : formatEuros(total);
-  for (const button of views.pay.querySelectorAll("[data-method]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.method === payment.method));
-    // Un total nul ou négatif se règle en espèces
-    button.disabled = refund && button.dataset.method === "card";
-  }
-  $("pay-cash").hidden = !cash || refund;
-  $("pay-card-help").hidden = cash;
-  $("pay-refund-help").hidden = !refund;
-
-  const received = payment.received;
-  views.pay.querySelector("[data-exact]").setAttribute("aria-pressed", String(received.exact));
-  $("pay-received").hidden = received.isEmpty();
-  $("pay-received-detail").textContent = received.isEmpty() ? "" : received.detail(total);
-  $("pay-cash-help").hidden = !received.isEmpty();
-
-  const amount = cash && !refund ? receivedCents(total) : null;
-  const change = amount === null ? null : amount - total;
-  const changeBox = $("pay-change");
-  changeBox.hidden = change === null;
-  if (change !== null) {
-    changeBox.classList.toggle("short", change < 0);
-    $("pay-change-label").textContent = change < 0 ? "Il manque" : "À rendre";
-    $("pay-change-amount").textContent = formatEuros(Math.abs(change));
-    $("pay-change-breakdown").textContent = change > 0 ? describeBreakdown(changeBreakdown(change)) : "";
-  }
-
-  // Toujours actif : un montant insuffisant est expliqué dans la page au moment de valider
-  $("pay-confirm").textContent = confirmLabel(total);
-  $("pay-confirm").disabled = sending;
-}
-
-for (const button of views.pay.querySelectorAll("[data-method]")) {
-  button.addEventListener("click", () => {
-    payment.method = button.dataset.method;
-    payment.received.clear();
-    showMessage($("pay-error"), "");
-    renderPayment();
-  });
-}
-
-views.pay.querySelector("[data-exact]").addEventListener("click", () => {
-  payment.received.setExact();
-  showMessage($("pay-error"), "");
-  renderPayment();
-});
-
-for (const button of views.pay.querySelectorAll(".cash button[data-cents]")) {
-  button.addEventListener("click", () => {
-    const added = payment.received.add(Number(button.dataset.cents));
-    showMessage($("pay-error"), added ? "" : "Montant reçu trop élevé : 1 000 € au plus. Touchez « Effacer » pour recommencer.");
-    renderPayment();
-  });
-}
-
-$("pay-clear").addEventListener("click", () => {
-  payment.received.clear();
-  showMessage($("pay-error"), "");
-  renderPayment();
-});
-
-$("pay-back").addEventListener("click", () => {
-  if (!sending) {
-    show("main");
-    render();
-  }
-});
-
-$("pay-confirm").addEventListener("click", () => {
-  const total = cart.total(menu);
-  if (payment.method === "cash" && total > 0) {
-    const amount = receivedCents(total);
-    if (amount === null) {
-      showMessage($("pay-error"), "Indiquez le montant reçu : touchez les billets et pièces donnés par le client, ou « Compte juste ».");
-      return;
-    }
-    if (amount < total) {
-      showMessage($("pay-error"), `Il manque ${formatEuros(total - amount)} : complétez le montant reçu avant de valider.`);
-      return;
-    }
-  }
-  submitOrder();
 });
 
 // --- Envoi de la commande ---
@@ -537,7 +415,7 @@ $("pay-confirm").addEventListener("click", () => {
 function orderPayload() {
   return {
     paymentMethod: payment.method,
-    ...(payment.method === "cash" ? { amountReceivedCents: receivedCents(cart.total(menu)) } : {}),
+    ...(payment.method === "cash" ? { amountReceivedCents: payment.receivedCents() } : {}),
     lines: cart.payloadLines(),
     depositReturns: cart.depositReturns,
     // Remarque pour la cuisine : le serveur la nettoie et l'ignore sans article cuisine
@@ -559,8 +437,8 @@ async function submitOrder() {
   }
 
   sending = true;
-  showMessage($("pay-error"), "");
-  renderPayment();
+  payment.showError("");
+  payment.render();
 
   try {
     // Réseau absent il y a un instant : directement dans la file, sans faire attendre le client
@@ -585,8 +463,8 @@ async function submitOrder() {
     }
   } finally {
     sending = false;
-    if (!views.pay.hidden) {
-      renderPayment();
+    if (current === "pay") {
+      payment.render();
     }
   }
 }
@@ -635,7 +513,7 @@ async function queueOrder(content) {
   try {
     await outbox.add(entry);
   } catch {
-    showMessage($("pay-error"), "Commande non enregistrée : la tablette n'a pas pu la garder en mémoire. Touchez « Réessayer ».");
+    payment.showError("Commande non enregistrée : la tablette n'a pas pu la garder en mémoire. Touchez « Réessayer ».");
     return;
   }
   attempt = null;
@@ -652,9 +530,11 @@ async function handleSendError(error) {
   }
   if (error.status === 422) {
     // Menu modifié entre-temps (article retiré…) : on le recharge
+    menuRefused = true;
     await menuPoller.poll({ forced: true });
+    menuRefused = false;
   }
-  showMessage($("pay-error"), error.message);
+  payment.showError(error.message);
 }
 
 // --- Commandes en attente d'envoi ---
@@ -672,61 +552,15 @@ function renderOutbox() {
 
   // Menu lu dans la tablette : hors ligne tant que le serveur n'a pas répondu depuis
   const offline = outbox.offline || (menuFromCache && !outbox.reachedServer);
-  $("till-offline").hidden = !offline || !views.status.hidden;
-  if (!views.outbox.hidden) {
-    renderOutboxPanel();
+  $("till-offline").hidden = !offline || current === "status";
+  if (current === "outbox") {
+    renderOutboxPanel(outbox);
   }
-}
-
-function renderOutboxPanel() {
-  $("outbox-list").replaceChildren(...outbox.entries.map(outboxRow));
-  $("outbox-none").hidden = outbox.entries.length > 0;
-  $("outbox-send").hidden = outbox.pending.length === 0;
-}
-
-function outboxRow(entry) {
-  const blocked = entry.status === "blocked";
-  const time = new Date(entry.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const payment = entry.paymentMethod === "card"
-    ? "carte"
-    : `espèces${entry.receivedCents !== null ? `, reçu ${formatEuros(entry.receivedCents)}` : ""}`;
-
-  return el("li", { class: `track-row outbox-row${blocked ? " late" : " waiting"}` }, [
-    el("span", { class: "track-number", text: entry.displayNumber }),
-    el("span", { class: blocked ? "pill pill-revoked" : "pill pill-waiting", text: blocked ? "À vérifier" : "En attente" }),
-    entry.tableNumber ? el("span", { class: "tag", text: `Table ${entry.tableNumber}` }) : null,
-    el("span", { class: "track-time num", text: `encaissée à ${time}` }),
-    el("span", { class: "outbox-detail" }, [
-      el("span", { text: entry.lines.map((l) => `${l.quantity} × ${l.label}`).join(", ") }),
-      el("span", { class: "num", text: ` · ${formatEuros(entry.totalCents)} · ${payment}` }),
-    ]),
-    blocked ? el("span", { class: "track-error", text: entry.error }) : null,
-    blocked ? el("span", { class: "track-actions" }, [
-      el("button", { class: "btn btn-small", text: "Réessayer", attrs: { type: "button" }, on: { click: () => outbox.retry(entry.uuid) } }),
-      confirmButton("Ressaisie faite : retirer", () => outbox.discard(entry.uuid)),
-    ]) : null,
-  ]);
-}
-
-/** Bouton à toucher deux fois : la confirmation se fait dans la page, sans fenêtre système. */
-function confirmButton(label, action) {
-  const button = el("button", { class: "btn btn-small btn-danger", text: label, attrs: { type: "button" } });
-  let timer = null;
-  button.addEventListener("click", () => {
-    if (!timer) {
-      button.textContent = "Toucher encore pour confirmer";
-      timer = setTimeout(() => { timer = null; button.textContent = label; }, 4000);
-      return;
-    }
-    clearTimeout(timer);
-    action();
-  });
-  return button;
 }
 
 $("till-outbox").addEventListener("click", () => {
   if (openPanel("outbox")) {
-    renderOutboxPanel();
+    renderOutboxPanel(outbox);
   }
 });
 $("outbox-close").addEventListener("click", closePanel);
@@ -734,90 +568,55 @@ $("outbox-send").addEventListener("click", () => outbox.flush());
 
 // --- Confirmation ---
 
-const DIRECT_SALE_DELAY = 2000;
-let directSaleTimer = null;
-
-/** Vente directe (cartons, jetons…) : pas de numéro à annoncer, retour seul à la grille sans monnaie à rendre. */
-function finishDirectSale(hasChange) {
-  $("done-number").hidden = Boolean(menu.directSale);
-  if (!menu.directSale) {
-    return;
-  }
-  $("done-lede").textContent = "Vente enregistrée";
-  $("done-queue").hidden = true;
-  $("done-help").textContent = hasChange ? "Rendez la monnaie, puis touchez « Commande suivante »." : "Retour à la grille dans un instant.";
-  if (!hasChange) {
-    directSaleTimer = setTimeout(nextOrder, DIRECT_SALE_DELAY);
-  }
-}
-
-function nextOrder() {
-  clearTimeout(directSaleTimer);
-  directSaleTimer = null;
-  if (!views.done.hidden) {
-    show("main");
-    render();
-  }
-}
-
-function showDoneOffline(entry) {
-  $("done-lede").textContent = "Commande enregistrée sur la tablette";
-  $("done-number").textContent = entry.displayNumber;
-  $("done-help").textContent = entry.kitchen
-    ? "Pas encore en cuisine : annoncez-la de vive voix. Elle partira dès le retour du réseau."
-    : "À servir directement au comptoir. Elle sera transmise dès le retour du réseau.";
-  $("done-queue").hidden = true;
-  showDoneTable(tableMessage({ table: entry.tableNumber ?? null, kitchen: entry.kitchen, counter: entry.counter ?? false }));
-
-  const change = entry.receivedCents === null ? 0 : entry.receivedCents - entry.totalCents;
-  $("done-change").hidden = change <= 0 && entry.totalCents >= 0;
-  if (!$("done-change").hidden) {
-    const amount = entry.totalCents < 0 ? -entry.totalCents : change;
-    $("done-change-label").textContent = entry.totalCents < 0 ? "À rendre au client" : "À rendre";
-    $("done-change-amount").textContent = formatEuros(amount);
-    $("done-change-breakdown").textContent = describeBreakdown(changeBreakdown(amount));
-  }
-  finishDirectSale(!$("done-change").hidden);
+function openDone(order) {
+  done.open({ ...order, directSale: Boolean(menu.directSale) });
   show("done");
-  $("done-next").focus();
+  render();
+  $("done-next").focus({ preventScroll: true });
 }
 
+/** Commande gardée dans la tablette : montants calculés ici, faute de réponse du serveur. */
+function showDoneOffline(entry) {
+  const refund = entry.totalCents < 0;
+  const change = refund ? -entry.totalCents : Math.max(0, (entry.receivedCents ?? entry.totalCents) - entry.totalCents);
+  openDone({
+    lede: "Commande enregistrée sur la tablette",
+    number: entry.displayNumber,
+    help: entry.kitchen
+      ? "Pas encore en cuisine : annoncez-la de vive voix. Elle partira dès le retour du réseau."
+      : "À servir directement au comptoir. Elle sera transmise dès le retour du réseau.",
+    table: tableMessage({ table: entry.tableNumber ?? null, kitchen: entry.kitchen, counter: entry.counter ?? false }),
+    queue: null,
+    change: change > 0
+      ? { label: refund ? "À rendre au client" : "À rendre", cents: change, breakdown: describeBreakdown(changeBreakdown(change)) }
+      : null,
+  });
+}
+
+/** Commande reçue par le serveur : sa réponse fait référence (état, table, monnaie). */
 function showDone(order) {
   const kitchen = order.status !== "served";
-  $("done-lede").textContent = kitchen ? "Commande enregistrée, envoyée en cuisine" : "Commande enregistrée";
-  $("done-number").textContent = order.displayNumber;
-  $("done-help").textContent = kitchen ? "Donnez ce numéro au client." : "À servir directement au comptoir.";
-  // Service à table : selon la réponse du serveur, qui fait référence
   const counter = order.lines.some((line) => line.kind === "article" && !line.goesToKitchen);
-  showDoneTable(tableMessage({ table: order.tableNumber ?? null, kitchen, counter }));
   // Commandes déjà en cuisine avant celle-ci : de quoi annoncer l'attente au client
   const ahead = kitchen ? tracking.waitingInKitchen(order.uuid) : null;
-  $("done-queue").hidden = ahead === null;
+  let queue = null;
   if (ahead !== null) {
-    $("done-queue").textContent = ahead === 0
-      ? "Aucune commande avant celle-ci en cuisine."
-      : `${ahead} commande${ahead > 1 ? "s" : ""} avant celle-ci en cuisine.`;
+    queue = ahead === 0 ? "Aucune commande avant celle-ci en cuisine." : `${ahead} commande${ahead > 1 ? "s" : ""} avant celle-ci en cuisine.`;
   }
-
-  const change = order.changeCents;
-  $("done-change").hidden = !change;
-  if (change) {
-    $("done-change-label").textContent = order.totalCents < 0 ? "À rendre au client" : "À rendre";
-    $("done-change-amount").textContent = formatEuros(change);
-    // Décomposition calculée par le serveur, qui fait référence
-    $("done-change-breakdown").textContent = order.changeBreakdown ? describeBreakdown(order.changeBreakdown) : "";
-  }
-  finishDirectSale(!$("done-change").hidden);
-  show("done");
-  $("done-next").focus();
+  openDone({
+    lede: kitchen ? "Commande enregistrée, envoyée en cuisine" : "Commande enregistrée",
+    number: order.displayNumber,
+    help: kitchen ? "Donnez ce numéro au client." : "À servir directement au comptoir.",
+    table: tableMessage({ table: order.tableNumber ?? null, kitchen, counter }),
+    queue,
+    change: order.changeCents
+      ? {
+        label: order.totalCents < 0 ? "À rendre au client" : "À rendre",
+        cents: order.changeCents,
+        breakdown: order.changeBreakdown ? describeBreakdown(order.changeBreakdown) : "",
+      }
+      : null,
+  });
 }
-
-/** « Servi à la table 304 » sous le numéro, ou rien pour une commande au comptoir. */
-function showDoneTable(message) {
-  $("done-table").hidden = message === null;
-  $("done-table").textContent = message ?? "";
-}
-
-$("done-next").addEventListener("click", nextOrder);
 
 start();

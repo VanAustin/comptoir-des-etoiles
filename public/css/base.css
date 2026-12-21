@@ -85,6 +85,14 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 }
 .hold.holding::after { transform: scaleX(1); transition: transform 2s linear; }
 
+/* Réglages de la tablette : petite icône, 48 px au toucher ; l'explication d'un appui court s'affiche à côté */
+.tablet-settings { min-width: 48px; padding: 0 12px; border-color: transparent; background: transparent; color: var(--encre-douce); }
+.tablet-settings-icon {
+  flex: none; width: 24px; height: 24px; background-color: currentColor;
+  -webkit-mask: url(../img/ui/settings.svg) center / contain no-repeat; mask: url(../img/ui/settings.svg) center / contain no-repeat;
+}
+.hold-hint:empty { display: none; }
+
 /* Cartes et formulaires */
 .card {
   background: var(--surface); border: 1px solid var(--kraft); border-radius: var(--rayon);

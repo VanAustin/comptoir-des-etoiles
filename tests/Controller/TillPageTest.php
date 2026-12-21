@@ -21,7 +21,10 @@ class TillPageTest extends WebTestCase
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/till.js"]'));
         self::assertCount(1, $crawler->filterXPath('//link[@rel="stylesheet" and @href="/css/till.css"]'));
         self::assertCount(1, $crawler->filterXPath('//button[@id="till-checkout"]'));
-        // « Tablette » se maintient 2 secondes : pas de lien qu'un appui accidentel suivrait
+        // Paiement, table et numéro s'ouvrent à la place du panier, à côté de la grille
+        self::assertSame(['till-cart', 'till-pay', 'till-table-view', 'till-done'], $crawler->filterXPath('//div[@id="till-side"]/section')->each(static fn ($s) => $s->attr('id')));
+        self::assertCount(1, $crawler->filterXPath('//section[@id="till-main"]/div[@id="till-menu"]'));
+        // Les réglages de la tablette se maintiennent 2 secondes : pas de lien qu'un appui accidentel suivrait
         self::assertCount(1, $crawler->filterXPath('//button[@data-hold-href="/appairer"]'));
         self::assertCount(0, $crawler->filterXPath('//nav//a[@href="/appairer"]'));
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/hold.js"]'));

@@ -1,4 +1,4 @@
-Icônes de l'interface (eye.svg, eye-off.svg) : Lucide (https://lucide.dev), licence ISC ci-dessous.
+Icônes de l'interface (eye.svg, eye-off.svg, settings.svg) : Lucide (https://lucide.dev), licence ISC ci-dessous.
 Les icônes des articles du menu sont dans ../icons/.
 
 ISC License

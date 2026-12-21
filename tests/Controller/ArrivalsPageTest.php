@@ -23,7 +23,7 @@ class ArrivalsPageTest extends WebTestCase
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/arrivals.js"]'));
         self::assertCount(1, $crawler->filterXPath('//link[@rel="stylesheet" and @href="/css/arrivals.css"]'));
         self::assertCount(1, $crawler->filterXPath('//div[@id="arrivals-prep"]'));
-        // « Tablette » se maintient 2 secondes : pas de lien qu'un appui accidentel suivrait
+        // Les réglages de la tablette se maintiennent 2 secondes : pas de lien qu'un appui accidentel suivrait
         self::assertCount(1, $crawler->filterXPath('//button[@data-hold-href="/appairer"]'));
         self::assertCount(0, $crawler->filterXPath('//nav//a[@href="/appairer"]'));
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/hold.js"]'));
