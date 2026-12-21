@@ -30,7 +30,8 @@ class LogbookExportTest extends WebTestCase
     {
         $this->client = self::createClient();
         self::resetDatabase();
-        $this->event = self::createEvent('Loto de Noël', '2026-12-18');
+        // Date lointaine : une tablette ne s'appaire plus à un événement passé
+        $this->event = self::createEvent('Loto de Noël', '2099-12-18');
         $this->event->setDepositCents(100);
         $em = self::entityManager();
         $crepe = (new Product($this->event, 'Crêpe "maison"'))->setCategory('Sucré')->setPriceCents(200)->setInitialStock(50)->setGoesToKitchen(true);
@@ -61,7 +62,7 @@ class LogbookExportTest extends WebTestCase
         $csv = $this->download('/admin/carnet/export/commandes');
 
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
-        self::assertSame('attachment; filename=carnet-loto-de-noel-2026-12-18-commandes.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename=carnet-loto-de-noel-2099-12-18-commandes.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertStringStartsWith("\u{FEFF}Numéro;Caisse;Date;Heure;Paiement;Articles;", $csv, 'BOM pour les accents, point-virgule');
         self::assertStringEndsWith("\r\n", $csv);
@@ -141,7 +142,7 @@ class LogbookExportTest extends WebTestCase
 
         $csv = $this->download('/admin/carnet/export/articles');
 
-        self::assertSame('attachment; filename=carnet-loto-de-noel-2026-12-18-articles.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename=carnet-loto-de-noel-2099-12-18-articles.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
         $rows = $this->rows($csv);
         self::assertSame(['Article', 'Catégorie', 'Formule', 'Retiré du menu', 'Vendus', 'Chiffre d\'affaires (€)', 'Stock de départ', 'Stock restant', 'Unité d\'achat', 'Portions par unité', 'Stock de départ (unités)', 'Stock restant (unités)'], $rows[0]);
         // 50 portions à 20 par bol : 2,5 bols ; 47 → 2,35, arrondi au dixième vers le haut : 2,4
@@ -157,7 +158,7 @@ class LogbookExportTest extends WebTestCase
 
         $csv = $this->download('/admin/carnet/export/categories');
 
-        self::assertSame('attachment; filename=carnet-loto-de-noel-2026-12-18-categories.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename=carnet-loto-de-noel-2099-12-18-categories.csv', $this->client->getResponse()->headers->get('Content-Disposition'));
         $rows = $this->rows($csv);
         self::assertSame(['Catégorie', 'Articles vendus', 'Chiffre d\'affaires (€)'], $rows[0]);
         self::assertSame(['Sucré', '3', '6,00'], $rows[1]);
