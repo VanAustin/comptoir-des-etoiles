@@ -68,10 +68,15 @@ main.kitchen { padding-block: 20px; }
 .tk-delivery.zone-1 { background: var(--zone-1); border-color: var(--zone-1); color: var(--zone-encre); }
 .tk-delivery.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
 .tk-delivery.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
-.ticket.late .t { color: var(--erreur); }
+.tk-head .t.late { color: var(--erreur); }
 
 .ticket .pill { align-self: flex-start; font-size: 14px; }
-.ticket.late .pill { background: var(--erreur-fond); color: var(--erreur); }
+.ticket .pill.late { background: var(--erreur-fond); color: var(--erreur); }
+
+/* Plusieurs commandes pour une même table : un ticket, une partie par commande, un seul départ */
+.tk-part { display: flex; flex-direction: column; gap: 10px; }
+.tk-part + .tk-part { padding-top: 12px; border-top: 2px dashed var(--kraft); }
+.tk-extra { margin: 0; font-weight: 700; font-size: 17px; }
 
 .kitchen-lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 19px; }
 .kitchen-lines li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }

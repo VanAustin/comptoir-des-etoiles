@@ -29,7 +29,7 @@ Sans réseau, **les caisses continuent d'encaisser** : chaque commande est gard�
 ### Cuisine
 
 1. Travaillez à partir des **tickets papier**, dans l'ordre d'arrivée.
-2. Les boutons « Annoncée », « Remise au client » (ou « Partie ») ne partent pas : le message « Pas envoyé : la connexion au serveur a échoué » s'affiche. Ce n'est pas grave.
+2. Les boutons « Annoncée », « Remise au client » (ou « Partie ») changent la commande de colonne, avec le message « Pas encore envoyé » : l'envoi se fera tout seul au retour du réseau. Ce n'est pas grave, mais **ne rechargez pas la page** : ces appuis seraient à refaire.
 3. Commande prête : **annoncez le numéro à voix haute** (ou écrivez-le sur une ardoise près du comptoir).
 
 ### Arrivées (s'il y en a un)

@@ -6,7 +6,7 @@ Le client a **déjà payé à la caisse** et a donné le numéro du chevalet de 
 
 **Vous n'avez aucun appareil** : c'est la passe (tablette Cuisine) qui indique où en est chaque commande.
 
-1. **À la passe**, prenez seulement les plateaux de **votre zone** (« Zone 1 » et sa couleur, colonne « Annoncées » de l'écran de la cuisine) : numéro de commande (A12) et table (304). Vérifiez que les plats correspondent au ticket. La passe touche « Partie » quand vous partez avec le plateau.
+1. **À la passe**, prenez seulement les plateaux de **votre zone** (« Zone 1 » et sa couleur, colonne « Annoncées » de l'écran de la cuisine) : numéro de commande (A12) et table (304). Vérifiez que les plats correspondent au ticket. Plusieurs commandes pour la même table : elles sont sur le même ticket, partez avec **tout**. La passe touche « Partie » quand vous partez avec le plateau.
 2. **Trouvez la table** : le premier chiffre est la rangée, les suivants la table (304 : rangée 3, table 4). Restez dans votre zone ; une table d'une autre zone, confiez-la à son livreur.
 3. **Avant de poser le plateau**, demandez : « Commande A12 ? ». Posez-le seulement si le client confirme ce numéro.
 4. **Pendant le tirage**, livrez discrètement : à voix basse, sans passer devant l'animateur ni gêner la vue des cartons. Attendez la fin d'une annonce pour parler.
