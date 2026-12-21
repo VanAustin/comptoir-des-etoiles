@@ -1,0 +1,30 @@
+meta {
+  name: 10. Donné
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/till/orders/{{counterOrderUuid}}/given
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+tests {
+  test("les articles du comptoir sont donnés (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(Date.parse(res.body.givenAt)).to.be.a("number").and.not.NaN;
+  });
+
+  test("l'état de la commande est renvoyé tel quel", function () {
+    expect(["new", "announced", "served"]).to.include(res.body.status);
+  });
+}
+
+docs {
+  La caisse d'origine a remis les boissons au client : la commande quitte la colonne « À remettre au comptoir ». Son état ne change pas. Renvoyée, la requête ne change rien.
+}

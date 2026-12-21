@@ -27,6 +27,7 @@
 
 - **Une seule personne fait avancer les commandes : la passe** (tablette Cuisine, fiche [Passe](passe.md)). La caisse encaisse et donne le numéro, elle ne touche plus à la commande ; son bouton « Mes commandes » sert seulement à répondre à un client. Mêmes étapes sur tous les écrans : « À annoncer » (or), « Annoncée » (vert sauge), « Partie » avec la table et l'heure pour une commande à table, ou « Remise » au comptoir, et « Annulée ».
 - **Suivre le service sur votre téléphone** : administration, **En direct**. Toutes les commandes de l'événement actif avec leur étape, leur table, l'heure de commande et le temps d'attente (en rouge au-delà de 10 minutes), et une recherche par numéro ou par table. Lecture seule : rien ne s'y modifie. Si la page affiche « Votre session a expiré », touchez « Se connecter ».
+- **À remettre au comptoir** (caisse, événement avec cuisine) : après chaque encaissement, les boissons et autres articles hors cuisine restent affichés avec le numéro. Touchez « Donné » quand le client les a. Cela ne change pas l'étape de la commande : seule la passe la fait avancer.
 - **Annoncer** : la passe lit chaque commande à voix haute aux cuisiniers, puis touche « Annoncée ».
 - Commande au comptoir : quand le plat est prêt, la passe **appelle le numéro à voix haute** (jamais au micro), puis « Remise au client » quand le client récupère son plateau.
 - Le bouton **Tablette** (retour à l'appairage) se maintient 2 secondes : un appui accidentel ne fait rien.

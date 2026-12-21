@@ -20,7 +20,7 @@ body:json {
     "number": {{nextNumber}},
     "paymentMethod": "cash",
     "amountReceivedCents": 100000,
-    "lines": [{ "productId": {{productId}}, "quantity": 2 }],
+    "lines": [{ "productId": {{productId}}, "quantity": 2 }, { "productId": {{counterProductId}}, "quantity": 1 }],
     "depositReturns": 0,
     "note": "  Sans   oignons  ",
     "totalCents": 1
@@ -72,7 +72,7 @@ tests {
 }
 
 docs {
-  Encaisse 2 exemplaires du premier article du menu, payés 1 000 € en espèces.
+  Encaisse 2 exemplaires du premier article du menu et une boisson à remettre au comptoir, payés 1 000 € en espèces.
 
   Le corps contient un faux total (`"totalCents": 1`) : le serveur doit l'ignorer. Lancez d'abord « 1. Menu ».
 }

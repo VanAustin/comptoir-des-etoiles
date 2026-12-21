@@ -30,6 +30,16 @@ tests {
     });
   });
 
+  test("à remettre au comptoir : articles hors cuisine, sans montant", function () {
+    expect(res.body.toHandOver).to.be.an("array").that.is.not.empty;
+    res.body.toHandOver.forEach(function (o) {
+      expect(Object.keys(o).sort()).to.eql(["createdAt", "displayNumber", "lines", "tableNumber", "uuid"]);
+      expect(o.lines).to.be.an("array").that.is.not.empty;
+      o.lines.forEach(function (l) { expect(Object.keys(l).sort()).to.eql(["label", "quantity"]); });
+    });
+    bru.setVar("counterOrderUuid", res.body.toHandOver[0].uuid);
+  });
+
   test("commandes de cette caisse, toutes étapes, ni montant ni article", function () {
     expect(res.body.mine).to.be.an("array").that.is.not.empty;
     res.body.mine.forEach(function (o) {
@@ -40,6 +50,8 @@ tests {
 }
 
 docs {
+  `toHandOver` : ce que cette caisse doit encore remettre au comptoir (articles hors cuisine, sans montant), voir « 10. Donné ».
+
   Commandes en cours de toutes les caisses, en lecture seule, pour répondre à un client (« où en est ma commande ? »). Dans `orders` (toutes les caisses, en cours : résumé de l'en-tête), `mine` repère les commandes de cette caisse ; la liste `mine` donne toutes les commandes de cette caisse, toutes étapes, pour le panneau « Suivi de cette caisse ». La caisse ne change jamais l'état d'une commande (« Refus / 15 » et « 16 »).
 
   Avec `If-None-Match`, le serveur répond 304 tant que rien n'a changé.

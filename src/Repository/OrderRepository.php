@@ -111,6 +111,35 @@ class OrderRepository extends ServiceEntityRepository
     }
 
     /**
+     * Dernières commandes de cette caisse dont les articles du comptoir ne sont pas encore donnés,
+     * avec leurs lignes, de la plus ancienne à la plus récente. Au plus $limit : une caisse qui
+     * n'utilise pas « Donné » ne garde pas toute la soirée à l'écran.
+     *
+     * @return list<Order>
+     */
+    public function findToHandOver(Event $event, string $tillLetter, int $limit): array
+    {
+        /** @var list<Order> $orders */
+        $orders = $this->createQueryBuilder('o')
+            ->addSelect('l')
+            ->join('o.lines', 'l')
+            ->where('o.event = :event')
+            ->andWhere('o.tillLetter = :letter')
+            ->andWhere('o.counterGivenAt IS NULL')
+            ->andWhere('o.status != :cancelled')
+            ->setParameter('event', $event)
+            ->setParameter('letter', $tillLetter)
+            ->setParameter('cancelled', OrderStatus::Cancelled->value)
+            ->orderBy('o.createdAt', 'ASC')
+            ->addOrderBy('o.id', 'ASC')
+            ->addOrderBy('l.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return \array_slice(array_values(array_filter($orders, static fn (Order $o): bool => [] !== $o->getCounterLines())), -$limit);
+    }
+
+    /**
      * Toutes les commandes de l'événement avec leurs lignes, de la plus récente à la plus ancienne
      * (Carnet de bord). Quelques centaines au plus pour un événement de l'association.
      *

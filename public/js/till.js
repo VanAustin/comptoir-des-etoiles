@@ -12,6 +12,7 @@ import { Lane, Poller } from "./poller.js";
 import { Cart, MAX_QUANTITY, indexMenu, newUuid } from "./till-cart.js";
 import { DonePanel } from "./till-done.js";
 import { TillGrid } from "./till-grid.js";
+import { TillHandover } from "./till-handover.js";
 import { TillOutbox } from "./till-outbox.js";
 import { renderOutboxPanel } from "./till-outbox-panel.js";
 import { PaymentPanel } from "./till-payment.js";
@@ -124,8 +125,13 @@ const tracking = new TillTracking({
     }
   },
   onClose: closePanel,
+  onData: (data) => handover.receive(data),
+  onReachable: () => handover.flush(),
   onFatal: (error) => showStatus(error.message, { pairLink: true }),
 });
+
+/** « À remettre au comptoir ». Une commande encore dans la file n'est pas connue du serveur : son « Donné » attend. */
+const handover = new TillHandover({ isQueued: (uuid) => outbox.entries.some((entry) => entry.uuid === uuid) });
 
 const outbox = new TillOutbox({ onChange: () => renderOutbox() });
 
@@ -170,6 +176,7 @@ function show(name) {
   if (!samePage || PHONE.matches) {
     window.scrollTo(0, 0);
   }
+  handover.close();
   renderOutbox();
   if (cartIsOpen()) {
     menuPoller.pollIfDue();
@@ -217,6 +224,7 @@ async function start() {
   }
   owner = { tillLetter: pairing.device.tillLetter, event: pairing.device.event?.name ?? "" };
   await outbox.start(owner);
+  await handover.start(owner);
   await loadMenu();
 }
 
@@ -260,6 +268,8 @@ async function applyMenu(data, { fromCache }) {
   cart.keepOnly(menu);
   // Menu gardé avant l'arrivée du réglage : avec cuisine
   tracking.setEnabled(menu.event.withKitchen !== false);
+  // Sans cuisine ou en vente directe, tout est remis à l'encaissement : pas de colonne
+  handover.setEnabled(menu.event.withKitchen !== false && !menu.directSale);
   tracking.setTableService(menu.event.tableService === true);
   $("till-who").textContent = `Caisse ${menu.tillLetter} · ${menu.event.name}`;
 
@@ -289,6 +299,7 @@ function addProduct(id) {
   if (!cartIsOpen()) {
     return;
   }
+  handover.close();
   // Numéro encore affiché : toucher un article commence la commande suivante
   if (current === "done") {
     done.next();
@@ -339,10 +350,15 @@ function renderCart() {
       // Consigne : ajoutée automatiquement, non modifiable
       quantity = el("span", { class: "q auto num", text: `${line.quantity} ×` });
     }
+    // Où part l'article : à la passe, ou remis ici (sans intérêt si tout est remis à l'encaissement)
+    const kitchen = line.kind === "article" && menu.byId.get(line.productId).goesToKitchen;
+    const destination = line.kind === "article" && handover.enabled
+      ? el("span", { class: kitchen ? "dest" : "dest dest-counter", text: kitchen ? "cuisine" : "à remettre" })
+      : null;
     return el("div", { class: `line line-${line.kind}`, attrs: { "data-product": line.productId } }, [
       el("span", { text: line.label }),
       quantity,
-      el("span", { class: "num", text: formatEuros(line.totalCents) }),
+      el("span", { class: "price" }, [el("span", { class: "num", text: formatEuros(line.totalCents) }), destination]),
     ]);
   });
 
@@ -449,6 +465,13 @@ async function submitOrder() {
     const order = await sendWithNumbering(content);
     attempt = null;
     await setNextNumber(order.number + 1);
+    handover.add({
+      uuid: order.uuid,
+      displayNumber: order.displayNumber,
+      tableNumber: order.tableNumber ?? null,
+      createdAt: order.createdAt,
+      lines: order.lines.filter((line) => line.kind === "article" && !line.goesToKitchen).map(({ label, quantity }) => ({ label, quantity })),
+    });
     showDone(order);
     tracking.refresh();
     clearCart();
@@ -495,6 +518,10 @@ function isNetworkFailure(error) {
 async function queueOrder(content) {
   const number = nextNumber;
   const total = cart.total(menu);
+  const counterLines = content.lines
+    .map(({ productId, quantity }) => ({ product: menu.byId.get(productId), quantity }))
+    .filter(({ product }) => !product.goesToKitchen)
+    .map(({ product, quantity }) => ({ label: product.name, quantity }));
   const entry = {
     uuid: attempt.uuid,
     number,
@@ -518,6 +545,7 @@ async function queueOrder(content) {
   }
   attempt = null;
   await setNextNumber(number + 1);
+  handover.add({ uuid: entry.uuid, displayNumber: entry.displayNumber, tableNumber: entry.tableNumber, createdAt: entry.createdAt, lines: counterLines });
   showDoneOffline(entry);
   clearCart();
 }
