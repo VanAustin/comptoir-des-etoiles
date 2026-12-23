@@ -110,6 +110,10 @@ class OrderPlacement
         $order->setSentOffline($offline);
         $order->setCreatedAt($this->readCreatedAt($payload['createdAt'] ?? null));
 
+        if (!$device->accepts($method)) {
+            $this->checkPaymentMethod($order, $device, $method, $offline);
+        }
+
         $deposit = $event->getDepositCents();
         $depositCount = 0;
         $glassesBrought = 0;
@@ -219,6 +223,30 @@ class OrderPlacement
         $this->em->flush();
 
         throw new OrderRejectedException(\sprintf('Cette caisse ne vend pas « %s ». Rechargez le menu, puis encaissez à nouveau.', $products[0]->getName()), Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * Moyen de paiement que cette caisse n'accepte pas : refusé et tracé ; encaissé hors ligne
+     * (avant un changement de réglage), gardé et tracé : l'argent est déjà là.
+     *
+     * @throws OrderRejectedException
+     */
+    private function checkPaymentMethod(Order $order, Device $device, PaymentMethod $method, bool $offline): void
+    {
+        $subject = 'order:'.$order->getUuid().' '.$order->getDisplayNumber();
+        $details = ['paymentMethod' => $method->value, 'allowed' => array_map(static fn (PaymentMethod $m): string => $m->value, $device->getPaymentMethods())];
+
+        if ($offline) {
+            $this->auditLogger->log('order.payment_offline', $subject, after: $details, actor: $device);
+
+            return;
+        }
+
+        $this->auditLogger->log('order.payment_rejected', $subject, after: $details, actor: $device);
+        // Seul le journal est géré ici : la commande et ses lignes ne sont pas persistées
+        $this->em->flush();
+
+        throw new OrderRejectedException(\sprintf('Cette caisse n\'accepte pas le paiement « %s ». Choisissez un autre moyen.', mb_strtolower($method->label())), Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**

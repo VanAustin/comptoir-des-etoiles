@@ -66,6 +66,7 @@
                                     {% if device.role.value == 'caisse' %}
                                         {{ device.categories is empty ? 'Tout le menu' : device.categories|join(', ') }}
                                         {% if device.directSale %}<span class="seen">vente directe</span>{% endif %}
+                                        {% if device.paymentMethodsLabel %}<span class="seen">{{ device.paymentMethodsLabel }}</span>{% endif %}
                                     {% else %}—{% endif %}
                                 </td>
                                 <td data-label="État">

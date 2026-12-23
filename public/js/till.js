@@ -272,6 +272,10 @@ async function applyMenu(data, { fromCache }) {
   handover.setEnabled(menu.event.withKitchen !== false && !menu.directSale);
   tracking.setTableService(menu.event.tableService === true);
   $("till-who").textContent = `Caisse ${menu.tillLetter} · ${menu.event.name}`;
+  // Menu gardé avant l'arrivée du réglage : moyens par défaut
+  payment.setMethods(menu.paymentMethods);
+  $("till-methods").hidden = !menu.paymentMethodsLabel;
+  $("till-methods").textContent = menu.paymentMethodsLabel ?? "";
 
   // Numérotation : on reprend après le plus grand numéro connu, ici ou sur le serveur
   numberingScope = `${menu.event.name}|${menu.event.date}|${menu.tillLetter}`;
@@ -364,7 +368,8 @@ function renderCart() {
   });
 
   $("till-lines").replaceChildren(...(rows.length ? rows : [el("p", { class: "empty", text: "Touchez un article pour l'ajouter." })]));
-  $("till-add-return").hidden = menu.depositCents === 0 || cart.depositReturns > 0;
+  // Un retour de consigne se rend en espèces
+  $("till-add-return").hidden = menu.depositCents === 0 || cart.depositReturns > 0 || !payment.accepts("cash");
   $("till-note-field").hidden = !cart.hasKitchenItem(menu);
   renderTable();
   $("till-total").textContent = formatEuros(cart.total(menu));
@@ -398,7 +403,8 @@ function glassChoice(line) {
         render();
       },
       canLess: line.glasses > 0,
-      canMore: cart.depositReturns < MAX_QUANTITY,
+      // Verres en trop : rendus en espèces, comme un retour de consigne
+      canMore: line.glasses < line.quantity || (payment.accepts("cash") && cart.depositReturns < MAX_QUANTITY),
     }),
   ]);
 }

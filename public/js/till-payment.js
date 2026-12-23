@@ -14,6 +14,8 @@ export class PaymentPanel {
     this.options = options;
     this.view = $("till-pay");
     this.method = "cash";
+    /** Moyens acceptés par cette caisse (réglage de la tablette). */
+    this.methods = ["cash", "card", "mixed"];
     this.received = new CashReceived();
 
     for (const button of this.view.querySelectorAll("[data-method]")) {
@@ -46,9 +48,33 @@ export class PaymentPanel {
     });
   }
 
+  /** Moyens acceptés : les autres ne sont pas proposés. Menu ancien, sans ce réglage : ceux par défaut. */
+  setMethods(methods) {
+    this.methods = methods?.length ? methods : ["cash", "card", "mixed"];
+    for (const button of this.view.querySelectorAll("[data-method]")) {
+      button.hidden = !this.accepts(button.dataset.method);
+    }
+    // Espèces ou carte seule sur la ligne du haut : sur toute la largeur
+    this.view.querySelector(".pay-methods").toggleAttribute("data-single-top", this.accepts("cash") !== this.accepts("card"));
+    if (!this.accepts(this.method)) {
+      this.change(() => {
+        this.method = this.defaultMethod();
+        this.received.clear();
+      });
+    }
+  }
+
+  accepts(method) {
+    return this.methods.includes(method);
+  }
+
+  defaultMethod() {
+    return this.accepts("cash") ? "cash" : this.methods[0];
+  }
+
   open() {
     this.change(() => {
-      this.method = "cash";
+      this.method = this.defaultMethod();
       this.received.clear();
     });
   }

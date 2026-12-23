@@ -7,6 +7,7 @@ use App\Entity\Order;
 use App\Entity\OrderLine;
 use App\Entity\Product;
 use App\Entity\ProductComponent;
+use App\Enum\PaymentMethod;
 use App\Menu\Categories;
 use App\Menu\IconCatalog;
 use App\Repository\OrderRepository;
@@ -57,6 +58,10 @@ class TillController extends AbstractController
             'tillLetter' => $device->getTillLetter(),
             // Poste de vente : pas de grand numéro à la fin (cartons, jetons…)
             'directSale' => $device->isDirectSale(),
+            // Moyens de paiement acceptés par cette caisse, seuls proposés au paiement
+            'paymentMethods' => array_map(static fn (PaymentMethod $m): string => $m->value, $device->getPaymentMethods()),
+            // « Espèces seulement », rappelé en haut de la caisse ; null : moyens par défaut
+            'paymentMethodsLabel' => $device->getPaymentMethodsLabel(),
             // La caisse reprend sa numérotation après ce numéro (tablette réinstallée…)
             'lastNumber' => $orders->lastNumber($event, (string) $device->getTillLetter()),
             // Ordre et couleur de fond des catégories ; « Composants » n'est jamais montrée en caisse

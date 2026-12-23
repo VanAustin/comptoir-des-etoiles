@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\DeviceRole;
+use App\Enum\PaymentMethod;
 use App\Repository\DeviceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -54,6 +55,15 @@ class Device implements UserInterface
      */
     #[ORM\Column(type: Types::JSON)]
     private array $categories = [];
+
+    /**
+     * Caisse : moyens de paiement acceptés (valeurs de PaymentMethod). null : ceux par défaut
+     * (espèces, carte, espèces + carte).
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $paymentMethods = null;
 
     /** Caisse en vente directe : rien à appeler au comptoir, pas de grand numéro à la fin. */
     #[ORM\Column(options: ['default' => false])]
@@ -147,6 +157,45 @@ class Device implements UserInterface
     public function sells(Product $product): bool
     {
         return [] === $this->categories || \in_array($product->getCategory(), $this->categories, true);
+    }
+
+    /** @return list<PaymentMethod> dans l'ordre de l'énumération */
+    public function getPaymentMethods(): array
+    {
+        if (null === $this->paymentMethods) {
+            return PaymentMethod::defaults();
+        }
+
+        return array_values(array_filter(PaymentMethod::cases(), fn (PaymentMethod $m): bool => \in_array($m->value, $this->paymentMethods, true)));
+    }
+
+    /** @param list<PaymentMethod> $methods */
+    public function setPaymentMethods(array $methods): static
+    {
+        $this->paymentMethods = array_values(array_map(static fn (PaymentMethod $m): string => $m->value, array_filter(PaymentMethod::cases(), static fn (PaymentMethod $m): bool => \in_array($m, $methods, true))));
+
+        return $this;
+    }
+
+    /** « Espèces seulement », « Espèces, Carte »… ; null : moyens par défaut, rien à signaler. */
+    public function getPaymentMethodsLabel(): ?string
+    {
+        $methods = $this->getPaymentMethods();
+        if ($methods === PaymentMethod::defaults()) {
+            return null;
+        }
+
+        if (1 === \count($methods)) {
+            return $methods[0]->label().' seulement';
+        }
+        $labels = array_map(static fn (PaymentMethod $m): string => mb_strtolower($m->label()), $methods);
+
+        return mb_ucfirst(implode(', ', $labels));
+    }
+
+    public function accepts(PaymentMethod $method): bool
+    {
+        return \in_array($method, $this->getPaymentMethods(), true);
     }
 
     public function isDirectSale(): bool

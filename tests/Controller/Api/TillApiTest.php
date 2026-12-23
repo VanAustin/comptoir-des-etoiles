@@ -9,6 +9,7 @@ use App\Entity\Order;
 use App\Entity\Product;
 use App\Enum\DeviceRole;
 use App\Enum\OrderStatus;
+use App\Enum\PaymentMethod;
 use App\Tests\FixturesTrait;
 use App\Tests\ResetDatabaseTrait;
 use App\Tests\RevisionsTrait;
@@ -469,6 +470,47 @@ class TillApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(2, $this->orderCount());
         self::assertSame(1, $audit->count(['action' => 'order.category_offline']));
+    }
+
+    public function testTillAcceptsOnlyItsPaymentMethods(): void
+    {
+        $em = self::entityManager();
+        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash]);
+        $em->flush();
+
+        $menu = $this->getMenu();
+        self::assertSame(['cash'], $menu['paymentMethods']);
+        self::assertSame('Espèces seulement', $menu['paymentMethodsLabel']);
+
+        $this->post($this->order(['Café' => 1], number: 1));
+        self::assertResponseStatusCodeSame(201);
+
+        // Carte refusée, la tentative tracée
+        $refused = $this->order(['Café' => 1], number: 2, method: 'card');
+        $this->post($refused);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('n\'accepte pas le paiement « carte »', $this->error());
+        self::assertSame(1, $this->orderCount());
+        $audit = $em->getRepository(AuditLog::class);
+        $log = $audit->findOneBy(['action' => 'order.payment_rejected']);
+        self::assertSame('order:'.$refused['uuid'].' A2', $log?->getSubject());
+        self::assertSame('card', $log->getAfter()['paymentMethod']);
+        self::assertSame(['cash'], $log->getAfter()['allowed']);
+        self::assertStringStartsWith('tablette:', $log->getActor());
+
+        // Encaissée hors ligne avant le changement de réglage : gardée et tracée
+        $this->post($this->order(['Café' => 1], number: 2, method: 'card') + ['offline' => true]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, $audit->count(['action' => 'order.payment_offline']));
+        self::assertSame(1, $audit->count(['action' => 'order.payment_rejected']));
+    }
+
+    public function testTillWithoutSettingAcceptsTheDefaultMethods(): void
+    {
+        $menu = $this->getMenu();
+
+        self::assertSame(['cash', 'card', 'mixed'], $menu['paymentMethods']);
+        self::assertNull($menu['paymentMethodsLabel']);
     }
 
     public function testTillWithoutCategoriesSellsTheWholeMenu(): void
