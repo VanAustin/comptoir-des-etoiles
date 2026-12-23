@@ -18,6 +18,10 @@
     {% if errors.payment_methods is defined %}<p class="field-error" id="payment-methods-error">{{ errors.payment_methods }}</p>{% endif %}
 </fieldset>
 <div class="field">
+    <label class="check"><input type="checkbox" name="participations" value="1" {{ values.participations ? 'checked' }} aria-describedby="participations-help"> Encaisse les participations APE</label>
+    <p class="field-help" id="participations-help">À cocher pour la caisse de l'entrée : le panier propose « Participation APE » (montant réglé dans la fiche de l'événement), toujours payée, jamais offerte.</p>
+</div>
+<div class="field">
     <label class="check"><input type="checkbox" name="direct_sale" value="1" {{ values.direct_sale ? 'checked' }} aria-describedby="direct-sale-help"> Vente directe (cartons, jetons, billetterie)</label>
     <p class="field-help" id="direct-sale-help">À cocher seulement pour une caisse qui remet tout de suite ce qu'elle vend, sans numéro à donner au client : cartons du loto, jetons, billets d'entrée. Après l'encaissement, la caisse affiche « Vente enregistrée » et revient seule à la grille, sauf s'il y a de la monnaie à rendre.</p>
     <p class="field-help"><strong>Ne la cochez pas pour la buvette ni la restauration :</strong> la caisse n'afficherait plus la colonne « À remettre au comptoir » (boissons à donner au client après l'encaissement).</p>

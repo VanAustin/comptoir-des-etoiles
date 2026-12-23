@@ -41,6 +41,14 @@
                 {% if errors.deposit is defined %}<p class="field-error" id="deposit-error">{{ errors.deposit }}</p>{% endif %}
             </div>
             <div class="field">
+                <label for="participation">Participation APE par personne (€)</label>
+                <input type="text" id="participation" name="participation" value="{{ values.participation }}" inputmode="decimal" class="num input-short"
+                       aria-describedby="participation-help{% if errors.participation is defined %} participation-error{% endif %}"
+                       {% if errors.participation is defined %}aria-invalid="true"{% endif %}>
+                <p class="field-help" id="participation-help">Payée par les membres de l'APE (pour eux et leur famille) sur les caisses qui encaissent les participations ; leurs consommations sont ensuite offertes. Comptée dans le chiffre d'affaires, à part. 0 si pas de participation.</p>
+                {% if errors.participation is defined %}<p class="field-error" id="participation-error">{{ errors.participation }}</p>{% endif %}
+            </div>
+            <div class="field">
                 <label class="check"><input type="checkbox" name="with_kitchen" value="1" id="with-kitchen" {{ values.kitchen ? 'checked' }}
                        {{ kitchen_locked ? 'disabled' }} aria-describedby="kitchen-help{{ kitchen_devices is not empty and not (kitchen_locked and event.hasKitchen) ? ' kitchen-devices' }}"> Avec cuisine</label>
                 {% if kitchen_locked %}

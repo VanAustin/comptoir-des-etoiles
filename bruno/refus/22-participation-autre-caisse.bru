@@ -1,0 +1,55 @@
+meta {
+  name: 22. Participation sur une autre caisse
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse_boissons}}
+}
+
+body:json {
+  {
+    "uuid": "{{badParticipationUuid}}",
+    "number": 9993,
+    "paymentMethod": "cash",
+    "amountReceivedCents": 1000,
+    "lines": [],
+    "participants": 1
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("badParticipationUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("refusé (422) : la caisse Boissons n'encaisse pas les participations", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.error).to.include("n'encaisse pas les participations");
+  });
+}
+
+docs {
+  Seules les caisses cochées « Encaisse les participations APE » les acceptent ; la tentative est tracée (order.participation_rejected). Envoyée hors ligne, la commande serait acceptée et tracée (order.participation_offline).
+}

@@ -6,7 +6,6 @@ use App\Entity\Event;
 use App\Entity\Order;
 use App\Enum\LineKind;
 use App\Enum\OrderStatus;
-use App\Enum\PaymentMethod;
 use App\Menu\PurchaseUnit;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -20,7 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class LogbookExport
 {
     private const BOM = "\u{FEFF}";
-    private const LINE_KINDS = ['article' => 'Article', 'consigne' => 'Consigne', 'retour_consigne' => 'Retour de consigne'];
+    private const LINE_KINDS = ['article' => 'Article', 'consigne' => 'Consigne', 'retour_consigne' => 'Retour de consigne', 'participation' => 'Participation APE'];
 
     public function __construct(
         private readonly Logbook $logbook,
@@ -43,13 +42,15 @@ final class LogbookExport
             $articles = [];
             foreach ($order->getLines() as $line) {
                 match ($line->getKind()) {
-                    LineKind::Article => $revenue += $line->getTotalCents(),
+                    LineKind::Article, LineKind::Participation => $revenue += $line->getTotalCents(),
                     LineKind::Deposit => $depositsIn += $line->getTotalCents(),
                     LineKind::DepositReturn => $depositsOut -= $line->getTotalCents(),
                 };
-                if (LineKind::Article === $line->getKind()) {
+                if (LineKind::Participation === $line->getKind()) {
+                    $participants += $line->getQuantity();
+                }
+                if (\in_array($line->getKind(), [LineKind::Article, LineKind::Participation], true)) {
                     $articles[] = $line->getQuantity().' × '.$line->getLabel();
-                    $participants += true === $line->getProduct()?->isParticipation() && PaymentMethod::Offered !== $order->getPaymentMethod() ? $line->getQuantity() : 0;
                 }
             }
             $change = $order->getChangeCents();

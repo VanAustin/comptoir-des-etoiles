@@ -86,6 +86,12 @@ class OrderLine
         return new self($order, LineKind::Deposit, null, 'Consigne', $depositCents, $quantity, false);
     }
 
+    /** Participation APE : une par personne, prix lu sur l'événement. */
+    public static function participation(Order $order, int $participationCents, int $persons): self
+    {
+        return new self($order, LineKind::Participation, null, 'Participation APE', $participationCents, $persons, false);
+    }
+
     /** Gobelets rendus : ligne négative. */
     public static function depositReturn(Order $order, int $depositCents, int $quantity): self
     {

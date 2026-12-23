@@ -4,8 +4,8 @@ Demi-page, pour les caisses de l'entrée et de la buvette. Un membre de l'APE pa
 
 ## À l'entrée : la participation
 
-1. Le membre donne le nombre de personnes. Sur la caisse, touchez **« Participation APE »** autant de fois (famille de 4 : 4).
-2. Encaissez en espèces ou par carte, comme une vente normale. Une participation n'est **jamais offerte** : la caisse le refuse.
+1. Le membre donne le nombre de personnes. Dans le panier, touchez **« Participation APE »**, puis « + » jusqu'au nombre de personnes (famille de 4 : 4).
+2. Encaissez en espèces ou par carte, comme une vente normale. Une participation n'est **jamais offerte** : le bouton « Offert » est grisé. Si le membre prend aussi une consommation offerte, faites deux commandes : la participation d'abord, puis les consommations en « Offert ».
 3. Tamponnez la main de chaque personne (encre lavable pour la peau).
 4. Sur la **feuille Participations** (papier), notez le nom et le nombre de personnes, et cochez chaque personne tamponnée. Avant de tamponner à nouveau quelqu'un (tampon effacé), vérifiez qu'il figure sur la feuille. Cette feuille reste sur papier et se détruit à la clôture des comptes.
 

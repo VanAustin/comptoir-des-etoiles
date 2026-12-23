@@ -50,6 +50,7 @@ class TillController extends AbstractController
                 'name' => $event->getName(),
                 'date' => $event->getDate()->format('Y-m-d'),
                 'depositCents' => $event->getDepositCents(),
+                'participationCents' => $event->getParticipationCents(),
                 // Sans cuisine : pas de remarque ni de suivi des commandes à la caisse
                 'withKitchen' => $event->hasKitchen(),
                 // Bouton « Table » dans le panier (Loto)
@@ -58,6 +59,8 @@ class TillController extends AbstractController
             'tillLetter' => $device->getTillLetter(),
             // Poste de vente : pas de grand numéro à la fin (cartons, jetons…)
             'directSale' => $device->isDirectSale(),
+            // Bouton « Participation APE » du panier, avec event.participationCents
+            'takesParticipations' => $device->takesParticipations(),
             // Moyens de paiement acceptés par cette caisse, seuls proposés au paiement
             'paymentMethods' => array_map(static fn (PaymentMethod $m): string => $m->value, $device->getPaymentMethods()),
             // « Espèces seulement », rappelé en haut de la caisse ; null : moyens par défaut
@@ -75,8 +78,6 @@ class TillController extends AbstractController
                 'priceCents' => $p->getPriceCents(),
                 'goesToKitchen' => $event->hasKitchen() && $p->goesToKitchen(),
                 'hasDeposit' => $p->hasDeposit(),
-                // Participation APE : jamais offerte
-                'participation' => $p->isParticipation(),
                 // Faux : vendu seulement dans les formules, absent de la grille de la caisse
                 'soldAlone' => $p->isSoldAlone(),
                 // Faux : catégorie que cette caisse ne vend pas (gardé pour décrire les formules)

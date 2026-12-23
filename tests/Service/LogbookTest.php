@@ -39,18 +39,18 @@ class LogbookTest extends KernelTestCase
         $soda = (new Product($this->event, 'Soda'))->setPriceCents(150)->setInitialStock(40)->setHasDeposit(true);
         $duo = (new Product($this->event, 'Duo'))->setPriceCents(450)->setGoesToKitchen(true);
         $duo->addComponent($crepe, 2);
-        $member = (new Product($this->event, 'Participation APE'))->setPriceCents(500)->setCategory('Membres')->setParticipation(true);
-        foreach ([$crepe, $soda, $duo, $member] as $product) {
+        $this->event->setParticipationCents(500);
+        foreach ([$crepe, $soda, $duo] as $product) {
             $em->persist($product);
         }
         $em->flush();
-        $this->ids = ['Crêpe' => $crepe->getId(), 'Soda' => $soda->getId(), 'Duo' => $duo->getId(), 'Participation APE' => $member->getId()];
+        $this->ids = ['Crêpe' => $crepe->getId(), 'Soda' => $soda->getId(), 'Duo' => $duo->getId()];
 
         // Deux caisses : A puis B
         [, $tokenA] = self::createPairedDevice($this->event, 'Caisse A');
         [, $tokenB] = self::createPairedDevice($this->event, 'Caisse B');
         foreach ($em->getRepository(Device::class)->findAll() as $device) {
-            $this->tills[(string) $device->getTillLetter()] = $device->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered]);
+            $this->tills[(string) $device->getTillLetter()] = $device->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered])->setTakesParticipations(true);
         }
         $em->flush();
     }
@@ -132,7 +132,7 @@ class LogbookTest extends KernelTestCase
 
     public function testMemberParticipationsAndOfferedArticlesAreCountedApart(): void
     {
-        $this->place('A', ['Participation APE' => 4], cash: 2000);  // une famille de 4 : 20,00
+        $this->place('A', [], cash: 2000, participants: 4);         // une famille de 4 : 20,00
         $this->place('A', ['Crêpe' => 1], cash: 200);               // client : 2,00
         $this->place('B', ['Soda' => 2, 'Duo' => 1], offered: true); // offert : 3,00 + 4,50, sans consigne
 
@@ -148,6 +148,9 @@ class LogbookTest extends KernelTestCase
         self::assertSame(['name' => 'Caisse B', 'orders' => 1, 'cashExpected' => 0, 'card' => 0, 'shortfall' => 0], $summary['tills']['B']);
         $sold = array_column($summary['articles'], null, 'name');
         self::assertSame([2, 0, 38], [$sold['Soda']['sold'], $sold['Soda']['revenue'], $sold['Soda']['remaining']], 'stock décompté, sans chiffre d\'affaires');
+        // Par catégorie : la participation a sa ligne, la somme reste le chiffre d'affaires
+        self::assertSame(['name' => 'Participation APE', 'sold' => 4, 'revenue' => 2000], end($summary['categories']));
+        self::assertSame($totals['revenue'], array_sum(array_column($summary['categories'], 'revenue')));
     }
 
     public function testExpectedCashPerTillDeductsChangeAndRefunds(): void
@@ -247,7 +250,7 @@ class LogbookTest extends KernelTestCase
      * @param array<string, int> $glasses verres rapportés par article
      * @param bool|int           $card    true : carte ; montant : espèces + carte
      */
-    private function place(string $letter, array $items, ?int $cash = null, bool|int $card = false, int $returns = 0, bool $offline = false, array $glasses = [], bool $offered = false): Order
+    private function place(string $letter, array $items, ?int $cash = null, bool|int $card = false, int $returns = 0, bool $offline = false, array $glasses = [], bool $offered = false, int $participants = 0): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
@@ -255,6 +258,7 @@ class LogbookTest extends KernelTestCase
             'paymentMethod' => $offered ? 'offered' : (\is_int($card) ? 'mixed' : ($card ? 'card' : 'cash')),
             'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q, 'glassesBrought' => $glasses[$name] ?? 0], array_keys($items), $items),
             'depositReturns' => $returns,
+            'participants' => $participants,
             'offline' => $offline,
         ];
         if (true !== $card) {

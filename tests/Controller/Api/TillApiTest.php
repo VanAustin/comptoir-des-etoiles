@@ -528,10 +528,52 @@ class TillApiTest extends WebTestCase
         self::assertSame(39, $this->stockOf('Hot-dog'));
     }
 
+    public function testParticipationIsPaidOnlyOnTillsThatTakeIt(): void
+    {
+        $em = self::entityManager();
+
+        // Pas de participation pour l'événement
+        $this->post($this->order([], number: 1) + ['participants' => 2]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('pas de participation APE pour cet événement', $this->error());
+
+        $em->find(Event::class, $this->event->getId())->setParticipationCents(500);
+        $em->flush();
+        $menu = $this->getMenu();
+        self::assertSame(500, $menu['event']['participationCents']);
+        self::assertFalse($menu['takesParticipations']);
+
+        // Caisse qui ne l'encaisse pas : refusée et tracée ; hors ligne, gardée et tracée
+        $refused = $this->order([], number: 1) + ['participants' => 2];
+        $this->post($refused);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('n\'encaisse pas les participations', $this->error());
+        $audit = $em->getRepository(AuditLog::class);
+        self::assertSame(['participants' => 2], $audit->findOneBy(['action' => 'order.participation_rejected'])?->getAfter());
+        $this->post($this->order([], number: 1, amount: 1000) + ['participants' => 2, 'offline' => true]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, $audit->count(['action' => 'order.participation_offline']));
+
+        $em = self::entityManager();
+        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setTakesParticipations(true);
+        $em->flush();
+        self::assertTrue($this->getMenu()['takesParticipations']);
+        $order = $this->post($this->order(['Café' => 1], number: 2, amount: 2000) + ['participants' => 3]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1600, $order['totalCents'], '3 × 5,00 + café');
+        $line = array_values(array_filter($order['lines'], static fn (array $l): bool => 'participation' === $l['kind']))[0];
+        self::assertSame(['Participation APE', 3, 1500], [$line['label'], $line['quantity'], $line['totalCents']]);
+        self::assertSame('served', $order['status']);
+
+        $this->post($this->order([], number: 3) + ['participants' => 100]);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testOfferedIsRefusedForParticipationReturnsAndTillsWithoutIt(): void
     {
         $em = self::entityManager();
-        $em->getRepository(Product::class)->findOneBy(['name' => 'Café'])->setParticipation(true);
+        $em->find(Event::class, $this->event->getId())->setParticipationCents(500);
+        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setTakesParticipations(true);
         $em->flush();
 
         // Caisse sans « Offert » coché
@@ -541,9 +583,8 @@ class TillApiTest extends WebTestCase
 
         $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash, PaymentMethod::Offered]);
         $em->flush();
-        self::assertTrue($this->getMenu()['products'][array_search('Café', array_column($this->getMenu()['products'], 'name'), true)]['participation']);
 
-        $this->post($this->order(['Café' => 1], number: 2, method: 'offered', amount: null));
+        $this->post($this->order(['Café' => 1], number: 2, method: 'offered', amount: null) + ['participants' => 1]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('La participation APE se paie', $this->error());
 
@@ -552,11 +593,12 @@ class TillApiTest extends WebTestCase
         self::assertStringContainsString('Un retour de consigne se rend en espèces', $this->error());
         self::assertSame(0, $this->orderCount());
 
-        // Hors ligne, déjà remis au membre : gardée telle quelle
-        $order = $this->post($this->order(['Café' => 1, 'Soda' => 1], number: 4, method: 'offered', amount: null) + ['offline' => true]);
+        // Hors ligne : gardée ; la participation reste facturée, non encaissée (écart signalé)
+        $order = $this->post($this->order(['Café' => 1, 'Soda' => 1], number: 4, method: 'offered', amount: null) + ['participants' => 1, 'offline' => true]);
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(0, $order['totalCents']);
+        self::assertSame(500, $order['totalCents']);
         self::assertSame(250, $order['offeredCents']);
+        self::assertSame(-500, $order['changeCents']);
     }
 
     public function testTillWithoutSettingAcceptsTheDefaultMethods(): void

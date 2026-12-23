@@ -299,7 +299,7 @@ class DeviceControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filterXPath('//a[normalize-space()="Réglages"]'), 'caisse seulement');
 
         $crawler = $this->client->request('GET', '/admin/tablettes/'.$till->getId().'/reglages');
-        $form = $crawler->selectButton('Enregistrer les réglages')->form(['direct_sale' => true]);
+        $form = $crawler->selectButton('Enregistrer les réglages')->form(['direct_sale' => true, 'participations' => true]);
         $form['categories'][1]->untick(); // Boissons
         $form['payment_methods'][1]->untick(); // Carte
         $form['payment_methods'][2]->untick(); // Espèces + carte
@@ -310,8 +310,10 @@ class DeviceControllerTest extends WebTestCase
 
         self::assertSame(['Loto'], $this->findDevice('Caisse entrée')->getCategories());
         $log = self::entityManager()->getRepository(AuditLog::class)->findOneBy(['action' => 'device.update']);
-        self::assertSame(['categories' => 'tout le menu', 'direct_sale' => false, 'payment_methods' => 'Espèces, Carte, Espèces + carte'], $log?->getBefore());
-        self::assertSame(['categories' => 'Loto', 'direct_sale' => true, 'payment_methods' => 'Espèces'], $log->getAfter());
+        // assertEquals : MySQL ne garde pas l'ordre des clés d'une colonne JSON
+        self::assertEquals(['categories' => 'tout le menu', 'direct_sale' => false, 'payment_methods' => 'Espèces, Carte, Espèces + carte', 'participations' => false], $log?->getBefore());
+        self::assertEquals(['categories' => 'Loto', 'direct_sale' => true, 'payment_methods' => 'Espèces', 'participations' => true], $log->getAfter());
+        self::assertTrue($this->findDevice('Caisse entrée')->takesParticipations());
         self::assertSame([PaymentMethod::Cash], $this->findDevice('Caisse entrée')->getPaymentMethods());
 
         $crawler = $this->client->followRedirect();

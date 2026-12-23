@@ -61,11 +61,21 @@ test("vider le panier oublie les verres rapportés", () => {
   assert.equal(deposit(cart, menu()), 1);
 });
 
-test("participation APE repérée dans le panier : jamais offerte", () => {
-  const m = indexMenu({ event: { depositCents: 100 }, products: [product(1, "Bière", 300, true), { ...product(3, "Participation APE", 500, false), participation: true }] });
+test("participation APE : une ligne par personne, au prix de l'événement", () => {
+  const m = indexMenu({ event: { depositCents: 100, participationCents: 500 }, takesParticipations: true, products: [product(1, "Bière", 300, true)] });
   const cart = new Cart();
+  assert.equal(cart.isEmpty(), true);
+  cart.changeParticipants(1); cart.changeParticipants(1); cart.changeParticipants(1);
+  assert.equal(cart.isEmpty(), false, "participation seule : commande possible");
+  assert.equal(cart.hasParticipation(), true);
   cart.add(1);
-  assert.equal(cart.hasParticipation(m), false);
-  cart.add(3);
-  assert.equal(cart.hasParticipation(m), true);
+  assert.deepEqual(cart.lines(m).map(({ kind, quantity, totalCents }) => [kind, quantity, totalCents]), [["participation", 3, 1500], ["article", 1, 300], ["consigne", 1, 100]]);
+  assert.equal(cart.total(m), 1900);
+  cart.keepOnly({ ...m, takesParticipations: false });
+  assert.equal(cart.participants, 0, "caisse qui ne l'encaisse plus");
+  cart.changeParticipants(-1);
+  assert.equal(cart.participants, 0);
+  cart.changeParticipants(2);
+  cart.clear();
+  assert.equal(cart.hasParticipation(), false);
 });

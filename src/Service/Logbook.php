@@ -20,6 +20,7 @@ final class Logbook
 {
     /** Ventes d'un article qui n'existe plus en base. */
     public const OTHER_CATEGORY = 'Autre';
+    public const PARTICIPATION_CATEGORY = 'Participation APE';
 
     public function __construct(
         private readonly OrderRepository $orders,
@@ -68,7 +69,7 @@ final class Logbook
             $articlesRevenue = 0;
             foreach ($order->getLines() as $line) {
                 match ($line->getKind()) {
-                    LineKind::Article => $totals['revenue'] += $line->getTotalCents(),
+                    LineKind::Article, LineKind::Participation => $totals['revenue'] += $line->getTotalCents(),
                     LineKind::Deposit => $totals['depositsIn'] += $line->getTotalCents(),
                     LineKind::DepositReturn => $totals['depositsOut'] -= $line->getTotalCents(),
                 };
@@ -78,14 +79,16 @@ final class Logbook
                     LineKind::DepositReturn => -$line->getQuantity(),
                     default => 0,
                 };
+                // Participation APE : personnes et montant, comptés aussi dans le chiffre d'affaires
+                if (LineKind::Participation === $line->getKind()) {
+                    $hasArticle = true;
+                    $totals['participationPersons'] += $line->getQuantity();
+                    $totals['participationAmount'] += $line->getTotalCents();
+                    $articlesRevenue += $line->getTotalCents();
+                }
                 if (LineKind::Article === $line->getKind()) {
                     $hasArticle = true;
                     $totals['offeredArticles'] += $offered ? $line->getQuantity() : 0;
-                    // Participation APE : personnes et montant, comptés aussi dans le chiffre d'affaires
-                    if (!$offered && true === $line->getProduct()?->isParticipation()) {
-                        $totals['participationPersons'] += $line->getQuantity();
-                        $totals['participationAmount'] += $line->getTotalCents();
-                    }
                     $key = self::articleKey($line);
                     $sold[$key] ??= ['quantity' => 0, 'revenue' => 0, 'label' => $line->getLabel(), 'category' => $line->getProduct()?->getCategory() ?? self::OTHER_CATEGORY];
                     $sold[$key]['quantity'] += $line->getQuantity();
@@ -130,13 +133,19 @@ final class Logbook
         ksort($tills);
         $articles = $this->articles($event, $sold);
 
+        $categories = self::categories($articles);
+        // Les catégories se somment au chiffre d'affaires : la participation y a sa propre ligne
+        if ($totals['participationPersons'] > 0) {
+            $categories[] = ['name' => self::PARTICIPATION_CATEGORY, 'sold' => $totals['participationPersons'], 'revenue' => $totals['participationAmount']];
+        }
+
         return [
             'orders' => $orders,
             'totals' => $totals,
             'tills' => $tills,
             'shortfalls' => $shortfalls,
             'articles' => $articles,
-            'categories' => self::categories($articles),
+            'categories' => $categories,
         ];
     }
 

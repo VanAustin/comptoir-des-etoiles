@@ -69,6 +69,10 @@ class Device implements UserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $directSale = false;
 
+    /** Caisse qui encaisse la participation APE (l'entrée) : bouton « Participation APE » dans le panier. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $takesParticipations = false;
+
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $tokenHash = null;
 
@@ -209,6 +213,18 @@ class Device implements UserInterface
     public function setDirectSale(bool $directSale): static
     {
         $this->directSale = $directSale;
+
+        return $this;
+    }
+
+    public function takesParticipations(): bool
+    {
+        return $this->takesParticipations;
+    }
+
+    public function setTakesParticipations(bool $takesParticipations): static
+    {
+        $this->takesParticipations = $takesParticipations;
 
         return $this;
     }
