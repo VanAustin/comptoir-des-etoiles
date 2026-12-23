@@ -95,9 +95,25 @@ class TillTrackingApiTest extends WebTestCase
         );
         self::assertSame(['new', 'served', 'cancelled', 'prep'], array_column($data['mine'], 'status'));
         self::assertSame(304, $data['mine'][1]['tableNumber']);
-        self::assertSame(['displayNumber', 'status', 'tableNumber', 'createdAt', 'updatedAt'], array_keys($data['mine'][0]));
+        self::assertSame(['uuid', 'displayNumber', 'status', 'tableNumber', 'createdAt', 'updatedAt', 'note', 'lines'], array_keys($data['mine'][0]), 'jamais de montant');
         // Résumé de l'en-tête : toujours toutes les caisses, commandes en cours
         self::assertCount(3, $data['orders']);
+    }
+
+    public function testPanelGivesTheArticlesOfEachOrderWithoutPrices(): void
+    {
+        $soda = self::createProduct($this->event, 'Soda');
+        $order = self::createOrder($this->event, [[$this->crepe, 2], [$soda, 1]]);
+        self::entityManager()->find(Order::class, $order->getId())->setNote('Sans sucre');
+        self::entityManager()->flush();
+        self::createOrder($this->event, [[$this->crepe, 1]], letter: 'B');
+
+        $mine = $this->list()['mine'];
+
+        self::assertCount(1, $mine, 'les commandes des autres caisses restent sans détail');
+        self::assertSame([['label' => 'Crêpe sucre', 'quantity' => 2, 'kitchen' => true], ['label' => 'Soda', 'quantity' => 1, 'kitchen' => false]], $mine[0]['lines']);
+        self::assertSame('Sans sucre', $mine[0]['note']);
+        self::assertArrayNotHasKey('lines', $this->list()['orders'][0]);
     }
 
     public function testOnlyTheDeviceEventIsShown(): void
