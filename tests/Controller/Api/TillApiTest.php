@@ -183,6 +183,53 @@ class TillApiTest extends WebTestCase
         self::assertSame('card', $data['paymentMethod']);
         self::assertNull($data['amountReceivedCents']);
         self::assertNull($data['changeCents']);
+        self::assertSame(300, $data['cardCents']);
+    }
+
+    public function testCashAndCardMustAddUpToTheServerTotal(): void
+    {
+        // Hot-dog 3,00 + Café 1,00 = 4,00 : 1,50 en espèces, 2,50 au terminal
+        $order = $this->order(['Hot-dog' => 1, 'Café' => 1], method: 'mixed', amount: 150);
+        $order['cardCents'] = 250;
+        $data = $this->post($order);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('mixed', $data['paymentMethod']);
+        self::assertSame([150, 250, 0], [$data['amountReceivedCents'], $data['cardCents'], $data['changeCents']]);
+
+        foreach ([[150, 200, 'exactement le total'], [400, 1, 'exactement le total'], [0, 400, 'exactement le total'], [150, 0, 'terminal'], [150, null, 'terminal'], [null, 250, 'espèces']] as $i => [$cash, $card, $message]) {
+            $order = $this->order(['Hot-dog' => 1, 'Café' => 1], number: 10 + $i, method: 'mixed', amount: $cash);
+            if (null !== $card) {
+                $order['cardCents'] = $card;
+            }
+            $this->post($order);
+            self::assertResponseStatusCodeSame(422, \sprintf('%s + %s', $cash ?? '—', $card ?? '—'));
+            self::assertStringContainsString($message, $this->error());
+        }
+        self::assertSame(1, $this->orderCount());
+    }
+
+    public function testCashAndCardSentOfflineIsKeptWithItsShortfall(): void
+    {
+        // Prix changé depuis l'encaissement hors ligne : 4,00 au lieu de 3,50
+        $order = $this->order(['Hot-dog' => 1, 'Café' => 1], method: 'mixed', amount: 100);
+        $order['cardCents'] = 250;
+        $order['offline'] = true;
+
+        $data = $this->post($order);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(-50, $data['changeCents'], 'écart de caisse : il manque 0,50 en espèces');
+    }
+
+    public function testRefundCannotBePaidWithCashAndCard(): void
+    {
+        $order = $this->order([], method: 'mixed', returns: 1, amount: 0);
+        $order['cardCents'] = 100;
+        $this->post($order);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('espèces', $this->error());
     }
 
     public function testExactCashGivesNoChange(): void

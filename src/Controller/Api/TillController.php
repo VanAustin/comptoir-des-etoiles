@@ -86,7 +86,7 @@ class TillController extends AbstractController
 
     /**
      * Enregistre une commande. Corps attendu :
-     * {"uuid", "number", "paymentMethod", "amountReceivedCents", "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
+     * {"uuid", "number", "paymentMethod" (cash, card, mixed), "amountReceivedCents", "cardCents" (mixed), "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
      * Prix et totaux éventuellement envoyés sont ignorés.
      */
     #[Route('/api/orders', name: 'api_orders_create', methods: ['POST'])]
@@ -119,6 +119,7 @@ class TillController extends AbstractController
             'paymentMethod' => $order->getPaymentMethod()->value,
             'totalCents' => $order->getTotalCents(),
             'amountReceivedCents' => $order->getAmountReceivedCents(),
+            'cardCents' => $order->getCardCents(),
             'changeCents' => $order->getChangeCents(),
             // Billets et pièces à rendre, calculés par le serveur (référence pour la caisse)
             'changeBreakdown' => $order->getChangeCents() > 0 ? Money::changeBreakdown((int) $order->getChangeCents()) : null,

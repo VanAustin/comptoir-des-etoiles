@@ -44,8 +44,8 @@
         <div class="card kpi"><span>Chiffre d'affaires</span><strong class="num">{{ totals.revenue|euros }}</strong><small>hors consignes</small></div>
         <div class="card kpi"><span>Commandes</span><strong class="num">{{ totals.orders }}</strong><small>{{ totals.cancelled }} annulée{{ totals.cancelled > 1 ? 's' }}</small></div>
         <div class="card kpi"><span>Panier moyen</span><strong class="num">{{ totals.basket is null ? '—' : totals.basket|euros }}</strong><small>par commande avec articles</small></div>
-        <div class="card kpi"><span>Espèces</span><strong class="num">{{ totals.cashAmount|euros }}</strong><small>{{ totals.cashCount }} commande{{ totals.cashCount > 1 ? 's' }}</small></div>
-        <div class="card kpi"><span>Carte</span><strong class="num">{{ totals.cardAmount|euros }}</strong><small>{{ totals.cardCount }} commande{{ totals.cardCount > 1 ? 's' }}</small></div>
+        <div class="card kpi"><span>Espèces</span><strong class="num">{{ totals.cashAmount|euros }}</strong><small>{{ totals.cashCount }} commande{{ totals.cashCount > 1 ? 's' }}{% if totals.mixedCount > 0 %}, dont {{ totals.mixedCount }} espèces + carte{% endif %}</small></div>
+        <div class="card kpi"><span>Carte</span><strong class="num">{{ totals.cardAmount|euros }}</strong><small>{{ totals.cardCount }} commande{{ totals.cardCount > 1 ? 's' }}{% if totals.mixedCount > 0 %}, dont {{ totals.mixedCount }} espèces + carte{% endif %}</small></div>
         {% if event.hasTableService or totals.tableOrders > 0 %}
             <div class="card kpi"><span>Service à table</span><strong class="num">{{ totals.tableRevenue|euros }}</strong><small>{{ totals.tableOrders }} commande{{ totals.tableOrders > 1 ? 's' }} à table, hors consignes</small></div>
         {% endif %}
@@ -195,7 +195,7 @@
                                             {% endfor %}
                                         </ul>
                                         {% if order.amountReceivedCents is not null %}
-                                            <p class="num">Reçu {{ order.amountReceivedCents|euros }}{% if order.changeCents > 0 %}, rendu {{ order.changeCents|euros }}{% elseif order.changeCents < 0 %}, écart de caisse : il manque {{ (0 - order.changeCents)|euros }}{% endif %}</p>
+                                            <p class="num">Reçu {{ order.amountReceivedCents|euros }}{% if order.cardCents > 0 %} en espèces, {{ order.cardCents|euros }} par carte{% endif %}{% if order.changeCents > 0 %}, rendu {{ order.changeCents|euros }}{% elseif order.changeCents < 0 %}, écart de caisse : il manque {{ (0 - order.changeCents)|euros }}{% endif %}</p>
                                         {% endif %}
                                         {% if order.note %}<p class="order-note">Remarque : {{ order.note }}</p>{% endif %}
                                     </details>

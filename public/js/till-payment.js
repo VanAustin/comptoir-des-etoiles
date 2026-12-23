@@ -70,13 +70,25 @@ export class PaymentPanel {
     return total <= 0 ? 0 : this.received.amount(total);
   }
 
+  /** Espèces + carte : ce qui reste à passer au terminal, ou null tant que rien n'est reçu. */
+  cardCents() {
+    const amount = this.receivedCents();
+    return this.method === "mixed" && amount !== null ? this.options.total() - amount : null;
+  }
+
   /** Ce qui empêche de valider, expliqué dans la page, ou null. */
   problem() {
     const total = this.options.total();
-    if (this.method !== "cash" || total <= 0) {
+    if (this.method === "card" || total <= 0) {
       return null;
     }
     const amount = this.receivedCents();
+    if (this.method === "mixed") {
+      if (amount === null) {
+        return "Indiquez les espèces reçues : touchez les billets et pièces donnés par le client.";
+      }
+      return amount >= total ? "Les espèces couvrent tout le total : choisissez « Espèces »." : null;
+    }
     if (amount === null) {
       return "Indiquez le montant reçu : touchez les billets et pièces donnés par le client, ou « Compte juste ».";
     }
@@ -95,27 +107,43 @@ export class PaymentPanel {
     const total = this.options.total();
     const refund = total <= 0;
     const cash = this.method === "cash";
+    const mixed = this.method === "mixed";
     const received = this.received;
 
     $("pay-total").textContent = refund ? `À rendre : ${formatEuros(-total)}` : formatEuros(total);
     for (const button of this.view.querySelectorAll("[data-method]")) {
       button.setAttribute("aria-pressed", String(button.dataset.method === this.method));
       // Un total nul ou négatif se règle en espèces
-      button.disabled = refund && button.dataset.method === "card";
+      button.disabled = refund && button.dataset.method !== "cash";
     }
-    $("pay-cash").hidden = !cash || refund;
-    $("pay-card-help").hidden = cash;
+    $("pay-cash").hidden = !(cash || mixed) || refund;
+    // Espèces + carte : pas de « Compte juste », il n'y aurait rien à passer en carte
+    this.view.querySelector("[data-exact]").hidden = mixed;
+    $("pay-card-help").hidden = cash || mixed;
     $("pay-refund-help").hidden = !refund;
 
     this.view.querySelector("[data-exact]").setAttribute("aria-pressed", String(received.exact));
     $("pay-received").hidden = received.isEmpty();
     $("pay-received-detail").textContent = received.isEmpty() ? "" : received.detail(total);
-    $("pay-cash-help").hidden = !received.isEmpty();
+    $("pay-cash-help").hidden = !received.isEmpty() || mixed;
+    $("pay-mixed-help").hidden = !received.isEmpty() || !mixed;
+
+    const changeBox = $("pay-change");
+    const card = mixed && !refund ? this.cardCents() : null;
+    changeBox.classList.toggle("card-rest", card !== null);
+    if (card !== null) {
+      changeBox.hidden = false;
+      changeBox.classList.toggle("short", card <= 0);
+      $("pay-change-label").textContent = card > 0 ? "À passer en carte" : "Rien à passer en carte";
+      $("pay-change-amount").textContent = formatEuros(Math.max(card, 0));
+      $("pay-change-breakdown").textContent = card > 0 ? "Passez-le au terminal, puis validez ici une fois le paiement accepté." : "";
+    }
 
     const amount = cash && !refund ? this.receivedCents() : null;
     const change = amount === null ? null : amount - total;
-    const changeBox = $("pay-change");
-    changeBox.hidden = change === null;
+    if (card === null) {
+      changeBox.hidden = change === null;
+    }
     if (change !== null) {
       changeBox.classList.toggle("short", change < 0);
       $("pay-change-label").textContent = change < 0 ? "Il manque" : "À rendre";

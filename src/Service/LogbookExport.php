@@ -36,7 +36,7 @@ final class LogbookExport
      */
     public function orders(Event $event): string
     {
-        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés']];
+        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés', 'Part espèces (€)', 'Part carte (€)']];
 
         foreach ($this->activeOrders($event) as $order) {
             $revenue = $depositsIn = $depositsOut = 0;
@@ -66,6 +66,9 @@ final class LogbookExport
                 // Vide : commande au comptoir
                 (string) $order->getTableNumber(),
                 (string) $order->getGlassesBrought(),
+                // Chaque part dans sa colonne : la somme des deux est le total encaissé
+                self::euros($order->getCashDueCents()),
+                self::euros($order->getCardCents()),
             ];
         }
 
@@ -120,7 +123,7 @@ final class LogbookExport
             self::text($order->getTillLetter()),
             $createdAt->format('d/m/Y'),
             $createdAt->format('H:i'),
-            PaymentMethod::Card === $order->getPaymentMethod() ? 'Carte' : 'Espèces',
+            $order->getPaymentMethod()->label(),
         ];
     }
 

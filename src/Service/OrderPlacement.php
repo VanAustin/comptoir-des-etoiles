@@ -77,7 +77,7 @@ class OrderPlacement
 
         $method = \is_string($payload['paymentMethod'] ?? null) ? PaymentMethod::tryFrom($payload['paymentMethod']) : null;
         if (null === $method) {
-            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces ou carte.');
+            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces, carte, ou espèces + carte.');
         }
 
         $quantities = $this->readLines($payload['lines'] ?? []);
@@ -149,7 +149,8 @@ class OrderPlacement
 
         $total = array_sum(array_map(static fn (OrderLine $l): int => $l->getTotalCents(), $order->getLines()->toArray()));
         $order->setTotalCents($total);
-        $order->setAmountReceivedCents($this->readPayment($method, $total, $payload['amountReceivedCents'] ?? null, $offline));
+        [$received, $card] = $this->readPayment($method, $total, $payload['amountReceivedCents'] ?? null, $payload['cardCents'] ?? null, $offline);
+        $order->setAmountReceivedCents($received)->setCardCents($card);
         $order->setStatus($kitchen ? OrderStatus::New : OrderStatus::Served);
         // La remarque n'a de sens que pour la cuisine
         $order->setNote($kitchen ? $note : null);
@@ -279,32 +280,45 @@ class OrderPlacement
     }
 
     /**
-     * @param bool $offline encaissée hors ligne : un montant reçu inférieur au total recalculé
-     *                      (prix modifié entre-temps) est accepté et apparaît comme un écart de caisse,
-     *                      plutôt que de perdre une commande déjà payée
+     * @param bool $offline encaissée hors ligne : un montant inférieur au total recalculé (prix modifié
+     *                      entre-temps) est accepté et apparaît comme un écart de caisse, plutôt que de
+     *                      perdre une commande déjà payée
      *
-     * @return int|null montant reçu à enregistrer
+     * @return array{int|null, int} montant reçu en espèces (null : rien en espèces), part carte
+     *
+     * @throws OrderRejectedException
      */
-    private function readPayment(PaymentMethod $method, int $total, mixed $received, bool $offline = false): ?int
+    private function readPayment(PaymentMethod $method, int $total, mixed $received, mixed $card, bool $offline = false): array
     {
+        if (PaymentMethod::Cash !== $method && $total <= 0) {
+            throw new OrderRejectedException('Un total nul ou négatif (retour de consigne) se règle en espèces.');
+        }
         if (PaymentMethod::Card === $method) {
-            if ($total <= 0) {
-                throw new OrderRejectedException('Un total nul ou négatif (retour de consigne) se règle en espèces.');
-            }
-
-            return null;
+            return [null, $total];
         }
 
         // Total négatif (retour de consigne seul) : rien à recevoir, tout à rendre
-        $received ??= $total <= 0 ? 0 : null;
+        $received ??= $total <= 0 && PaymentMethod::Cash === $method ? 0 : null;
         if (!\is_int($received) || $received < 0 || $received > self::MAX_RECEIVED_CENTS) {
             throw new OrderRejectedException('Indiquez le montant reçu en espèces.');
         }
-        if ($received < $total && !$offline) {
-            throw new OrderRejectedException('Le montant reçu est inférieur au total.');
+        if (PaymentMethod::Cash === $method) {
+            if ($received < $total && !$offline) {
+                throw new OrderRejectedException('Le montant reçu est inférieur au total.');
+            }
+
+            return [$received, 0];
         }
 
-        return $received;
+        // Espèces + carte : la carte paie exactement ce que les espèces ne couvrent pas
+        if (!\is_int($card) || $card < 1 || $card > self::MAX_RECEIVED_CENTS) {
+            throw new OrderRejectedException('Indiquez le montant passé au terminal de carte.');
+        }
+        if (!$offline && ($received < 1 || $received + $card !== $total)) {
+            throw new OrderRejectedException('Espèces + carte : les espèces reçues et le montant passé par carte doivent faire exactement le total.');
+        }
+
+        return [$received, $card];
     }
 
     /**

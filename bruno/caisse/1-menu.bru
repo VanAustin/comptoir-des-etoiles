@@ -18,6 +18,8 @@ script:post-response {
   // Gardés en mémoire pour les requêtes suivantes
   if (res.status === 200 && res.body.products.length > 0) {
     bru.setVar("productId", res.body.products[0].id);
+    // Pour « 12. Espèces + carte » : 1 centime en espèces, le reste par carte
+    bru.setVar("mixedCard", res.body.products[0].priceCents - 1);
     bru.setVar("nextNumber", res.body.lastNumber + 1);
   }
   // Pour « 8. Commande à table » : un article qui passe en cuisine, s'il y en a un
