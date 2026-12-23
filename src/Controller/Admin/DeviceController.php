@@ -327,7 +327,8 @@ class DeviceController extends AbstractController
         if ($isTill && [] !== $offered && [] === $checked) {
             $errors['categories'] = 'Cochez au moins une catégorie : une caisse sans catégorie n\'aurait rien à vendre.';
         }
-        if ($isTill && [] === $methods) {
+        // « Offert » seul ne suffit pas : la participation APE et les retours de consigne se paient
+        if ($isTill && [] === array_filter($methods, static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m)) {
             $errors['payment_methods'] = 'Cochez au moins un moyen de paiement : une caisse doit pouvoir encaisser.';
         }
         $all = [] === array_diff($offered, $checked);

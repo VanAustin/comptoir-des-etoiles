@@ -75,6 +75,8 @@ class TillController extends AbstractController
                 'priceCents' => $p->getPriceCents(),
                 'goesToKitchen' => $event->hasKitchen() && $p->goesToKitchen(),
                 'hasDeposit' => $p->hasDeposit(),
+                // Participation APE : jamais offerte
+                'participation' => $p->isParticipation(),
                 // Faux : vendu seulement dans les formules, absent de la grille de la caisse
                 'soldAlone' => $p->isSoldAlone(),
                 // Faux : catégorie que cette caisse ne vend pas (gardé pour décrire les formules)
@@ -91,7 +93,7 @@ class TillController extends AbstractController
 
     /**
      * Enregistre une commande. Corps attendu :
-     * {"uuid", "number", "paymentMethod" (cash, card, mixed), "amountReceivedCents", "cardCents" (mixed), "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
+     * {"uuid", "number", "paymentMethod" (cash, card, mixed, offered), "amountReceivedCents", "cardCents" (mixed), "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
      * Prix et totaux éventuellement envoyés sont ignorés.
      */
     #[Route('/api/orders', name: 'api_orders_create', methods: ['POST'])]
@@ -125,6 +127,7 @@ class TillController extends AbstractController
             'totalCents' => $order->getTotalCents(),
             'amountReceivedCents' => $order->getAmountReceivedCents(),
             'cardCents' => $order->getCardCents(),
+            'offeredCents' => $order->getOfferedCents(),
             'changeCents' => $order->getChangeCents(),
             // Billets et pièces à rendre, calculés par le serveur (référence pour la caisse)
             'changeBreakdown' => $order->getChangeCents() > 0 ? Money::changeBreakdown((int) $order->getChangeCents()) : null,

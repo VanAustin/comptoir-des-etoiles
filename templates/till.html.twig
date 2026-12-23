@@ -95,6 +95,8 @@
                     <button type="button" class="btn" data-method="card" aria-pressed="false">Carte bancaire</button>
                     {# Une partie en espèces, le reste au terminal #}
                     <button type="button" class="btn" data-method="mixed" aria-pressed="false">Espèces + carte</button>
+                    {# Membre de l'APE qui a payé sa participation : seulement sur les caisses où c'est coché #}
+                    <button type="button" class="btn" data-method="offered" aria-pressed="false" hidden>Offert · membre APE</button>
                 </div>
 
                 <div id="pay-cash">
@@ -118,6 +120,7 @@
                     <p class="lede" id="pay-mixed-help" hidden>Touchez les billets et pièces donnés par le client : le reste se passe au terminal de carte.</p>
                 </div>
                 <p class="lede" id="pay-card-help" hidden>Passez la carte sur votre terminal, puis validez ici une fois le paiement accepté.</p>
+                <p class="lede" id="pay-offered-help" hidden>Vérifiez le tampon sur la main du membre. Rien à encaisser, pas de consigne. Valeur : <span class="num" id="pay-offered-value"></span>.</p>
                 <p class="lede" id="pay-refund-help" hidden>Le client rend des gobelets : rendez-lui l'argent en espèces.</p>
 
                 <div class="change" id="pay-change" role="status" hidden>

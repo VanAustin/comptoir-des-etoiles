@@ -16,6 +16,7 @@ function outboxRow(outbox, entry) {
   const time = new Date(entry.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const payment = {
     card: "carte",
+    offered: "offert · membre APE",
     mixed: `espèces ${formatEuros(entry.receivedCents ?? 0)} + carte ${formatEuros(entry.cardCents ?? 0)}`,
   }[entry.paymentMethod] ?? `espèces${entry.receivedCents !== null ? `, reçu ${formatEuros(entry.receivedCents)}` : ""}`;
 

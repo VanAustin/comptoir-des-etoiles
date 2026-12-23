@@ -505,6 +505,60 @@ class TillApiTest extends WebTestCase
         self::assertSame(1, $audit->count(['action' => 'order.payment_rejected']));
     }
 
+    public function testOfferedOrderCashesNothingButCountsStock(): void
+    {
+        $em = self::entityManager();
+        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash, PaymentMethod::Offered]);
+        $em->flush();
+        $menu = $this->getMenu();
+        self::assertSame(['cash', 'offered'], $menu['paymentMethods']);
+        self::assertSame('Espèces seulement', $menu['paymentMethodsLabel']);
+
+        // Boisson avec consigne et plat : rien d'encaissé, pas de consigne, valeur gardée à part
+        $order = $this->post($this->order(['Soda' => 2, 'Hot-dog' => 1], method: 'offered', amount: null));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('offered', $order['paymentMethod']);
+        self::assertSame(0, $order['totalCents']);
+        self::assertSame(600, $order['offeredCents']);
+        self::assertNull($order['changeCents']);
+        self::assertSame(['article'], array_values(array_unique(array_column($order['lines'], 'kind'))));
+        self::assertSame([0, 0], array_column($order['lines'], 'totalCents'));
+        self::assertSame(58, $this->stockOf('Soda'));
+        self::assertSame(39, $this->stockOf('Hot-dog'));
+    }
+
+    public function testOfferedIsRefusedForParticipationReturnsAndTillsWithoutIt(): void
+    {
+        $em = self::entityManager();
+        $em->getRepository(Product::class)->findOneBy(['name' => 'Café'])->setParticipation(true);
+        $em->flush();
+
+        // Caisse sans « Offert » coché
+        $this->post($this->order(['Soda' => 1], method: 'offered', amount: null));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('n\'accepte pas le paiement « offert', $this->error());
+
+        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash, PaymentMethod::Offered]);
+        $em->flush();
+        self::assertTrue($this->getMenu()['products'][array_search('Café', array_column($this->getMenu()['products'], 'name'), true)]['participation']);
+
+        $this->post($this->order(['Café' => 1], number: 2, method: 'offered', amount: null));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('La participation APE se paie', $this->error());
+
+        $this->post($this->order(['Soda' => 1], number: 3, method: 'offered', amount: null, returns: 1));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Un retour de consigne se rend en espèces', $this->error());
+        self::assertSame(0, $this->orderCount());
+
+        // Hors ligne, déjà remis au membre : gardée telle quelle
+        $order = $this->post($this->order(['Café' => 1, 'Soda' => 1], number: 4, method: 'offered', amount: null) + ['offline' => true]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(0, $order['totalCents']);
+        self::assertSame(250, $order['offeredCents']);
+    }
+
     public function testTillWithoutSettingAcceptsTheDefaultMethods(): void
     {
         $menu = $this->getMenu();

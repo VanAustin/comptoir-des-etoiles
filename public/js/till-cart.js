@@ -122,6 +122,11 @@ export class Cart {
     return [...this.quantities.keys()].some((id) => menu.byId.get(id)?.goesToKitchen);
   }
 
+  /** Participation APE dans le panier : elle se paie, jamais offerte. */
+  hasParticipation(menu) {
+    return [...this.quantities.keys()].some((id) => menu.byId.get(id)?.participation);
+  }
+
   /** Au moins un article remis au comptoir (boissons…), hors consigne. */
   hasCounterItem(menu) {
     return [...this.quantities.keys()].some((id) => !menu.byId.get(id)?.goesToKitchen);

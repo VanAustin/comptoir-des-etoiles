@@ -59,6 +59,13 @@ const grid = new TillGrid({ cart, onAdd: addProduct });
 
 const payment = new PaymentPanel({
   total: () => cart.total(menu),
+  offerBlocked: () => {
+    if (cart.depositReturns > 0) {
+      return "Un retour de consigne se rend en espèces : encaissez-le à part, pas avec « Offert ».";
+    }
+    return cart.hasParticipation(menu) ? "La participation APE se paie : choisissez espèces ou carte." : null;
+  },
+  articlesValue: () => cart.lines(menu).filter((line) => line.kind === "article").reduce((sum, line) => sum + line.totalCents, 0),
   isSending: () => sending,
   isRetry: () => attempt !== null,
   onBack: backToCart,
@@ -465,7 +472,8 @@ $("till-checkout").addEventListener("click", () => {
 function orderPayload() {
   return {
     paymentMethod: payment.method,
-    ...(payment.method !== "card" ? { amountReceivedCents: payment.receivedCents() } : {}),
+    // Carte ou offert : pas d'espèces reçues
+    ...(["cash", "mixed"].includes(payment.method) ? { amountReceivedCents: payment.receivedCents() } : {}),
     ...(payment.method === "mixed" ? { cardCents: payment.cardCents() } : {}),
     lines: cart.payloadLines(),
     depositReturns: cart.depositReturns,
@@ -552,7 +560,9 @@ function isNetworkFailure(error) {
  */
 async function queueOrder(content) {
   const number = nextNumber;
-  const total = cart.total(menu);
+  // Offert : rien d'encaissé, ni consigne
+  const offered = content.paymentMethod === "offered";
+  const total = offered ? 0 : cart.total(menu);
   const counterLines = content.lines
     .map(({ productId, quantity }) => ({ product: menu.byId.get(productId), quantity }))
     .filter(({ product }) => !product.goesToKitchen)
@@ -564,7 +574,9 @@ async function queueOrder(content) {
     createdAt: attempt.createdAt,
     body: { uuid: attempt.uuid, number, createdAt: attempt.createdAt, ...content, offline: true },
     // Détail gardé pour la caisse (liste « En attente », ressaisie si le serveur refusait)
-    lines: cart.lines(menu).map(({ label, quantity, totalCents }) => ({ label, quantity, totalCents })),
+    lines: cart.lines(menu)
+      .filter((line) => !offered || line.kind === "article")
+      .map(({ label, quantity, totalCents }) => ({ label, quantity, totalCents: offered ? 0 : totalCents })),
     totalCents: total,
     paymentMethod: content.paymentMethod,
     receivedCents: content.amountReceivedCents ?? null,

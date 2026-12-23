@@ -60,6 +60,13 @@ class Product
     private bool $hasDeposit = false;
 
     /**
+     * « Participation APE » : un membre paie pour lui et sa famille (quantité = personnes),
+     * puis ses consommations sont offertes. Comptée à part dans le Carnet de bord.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $participation = false;
+
+    /**
      * Faux pour un article vendu seulement dans les formules (saucisse d'un menu…) :
      * absent de la grille des caisses, son stock reste décompté par les formules.
      * Une formule est toujours vendue seule.
@@ -205,6 +212,18 @@ class Product
     public function setHasDeposit(bool $hasDeposit): static
     {
         $this->hasDeposit = $hasDeposit;
+
+        return $this;
+    }
+
+    public function isParticipation(): bool
+    {
+        return $this->participation;
+    }
+
+    public function setParticipation(bool $participation): static
+    {
+        $this->participation = $participation;
 
         return $this;
     }

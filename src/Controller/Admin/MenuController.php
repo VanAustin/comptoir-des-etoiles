@@ -367,6 +367,7 @@ class MenuController extends AbstractController
                     // Case masquée sans cuisine : la valeur de l'article est gardée
                     ->setGoesToKitchen($event->hasKitchen() ? $clean['kitchen'] : $product->goesToKitchen())
                     ->setHasDeposit($clean['deposit'])
+                    ->setParticipation($clean['participation'])
                     ->setSoldAlone($isFormula || $clean['alone']);
                 foreach ($candidates as $candidate) {
                     $product->setComponentQuantity($candidate, $quantities[$candidate->getId()] ?? 0);
@@ -491,6 +492,8 @@ class MenuController extends AbstractController
             'kitchen' => isset($input['kitchen']),
             'deposit' => isset($input['deposit']),
             'alone' => isset($input['alone']),
+            // Une formule n'est jamais une participation
+            'participation' => !$isFormula && isset($input['participation']),
         ];
         $errors = [];
         $clean = [
@@ -500,6 +503,7 @@ class MenuController extends AbstractController
             'category' => '' === $values['category'] ? Categories::DEFAULT : $values['category'],
             'kitchen' => $values['kitchen'],
             'deposit' => $values['deposit'],
+            'participation' => $values['participation'],
         ];
 
         if ('' === $values['name']) {
@@ -734,6 +738,7 @@ class MenuController extends AbstractController
             'kitchen' => $product->goesToKitchen(),
             'deposit' => $product->hasDeposit(),
             'alone' => $product->isMarkedSoldAlone(),
+            'participation' => $product->isParticipation(),
         ];
     }
 

@@ -121,6 +121,7 @@ final class MenuCopier
                     ->setPurchaseUnit($source->getPurchaseUnit(), $source->getPortionsPerUnit())
                     ->setGoesToKitchen($source->goesToKitchen())
                     ->setHasDeposit($source->hasDeposit())
+                    ->setParticipation($source->isParticipation())
                     ->setSoldAlone($source->isSoldAlone())
                     ->setPosition($position++);
                 $this->entityManager->persist($copy);

@@ -27,7 +27,7 @@ WITH_KITCHEN="
   cuisine/2-faire-avancer.bru cuisine/2-faire-avancer.bru cuisine/4-revenu-a-la-passe.bru
   cuisine/5-annuler-un-appui.bru
   caisse/4-suivi-des-commandes.bru caisse/10-donne.bru
-  caisse/6-commande-hors-ligne.bru caisse/8-commande-a-table.bru caisse/11-verre-rapporte.bru caisse/12-especes-et-carte.bru
+  caisse/6-commande-hors-ligne.bru caisse/8-commande-a-table.bru caisse/11-verre-rapporte.bru caisse/12-especes-et-carte.bru caisse/13-offert.bru
   caisse/9-categorie-hors-ligne.bru
   arrivees
   refus

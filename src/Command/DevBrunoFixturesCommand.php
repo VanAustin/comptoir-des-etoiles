@@ -120,11 +120,16 @@ final class DevBrunoFixturesCommand extends Command
         $this->entityManager->flush();
 
         // La caisse en dernier : bin/bruno la donne à « Appairage / 1. Échanger le code »
-        return $this->createDevices($event, [
+        $created = $this->createDevices($event, [
             [DeviceRole::Kitchen, 'Cuisine Bruno'],
             [DeviceRole::Display, 'Arrivées Bruno'],
             [DeviceRole::Till, 'Caisse Bruno'],
         ]);
+        // « Offert · membre APE » en plus : « Caisse / 13. Offert », « Refus / 21. Offert avec retour de consigne »
+        $created[2][0]->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered]);
+        $this->entityManager->flush();
+
+        return $created;
     }
 
     /** @return list<array{Device, string}>|null */

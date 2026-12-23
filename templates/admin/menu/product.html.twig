@@ -70,6 +70,8 @@
                 <p class="field-help" id="kitchen-help">Coché : préparé puis servi par la passe (à table si une table est indiquée). Décoché : remis tout de suite au comptoir, comme une boisson.</p>
             {% endif %}
             <label class="check"><input type="checkbox" name="deposit" value="1" {{ values.deposit ? 'checked' }}> Avec consigne{% if event.depositCents %} ({{ event.depositCents|euros }}){% endif %}</label>
+            <label class="check"><input type="checkbox" name="participation" value="1" {{ values.participation ? 'checked' }} aria-describedby="participation-help"> Participation APE</label>
+            <p class="field-help" id="participation-help">Pour l'article « Participation APE » (5 € par personne) : la quantité est le nombre de personnes. Le Carnet de bord compte les participations à part. Elle se paie toujours : la caisse ne la propose jamais en « Offert ».</p>
             <label class="check"><input type="checkbox" name="alone" value="1" {{ values.alone ? 'checked' }} aria-describedby="alone-help"> Vendu seul</label>
             <p class="field-help" id="alone-help">Décochez pour un article vendu seulement dans les formules (saucisse d'un menu…) : il n'apparaît plus sur les caisses, mais son stock est toujours décompté. Sans effet dans « Composants », jamais montrée en caisse.</p>
 

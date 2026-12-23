@@ -64,9 +64,10 @@ class OrderLine
         $order->addLine($this);
     }
 
-    public static function article(Order $order, Product $product, int $quantity): self
+    /** @param bool $offered offert à un membre de l'APE : prix figé à 0, hors chiffre d'affaires */
+    public static function article(Order $order, Product $product, int $quantity, bool $offered = false): self
     {
-        $line = new self($order, LineKind::Article, $product, $product->getName(), $product->getPriceCents(), $quantity, $product->goesToKitchen());
+        $line = new self($order, LineKind::Article, $product, $product->getName(), $offered ? 0 : $product->getPriceCents(), $quantity, $product->goesToKitchen());
         if ($product->isFormula()) {
             // Un identifiant par unité : « 2 crêpes » figé comme [crêpe, crêpe]
             $ids = [];

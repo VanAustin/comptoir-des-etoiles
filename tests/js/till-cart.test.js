@@ -60,3 +60,12 @@ test("vider le panier oublie les verres rapportés", () => {
   cart.add(1);
   assert.equal(deposit(cart, menu()), 1);
 });
+
+test("participation APE repérée dans le panier : jamais offerte", () => {
+  const m = indexMenu({ event: { depositCents: 100 }, products: [product(1, "Bière", 300, true), { ...product(3, "Participation APE", 500, false), participation: true }] });
+  const cart = new Cart();
+  cart.add(1);
+  assert.equal(cart.hasParticipation(m), false);
+  cart.add(3);
+  assert.equal(cart.hasParticipation(m), true);
+});

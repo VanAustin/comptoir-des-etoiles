@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\Event;
 use App\Entity\Order;
 use App\Enum\OrderStatus;
+use App\Enum\PaymentMethod;
 use App\Repository\EventRepository;
 use App\Service\AuditLogger;
 use App\Service\Logbook;
@@ -153,6 +154,9 @@ class LogbookController extends AbstractController
     private static function refundHint(Order $order): string
     {
         $total = $order->getTotalCents();
+        if (PaymentMethod::Offered === $order->getPaymentMethod() && 0 === $total) {
+            return 'Elle était offerte à un membre de l\'APE : rien à rendre.';
+        }
         if ($total <= 0) {
             return 'Elle ne comptait que des gobelets rendus : reprenez l\'argent rendu si besoin.';
         }

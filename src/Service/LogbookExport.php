@@ -36,10 +36,10 @@ final class LogbookExport
      */
     public function orders(Event $event): string
     {
-        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés', 'Part espèces (€)', 'Part carte (€)']];
+        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés', 'Part espèces (€)', 'Part carte (€)', 'Valeur offerte (€)', 'Participations (personnes)']];
 
         foreach ($this->activeOrders($event) as $order) {
-            $revenue = $depositsIn = $depositsOut = 0;
+            $revenue = $depositsIn = $depositsOut = $participants = 0;
             $articles = [];
             foreach ($order->getLines() as $line) {
                 match ($line->getKind()) {
@@ -49,6 +49,7 @@ final class LogbookExport
                 };
                 if (LineKind::Article === $line->getKind()) {
                     $articles[] = $line->getQuantity().' × '.$line->getLabel();
+                    $participants += true === $line->getProduct()?->isParticipation() && PaymentMethod::Offered !== $order->getPaymentMethod() ? $line->getQuantity() : 0;
                 }
             }
             $change = $order->getChangeCents();
@@ -69,6 +70,9 @@ final class LogbookExport
                 // Chaque part dans sa colonne : la somme des deux est le total encaissé
                 self::euros($order->getCashDueCents()),
                 self::euros($order->getCardCents()),
+                // Offert · membre APE : valeur au prix de vente, hors chiffre d'affaires
+                self::euros($order->getOfferedCents()),
+                (string) $participants,
             ];
         }
 

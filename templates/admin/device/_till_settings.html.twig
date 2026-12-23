@@ -11,7 +11,7 @@
 </fieldset>
 <fieldset class="field"{% if errors.payment_methods is defined %} aria-describedby="payment-methods-error"{% endif %}>
     <legend>Moyens de paiement acceptés</legend>
-    <p class="field-help">Seuls ces moyens sont proposés au paiement sur cette caisse, et rappelés en haut de son écran (« Espèces seulement »). Par exemple, espèces seulement pour une caisse sans terminal de carte. Sans espèces, la caisse ne propose pas « Retour de consigne ».</p>
+    <p class="field-help">Seuls ces moyens sont proposés au paiement sur cette caisse, et rappelés en haut de son écran (« Espèces seulement »). Par exemple, espèces seulement pour une caisse sans terminal de carte. Sans espèces, la caisse ne propose pas « Retour de consigne ». « Offert · membre APE » : consommations des membres qui ont payé leur participation (tampon sur la main), à cocher seulement sur les caisses de la buvette et de la restauration.</p>
     {% for method in paymentMethods %}
         <label class="check"><input type="checkbox" name="payment_methods[]" value="{{ method.value }}" {{ method.value in values.payment_methods ? 'checked' }}> {{ method.label }}</label>
     {% endfor %}

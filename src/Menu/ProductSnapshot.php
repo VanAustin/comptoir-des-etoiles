@@ -22,6 +22,7 @@ final class ProductSnapshot
             'portions_per_unit' => $product->getPortionsPerUnit(),
             'kitchen' => $product->goesToKitchen(),
             'deposit' => $product->hasDeposit(),
+            'participation' => $product->isParticipation(),
             'sold_alone' => $product->isSoldAlone(),
             'composition' => $product->describeComposition(),
         ];

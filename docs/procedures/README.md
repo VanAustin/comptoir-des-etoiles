@@ -7,6 +7,7 @@ Fiches à imprimer pour l'équipe, une par situation. Elles décrivent l'applica
 | [Bénévoles](benevoles.md) | Tous les bénévoles, sans connaissance technique | Installation, pendant le service, fin de soirée (une page) |
 | [Passe](passe.md) | Bénévole de la tablette Cuisine, seul poste qui fait avancer les commandes | Pendant le service (une page) |
 | [Livreur](livreur.md) | Bénévoles qui apportent les plats aux tables | Service à table (Loto), demi-page |
+| [Membres APE](membres.md) | Caisses de l'entrée et de la buvette | Participation des membres, consommations offertes (tampon), demi-page |
 | [Jour J](jour-j.md) | Responsable de l'événement | Veille, installation, pendant le service |
 | [Coupure réseau](coupure-reseau.md) | Caisses, cuisine, comptoir | Dès que le réseau tombe |
 | [Clôture](cloture.md) | Responsable de l'événement, trésorier ou trésorière | Fin du service |

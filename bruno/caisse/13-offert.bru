@@ -1,0 +1,60 @@
+meta {
+  name: 13. Offert · membre APE
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{deviceToken}}
+}
+
+body:json {
+  {
+    "uuid": "{{offeredUuid}}",
+    "number": {{nextNumber}},
+    "paymentMethod": "offered",
+    "lines": [{ "productId": {{depositProductId}}, "quantity": 2 }]
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("offeredUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("la commande est créée (201)", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("rien d'encaissé, pas de consigne, valeur gardée à part", function () {
+    expect(res.body.paymentMethod).to.equal("offered");
+    expect(res.body.totalCents).to.equal(0);
+    expect(res.body.offeredCents).to.be.above(0);
+    expect(res.body.lines.map((l) => l.kind)).to.deep.equal(["article"]);
+    expect(res.body.changeCents).to.equal(null);
+  });
+}
+
+docs {
+  Consommation d'un membre de l'APE qui a payé sa participation : boisson avec consigne, mais ni consigne ni montant encaissé. Le stock est décompté ; la valeur au prix de vente (offeredCents) est comptée à part dans le Carnet de bord. La Caisse Bruno accepte « Offert » en plus des moyens par défaut.
+}

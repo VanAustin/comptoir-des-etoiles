@@ -177,10 +177,13 @@ class Device implements UserInterface
         return $this;
     }
 
-    /** « Espèces seulement », « Espèces, Carte »… ; null : moyens par défaut, rien à signaler. */
+    /**
+     * « Espèces seulement », « Espèces, carte »… ; null : moyens par défaut, rien à signaler.
+     * « Offert » n'y figure pas : son bouton suffit, l'étiquette ne parle que de l'argent.
+     */
     public function getPaymentMethodsLabel(): ?string
     {
-        $methods = $this->getPaymentMethods();
+        $methods = array_values(array_filter($this->getPaymentMethods(), static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m));
         if ($methods === PaymentMethod::defaults()) {
             return null;
         }
@@ -188,7 +191,7 @@ class Device implements UserInterface
         if (1 === \count($methods)) {
             return $methods[0]->label().' seulement';
         }
-        $labels = array_map(static fn (PaymentMethod $m): string => mb_strtolower($m->label()), $methods);
+        $labels = array_map(static fn (PaymentMethod $m): string => mb_lcfirst($m->label()), $methods);
 
         return mb_ucfirst(implode(', ', $labels));
     }

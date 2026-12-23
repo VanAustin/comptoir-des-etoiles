@@ -149,7 +149,7 @@ main.till { padding-block: 8px; }
 .segmented .btn[aria-pressed="true"] { border: 3px solid var(--renard); color: var(--renard-texte); }
 .exact { width: 100%; margin-bottom: 10px; }
 .pay-methods { display: grid; grid-template-columns: 1fr 1fr; }
-.pay-methods [data-method="mixed"] { grid-column: 1 / -1; }
+.pay-methods [data-method="mixed"], .pay-methods [data-method="offered"] { grid-column: 1 / -1; }
 /* Un seul moyen sur la ligne du haut : toute la largeur */
 .pay-methods[data-single-top] .btn { grid-column: 1 / -1; }
 /* « Espèces seulement » : en couleur, pour qu'on ne propose pas la carte au client */

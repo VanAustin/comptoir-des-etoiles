@@ -77,7 +77,7 @@ class OrderPlacement
 
         $method = \is_string($payload['paymentMethod'] ?? null) ? PaymentMethod::tryFrom($payload['paymentMethod']) : null;
         if (null === $method) {
-            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces, carte, ou espèces + carte.');
+            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces, carte, espèces + carte ou offert.');
         }
 
         $quantities = $this->readLines($payload['lines'] ?? []);
@@ -114,7 +114,13 @@ class OrderPlacement
             $this->checkPaymentMethod($order, $device, $method, $offline);
         }
 
-        $deposit = $event->getDepositCents();
+        // Offert · membre APE : rien d'encaissé, pas de consigne, valeur au prix de vente gardée à part
+        $offered = PaymentMethod::Offered === $method;
+        if ($offered && !$offline && $returns > 0) {
+            throw new OrderRejectedException('Un retour de consigne se rend en espèces : encaissez-le à part, pas avec « Offert ».');
+        }
+        $deposit = $offered ? 0 : $event->getDepositCents();
+        $offeredValue = 0;
         $depositCount = 0;
         $glassesBrought = 0;
         $kitchen = false;
@@ -128,7 +134,11 @@ class OrderPlacement
             if (!$device->sells($product)) {
                 $notSoldHere[] = $product;
             }
-            OrderLine::article($order, $product, $quantity);
+            if ($offered && $product->isParticipation() && !$offline) {
+                throw new OrderRejectedException('La participation APE se paie : encaissez-la en espèces ou par carte.');
+            }
+            OrderLine::article($order, $product, $quantity, $offered);
+            $offeredValue += $offered ? $product->getPriceCents() * $quantity : 0;
             // Événement sans cuisine : tout est servi au comptoir, quel que soit l'article
             $kitchen = $kitchen || ($event->hasKitchen() && $product->goesToKitchen());
             // Verre rapporté : pas de consigne pour cette boisson. Sans consigne, rien à déduire.
@@ -147,8 +157,9 @@ class OrderPlacement
         if ($depositCount > 0) {
             OrderLine::deposit($order, $deposit, $depositCount);
         }
+        $order->setOfferedCents($offeredValue);
         if ($returns > 0) {
-            OrderLine::depositReturn($order, $deposit, $returns);
+            OrderLine::depositReturn($order, $event->getDepositCents(), $returns);
         }
 
         $total = array_sum(array_map(static fn (OrderLine $l): int => $l->getTotalCents(), $order->getLines()->toArray()));
@@ -318,6 +329,10 @@ class OrderPlacement
      */
     private function readPayment(PaymentMethod $method, int $total, mixed $received, mixed $card, bool $offline = false): array
     {
+        if (PaymentMethod::Offered === $method) {
+            // Rien à recevoir ; hors ligne, un retour de consigne a été rendu en espèces
+            return [$total < 0 ? 0 : null, 0];
+        }
         if (PaymentMethod::Cash !== $method && $total <= 0) {
             throw new OrderRejectedException('Un total nul ou négatif (retour de consigne) se règle en espèces.');
         }

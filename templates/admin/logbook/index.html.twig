@@ -49,6 +49,11 @@
         {% if event.hasTableService or totals.tableOrders > 0 %}
             <div class="card kpi"><span>Service à table</span><strong class="num">{{ totals.tableRevenue|euros }}</strong><small>{{ totals.tableOrders }} commande{{ totals.tableOrders > 1 ? 's' }} à table, hors consignes</small></div>
         {% endif %}
+        {# Participations des membres et consommations offertes, côte à côte : l'offert est hors chiffre d'affaires #}
+        {% if totals.participationPersons > 0 or totals.offeredOrders > 0 %}
+            <div class="card kpi"><span>Participations APE</span><strong class="num">{{ totals.participationAmount|euros }}</strong><small>{{ totals.participationPersons }} personne{{ totals.participationPersons > 1 ? 's' }}, comprises dans le chiffre d'affaires</small></div>
+            <div class="card kpi"><span>Offert · membres APE</span><strong class="num">{{ totals.offeredValue|euros }}</strong><small>{{ totals.offeredArticles }} article{{ totals.offeredArticles > 1 ? 's' }} au prix de vente, hors chiffre d'affaires</small></div>
+        {% endif %}
         {% if event.depositCents > 0 or totals.depositsIn > 0 %}
             <div class="card kpi">
                 <span>Consignes</span><strong class="num">{{ totals.depositBalance|euros }}</strong>
