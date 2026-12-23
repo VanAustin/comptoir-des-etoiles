@@ -76,6 +76,7 @@ class LogbookExportTest extends WebTestCase
         self::assertSame("'+33 6 00 00 00 00", $row[13], 'texte commençant par + neutralisé');
         self::assertSame('Table', $this->rows($csv)[0][14]);
         self::assertSame('', $row[14], 'commande au comptoir : pas de table');
+        self::assertSame(['Verres rapportés', '0'], [$this->rows($csv)[0][15], $row[15]]);
     }
 
     public function testOrdersExportGivesTheTable(): void

@@ -84,6 +84,19 @@ class LogbookTest extends KernelTestCase
         self::assertSame([1, 650, 1, 450], [$totals['cashCount'], $totals['cashAmount'], $totals['cardCount'], $totals['cardAmount']]);
     }
 
+    public function testBroughtGlassesAreCountedWithoutDeposit(): void
+    {
+        $this->place('A', ['Soda' => 3], cash: 1000, glasses: ['Soda' => 2]);   // 1 consigne encaissée
+        $this->place('B', ['Soda' => 1], card: true, glasses: ['Soda' => 1]);
+
+        $totals = $this->summary()['totals'];
+
+        self::assertSame(3, $totals['glassesBrought']);
+        self::assertSame(100, $totals['depositsIn']);
+        self::assertSame(1, $totals['cupsNotReturned']);
+        self::assertSame(600, $totals['revenue'], 'la boisson reste vendue');
+    }
+
     public function testDepositsAreCountedApart(): void
     {
         $this->place('A', ['Soda' => 3], cash: 1000);   // 3 consignes encaissées
@@ -94,7 +107,8 @@ class LogbookTest extends KernelTestCase
         self::assertSame(300, $totals['depositsIn']);
         self::assertSame(200, $totals['depositsOut']);
         self::assertSame(100, $totals['depositBalance']);
-        self::assertSame(1, $totals['cupsNotReturned']);
+        self::assertSame(1, $totals['cupsNotReturned'], 'écocups encore dehors');
+        self::assertSame(0, $totals['glassesBrought']);
         self::assertSame(450, $totals['revenue']);
         self::assertSame(450, $totals['basket'], 'le retour de consigne seul ne compte pas dans le panier moyen');
     }
@@ -191,14 +205,17 @@ class LogbookTest extends KernelTestCase
         return self::getContainer()->get(Logbook::class)->summarize(self::entityManager()->find(Event::class, $this->event->getId()));
     }
 
-    /** @param array<string, int> $items */
-    private function place(string $letter, array $items, ?int $cash = null, bool $card = false, int $returns = 0, bool $offline = false): Order
+    /**
+     * @param array<string, int> $items
+     * @param array<string, int> $glasses verres rapportés par article
+     */
+    private function place(string $letter, array $items, ?int $cash = null, bool $card = false, int $returns = 0, bool $offline = false, array $glasses = []): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
             'number' => $this->number,
             'paymentMethod' => $card ? 'card' : 'cash',
-            'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q], array_keys($items), $items),
+            'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q, 'glassesBrought' => $glasses[$name] ?? 0], array_keys($items), $items),
             'depositReturns' => $returns,
             'offline' => $offline,
         ];

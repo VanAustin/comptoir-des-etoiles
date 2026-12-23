@@ -229,6 +229,56 @@ class TillApiTest extends WebTestCase
         self::assertSame(300 + 550 + 100 + 300, $data['totalCents']);
     }
 
+    public function testBroughtGlassesAreNotCharged(): void
+    {
+        $order = $this->order(['Soda' => 3, 'Menu Loto' => 1, 'Café' => 1], amount: 2000);
+        $order['lines'][0]['glassesBrought'] = 2;
+        $order['lines'][1]['glassesBrought'] = 1;
+
+        $data = $this->post($order);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, $this->line($data, 'consigne')['quantity'], '3 sodas + 1 formule, 3 verres rapportés');
+        self::assertSame(450 + 550 + 100 + 100, $data['totalCents']);
+        self::assertSame(3, $data['glassesBrought']);
+
+        // Tous rapportés : plus de ligne de consigne
+        $order = $this->order(['Soda' => 1], number: 2);
+        $order['lines'][0]['glassesBrought'] = 1;
+        $data = $this->post($order);
+        self::assertNull($this->line($data, 'consigne'));
+        self::assertSame(150, $data['totalCents']);
+    }
+
+    public function testBroughtGlassesAreIgnoredWithoutDeposit(): void
+    {
+        $order = $this->order(['Café' => 1]);
+        $order['lines'][0]['glassesBrought'] = 1;
+        $data = $this->post($order);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(0, $data['glassesBrought'], 'article sans consigne : rien à déduire');
+
+        $this->setDeposit(0);
+        $order = $this->order(['Soda' => 1], number: 2);
+        $order['lines'][0]['glassesBrought'] = 1;
+        $data = $this->post($order);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(0, $data['glassesBrought']);
+    }
+
+    public function testTooManyBroughtGlassesAreClampedWhenSentOffline(): void
+    {
+        $order = $this->order(['Soda' => 2], amount: 300);
+        $order['lines'][0]['glassesBrought'] = 5;
+        $order['offline'] = true;
+
+        $data = $this->post($order);
+
+        self::assertResponseStatusCodeSame(201, 'encaissée hors ligne : jamais perdue');
+        self::assertSame(2, $data['glassesBrought']);
+        self::assertNull($this->line($data, 'consigne'));
+    }
+
     public function testNoDepositLineWhenEventHasNoDeposit(): void
     {
         $this->setDeposit(0);
@@ -604,6 +654,9 @@ class TillApiTest extends WebTestCase
         yield 'article inconnu' => [static fn (array $o) => ['lines' => [['productId' => 999999, 'quantity' => 1]]] + $o, 'plus au menu'];
         yield 'retours négatifs' => [static fn (array $o) => ['depositReturns' => -1] + $o, 'gobelets'];
         yield 'retours 100' => [static fn (array $o) => ['depositReturns' => 100] + $o, 'gobelets'];
+        yield 'verres rapportés de trop' => [static fn (array $o, array $ids) => ['lines' => [['productId' => $ids['Soda'], 'quantity' => 1, 'glassesBrought' => 2]]] + $o, 'verres rapportés'];
+        yield 'verres rapportés négatifs' => [static fn (array $o, array $ids) => ['lines' => [['productId' => $ids['Soda'], 'quantity' => 1, 'glassesBrought' => -1]]] + $o, 'verres rapportés'];
+        yield 'verres rapportés texte' => [static fn (array $o, array $ids) => ['lines' => [['productId' => $ids['Soda'], 'quantity' => 1, 'glassesBrought' => '1']]] + $o, 'verres rapportés'];
         yield 'montant reçu absent' => [static fn (array $o) => array_diff_key($o, ['amountReceivedCents' => 1]), 'montant reçu'];
         yield 'montant reçu négatif' => [static fn (array $o) => ['amountReceivedCents' => -5] + $o, 'montant reçu'];
         yield 'montant reçu décimal' => [static fn (array $o) => ['amountReceivedCents' => 10.5] + $o, 'montant reçu'];

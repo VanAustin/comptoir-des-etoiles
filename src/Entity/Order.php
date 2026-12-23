@@ -102,6 +102,10 @@ class Order
     #[ORM\Column(type: 'smallint', nullable: true, options: ['unsigned' => true])]
     private ?int $tableNumber = null;
 
+    /** Boissons avec consigne servies dans un verre apporté par le client : consigne non facturée. */
+    #[ORM\Column(type: 'smallint', options: ['unsigned' => true, 'default' => 0])]
+    private int $glassesBrought = 0;
+
     /** @var Collection<int, OrderLine> */
     #[ORM\OneToMany(targetEntity: OrderLine::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
     private Collection $lines;
@@ -291,6 +295,18 @@ class Order
     public function setTableNumber(?int $tableNumber): static
     {
         $this->tableNumber = $tableNumber;
+
+        return $this;
+    }
+
+    public function getGlassesBrought(): int
+    {
+        return $this->glassesBrought;
+    }
+
+    public function setGlassesBrought(int $glassesBrought): static
+    {
+        $this->glassesBrought = $glassesBrought;
 
         return $this;
     }

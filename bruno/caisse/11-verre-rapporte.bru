@@ -1,0 +1,59 @@
+meta {
+  name: 11. Verre rapporté
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{deviceToken}}
+}
+
+body:json {
+  {
+    "uuid": "{{glassUuid}}",
+    "number": {{nextNumber}},
+    "paymentMethod": "card",
+    "lines": [{ "productId": {{depositProductId}}, "quantity": 3, "glassesBrought": 2 }]
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("glassUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("la commande est créée (201)", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("une seule consigne pour trois boissons, dont deux verres rapportés", function () {
+    const deposits = res.body.lines.filter(function (l) { return l.kind === "consigne"; });
+    expect(deposits).to.have.length(1);
+    expect(deposits[0].quantity).to.equal(1);
+    expect(res.body.glassesBrought).to.equal(2);
+  });
+}
+
+docs {
+  Trois boissons avec consigne, dont deux servies dans le verre rapporté par le client : une seule consigne facturée. Il faut un article avec consigne (le jus de fruits des données de Bruno), trouvé par « 1. Menu ».
+}

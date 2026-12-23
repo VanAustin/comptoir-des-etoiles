@@ -36,7 +36,7 @@ final class LogbookExport
      */
     public function orders(Event $event): string
     {
-        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table']];
+        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés']];
 
         foreach ($this->activeOrders($event) as $order) {
             $revenue = $depositsIn = $depositsOut = 0;
@@ -65,6 +65,7 @@ final class LogbookExport
                 self::text((string) $order->getNote()),
                 // Vide : commande au comptoir
                 (string) $order->getTableNumber(),
+                (string) $order->getGlassesBrought(),
             ];
         }
 

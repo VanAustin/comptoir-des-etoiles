@@ -86,7 +86,7 @@ class TillController extends AbstractController
 
     /**
      * Enregistre une commande. Corps attendu :
-     * {"uuid", "number", "paymentMethod", "amountReceivedCents", "lines": [{"productId", "quantity"}], "depositReturns", "createdAt"}.
+     * {"uuid", "number", "paymentMethod", "amountReceivedCents", "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
      * Prix et totaux éventuellement envoyés sont ignorés.
      */
     #[Route('/api/orders', name: 'api_orders_create', methods: ['POST'])]
@@ -125,6 +125,7 @@ class TillController extends AbstractController
             'createdAt' => $order->getCreatedAt()->format(\DATE_ATOM),
             'note' => $order->getNote(),
             'tableNumber' => $order->getTableNumber(),
+            'glassesBrought' => $order->getGlassesBrought(),
             'lines' => array_map(static fn (OrderLine $l): array => [
                 'kind' => $l->getKind()->value,
                 'productId' => $l->getProduct()?->getId(),

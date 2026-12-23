@@ -52,7 +52,7 @@
         {% if event.depositCents > 0 or totals.depositsIn > 0 %}
             <div class="card kpi">
                 <span>Consignes</span><strong class="num">{{ totals.depositBalance|euros }}</strong>
-                <small>{{ totals.depositsIn|euros }} encaissées, {{ totals.depositsOut|euros }} rendues{% if totals.cupsNotReturned is not null %} · {{ totals.cupsNotReturned }} gobelet{{ totals.cupsNotReturned > 1 ? 's' }} non rendu{{ totals.cupsNotReturned > 1 ? 's' }}{% endif %}</small>
+                <small>{{ totals.depositsIn|euros }} encaissées, {{ totals.depositsOut|euros }} rendues{% if totals.cupsNotReturned is not null %} · {{ totals.cupsNotReturned }} écocup{{ totals.cupsNotReturned > 1 ? 's' }} encore dehors{% endif %}{% if totals.glassesBrought > 0 %} · {{ totals.glassesBrought }} verre{{ totals.glassesBrought > 1 ? 's' }} rapporté{{ totals.glassesBrought > 1 ? 's' }}{% endif %}</small>
             </div>
         {% endif %}
     </div>

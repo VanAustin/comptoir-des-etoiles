@@ -31,7 +31,7 @@ final class Logbook
     /**
      * @return array{
      *     orders: list<Order>,
-     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, tableOrders: int, tableRevenue: int},
+     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, glassesBrought: int, tableOrders: int, tableRevenue: int},
      *     tills: array<string, array{name: string|null, orders: int, cashExpected: int, card: int, shortfall: int}>,
      *     shortfalls: list<array{order: Order, missing: int}>,
      *     articles: list<array{name: string, category: string, archived: bool, formula: bool, sold: int, revenue: int, initial: int|null, remaining: int|null, unit: string|null, portionsPerUnit: int|null}>,
@@ -41,11 +41,12 @@ final class Logbook
     public function summarize(Event $event): array
     {
         $orders = $this->orders->findForEvent($event);
-        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'tableOrders' => 0, 'tableRevenue' => 0];
+        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'glassesBrought' => 0, 'tableOrders' => 0, 'tableRevenue' => 0];
         $tills = [];
         $shortfalls = [];
         $sold = [];
         $withArticles = 0;
+        $cups = 0;
 
         foreach ($orders as $order) {
             if (OrderStatus::Cancelled === $order->getStatus()) {
@@ -58,6 +59,7 @@ final class Logbook
             $tills[$letter] ??= ['name' => $order->getDevice()?->getName(), 'orders' => 0, 'cashExpected' => 0, 'card' => 0, 'shortfall' => 0];
             ++$tills[$letter]['orders'];
 
+            $totals['glassesBrought'] += $order->getGlassesBrought();
             $hasArticle = false;
             $articlesRevenue = 0;
             foreach ($order->getLines() as $line) {
@@ -65,6 +67,12 @@ final class Logbook
                     LineKind::Article => $totals['revenue'] += $line->getTotalCents(),
                     LineKind::Deposit => $totals['depositsIn'] += $line->getTotalCents(),
                     LineKind::DepositReturn => $totals['depositsOut'] -= $line->getTotalCents(),
+                };
+                // Écocups encore dehors : en nombre, juste même si le montant de la consigne a changé
+                $cups += match ($line->getKind()) {
+                    LineKind::Deposit => $line->getQuantity(),
+                    LineKind::DepositReturn => -$line->getQuantity(),
+                    default => 0,
                 };
                 if (LineKind::Article === $line->getKind()) {
                     $hasArticle = true;
@@ -102,8 +110,7 @@ final class Logbook
 
         $totals['basket'] = $withArticles > 0 ? intdiv($totals['revenue'], $withArticles) : null;
         $totals['depositBalance'] = $totals['depositsIn'] - $totals['depositsOut'];
-        $deposit = $event->getDepositCents();
-        $totals['cupsNotReturned'] = $deposit > 0 ? intdiv($totals['depositBalance'], $deposit) : null;
+        $totals['cupsNotReturned'] = $event->getDepositCents() > 0 || 0 !== $cups ? $cups : null;
         ksort($tills);
         $articles = $this->articles($event, $sold);
 

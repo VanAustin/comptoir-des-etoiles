@@ -93,6 +93,10 @@ main.till { padding-block: 8px; }
   padding-block: 6px; border-bottom: 1px dashed var(--kraft);
 }
 .line > .price { min-width: 76px; text-align: right; }
+/* Verres rapportés, sous la boisson */
+.glass-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0 2px 10px; border-left: 3px solid var(--sauge); }
+.glass-label { display: flex; flex-direction: column; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.glass-label small { font-size: 13px; font-weight: 400; color: var(--encre-douce); }
 .line-consigne, .line-retour_consigne { color: var(--encre-douce); }
 .line .q { display: flex; align-items: center; gap: 4px; }
 .line .q button {
@@ -108,6 +112,7 @@ main.till { padding-block: 8px; }
   .line > span:first-child { align-self: end; font-weight: 700; line-height: 1.2; }
   .line > .q { grid-area: 1 / 2 / 3 / 3; }
   .line > .price { grid-area: 2 / 1; align-self: start; text-align: left; }
+  .line > .glass-row { grid-area: 3 / 1 / 4 / 3; }
   .line .q.auto { min-width: 0; }
   /* Pas la place à côté du prix : la destination passe dessous, sans toucher le bouton − */
   .line > .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; padding-right: 4px; }

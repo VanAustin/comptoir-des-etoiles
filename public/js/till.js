@@ -322,9 +322,9 @@ function showLine(id) {
   }
 }
 
-function stepper(label, quantity, { onLess, onMore, canMore = true }) {
+function stepper(label, quantity, { onLess, onMore, canMore = true, canLess = true }) {
   return el("span", { class: "q" }, [
-    el("button", { text: "−", attrs: { type: "button", "aria-label": `Retirer un ${label}` }, on: { click: onLess } }),
+    el("button", { text: "−", attrs: { type: "button", "aria-label": `Retirer un ${label}`, disabled: !canLess }, on: { click: onLess } }),
     el("b", { class: "num", text: String(quantity) }),
     el("button", { text: "+", attrs: { type: "button", "aria-label": `Ajouter un ${label}`, disabled: !canMore }, on: { click: onMore } }),
   ]);
@@ -359,6 +359,7 @@ function renderCart() {
       el("span", { text: line.label }),
       quantity,
       el("span", { class: "price" }, [el("span", { class: "num", text: formatEuros(line.totalCents) }), destination]),
+      line.deposit ? glassChoice(line) : null,
     ]);
   });
 
@@ -373,6 +374,33 @@ function renderCart() {
   $("till-next").textContent = `N° ${menu.tillLetter}${nextNumber}`;
   $("till-checkout").disabled = cart.isEmpty();
   $("till-clear").disabled = cart.isEmpty();
+}
+
+/**
+ * Boisson avec consigne : verres rapportés par les clients (consigne non facturée), les autres en écocup.
+ * Plus de verres que de boissons (3 verres pour 1 bière) : les verres en trop sont des retours de consigne.
+ */
+function glassChoice(line) {
+  const cups = line.quantity - line.glasses;
+  return el("div", { class: "glass-row" }, [
+    el("span", { class: "glass-label" }, [
+      el("span", { text: "Verres rapportés" }),
+      el("small", { text: cups > 0 ? `${cups} écocup${cups > 1 ? "s" : ""} + ${formatEuros(cups * menu.depositCents)}` : "pas de consigne" }),
+    ]),
+    stepper("verre rapporté", line.glasses, {
+      onLess: () => { cart.takeCup(line.productId); render(); },
+      onMore: () => {
+        if (line.glasses < line.quantity) {
+          cart.bringGlass(line.productId);
+        } else {
+          cart.changeReturns(1);
+        }
+        render();
+      },
+      canLess: line.glasses > 0,
+      canMore: cart.depositReturns < MAX_QUANTITY,
+    }),
+  ]);
 }
 
 $("till-add-return").addEventListener("click", () => { cart.changeReturns(1); render(); });
