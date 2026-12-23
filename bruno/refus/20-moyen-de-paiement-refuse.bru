@@ -1,0 +1,53 @@
+meta {
+  name: 20. Moyen de paiement refusé
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse_boissons}}
+}
+
+body:json {
+  {
+    "uuid": "{{badMethodUuid}}",
+    "number": 9995,
+    "paymentMethod": "card",
+    "lines": [{ "productId": {{counterProductId}}, "quantity": 1 }]
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("badMethodUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("refusé (422) : cette caisse encaisse en espèces seulement", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.error).to.include("n'accepte pas le paiement");
+  });
+}
+
+docs {
+  La caisse Boissons des essais n'accepte que les espèces : un paiement par carte est refusé et tracé (order.payment_rejected). Envoyée hors ligne, la commande serait acceptée et tracée (order.payment_offline).
+}

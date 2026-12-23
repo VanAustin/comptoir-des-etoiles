@@ -6,6 +6,7 @@ use App\Entity\Device;
 use App\Entity\Event;
 use App\Entity\Product;
 use App\Enum\DeviceRole;
+use App\Enum\PaymentMethod;
 use App\Repository\EventRepository;
 use App\Service\DevicePairing;
 use App\Service\ExampleMenu;
@@ -134,7 +135,8 @@ final class DevBrunoFixturesCommand extends Command
             return null;
         }
         $created = $this->createDevices($event, [[DeviceRole::Till, self::DRINKS_TILL]]);
-        $created[0][0]->setCategories(['Boissons']);
+        // Espèces seulement : « Refus / 20. Moyen de paiement refusé »
+        $created[0][0]->setCategories(['Boissons'])->setPaymentMethods([PaymentMethod::Cash]);
         $this->entityManager->flush();
 
         return $created;

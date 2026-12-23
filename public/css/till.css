@@ -150,6 +150,10 @@ main.till { padding-block: 8px; }
 .exact { width: 100%; margin-bottom: 10px; }
 .pay-methods { display: grid; grid-template-columns: 1fr 1fr; }
 .pay-methods [data-method="mixed"] { grid-column: 1 / -1; }
+/* Un seul moyen sur la ligne du haut : toute la largeur */
+.pay-methods[data-single-top] .btn { grid-column: 1 / -1; }
+/* « Espèces seulement » : en couleur, pour qu'on ne propose pas la carte au client */
+.till-methods { padding: 4px 10px; border: 1px solid var(--or-texte); border-radius: var(--rayon-bouton); background: var(--or-fond); color: var(--or-texte); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .change.card-rest { background: var(--sauge-fond); color: var(--encre); }
 .change.card-rest { grid-template-columns: minmax(0, 1fr) auto; }
 .change.card-rest .change-label { white-space: normal; line-height: 1.15; }

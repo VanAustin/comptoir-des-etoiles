@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\Device;
 use App\Entity\Event;
 use App\Enum\DeviceRole;
+use App\Enum\PaymentMethod;
 use App\Repository\DeviceRepository;
 use App\Repository\EventRepository;
 use App\Repository\OrderRepository;
@@ -131,7 +132,7 @@ class DeviceController extends AbstractController
         // Sans cuisine, seules les caisses ont un écran : le rôle est choisi d'office
         $roles = array_values(array_filter(DeviceRole::cases(), static fn (DeviceRole $r): bool => !$r->needsKitchen() || $event->hasKitchen()));
         $categories = $this->products->saleCategories($event);
-        $values = ['name' => '', 'role' => 1 === \count($roles) ? $roles[0]->value : '', 'categories' => $categories, 'direct_sale' => false];
+        $values = ['name' => '', 'role' => 1 === \count($roles) ? $roles[0]->value : '', 'categories' => $categories, 'direct_sale' => false, 'payment_methods' => self::methodValues(PaymentMethod::defaults())];
         $errors = [];
 
         if ($request->isMethod('POST')) {
@@ -140,10 +141,9 @@ class DeviceController extends AbstractController
             $values = ['name' => trim($payload->getString('name')), 'role' => $payload->getString('role')];
             $role = DeviceRole::tryFrom($values['role']);
             // Réglages de caisse : ignorés pour les autres rôles
-            [$values['categories'], $values['direct_sale'], $tillSettings, $categoryError] = $this->readTillSettings($request, $categories, DeviceRole::Till === $role);
-            if (null !== $categoryError) {
-                $errors['categories'] = $categoryError;
-            }
+            [$tillValues, $tillSettings, $tillErrors] = $this->readTillSettings($request, $categories, DeviceRole::Till === $role);
+            $values += $tillValues;
+            $errors += $tillErrors;
 
             if ('' === $values['name']) {
                 $errors['name'] = 'Donnez un nom à la tablette, par exemple « Caisse buvette ».';
@@ -159,7 +159,7 @@ class DeviceController extends AbstractController
             if (!$errors) {
                 $device = new Device($event, $values['name'], $role);
                 if (DeviceRole::Till === $role) {
-                    $device->setCategories($tillSettings['categories'])->setDirectSale($tillSettings['direct_sale']);
+                    $device->setCategories($tillSettings['categories'])->setDirectSale($tillSettings['direct_sale'])->setPaymentMethods($tillSettings['payment_methods']);
                 }
                 $code = $this->pairing->generateCode($device);
                 $this->entityManager->persist($device);
@@ -177,6 +177,7 @@ class DeviceController extends AbstractController
             'errors' => $errors,
             'roles' => $roles,
             'categories' => $categories,
+            'paymentMethods' => PaymentMethod::cases(),
         ], new Response(status: $errors ? 422 : 200));
     }
 
@@ -193,17 +194,16 @@ class DeviceController extends AbstractController
         $values = [
             'categories' => [] === $device->getCategories() ? $categories : $device->getCategories(),
             'direct_sale' => $device->isDirectSale(),
+            'payment_methods' => self::methodValues($device->getPaymentMethods()),
         ];
         $errors = [];
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrfValid($request, 'device-settings-'.$device->getId());
-            [$values['categories'], $values['direct_sale'], $settings, $categoryError] = $this->readTillSettings($request, $categories, true);
-            if (null !== $categoryError) {
-                $errors['categories'] = $categoryError;
-            } else {
+            [$values, $settings, $errors] = $this->readTillSettings($request, $categories, true);
+            if (!$errors) {
                 $before = self::tillSnapshot($device);
-                $device->setCategories($settings['categories'])->setDirectSale($settings['direct_sale']);
+                $device->setCategories($settings['categories'])->setDirectSale($settings['direct_sale'])->setPaymentMethods($settings['payment_methods']);
                 if ($before !== self::tillSnapshot($device)) {
                     $this->auditLogger->log('device.update', 'device:'.$device->getId().' '.$device->getName(), $before, self::tillSnapshot($device));
                 }
@@ -220,6 +220,7 @@ class DeviceController extends AbstractController
             'values' => $values,
             'errors' => $errors,
             'categories' => $categories,
+            'paymentMethods' => PaymentMethod::cases(),
         ], new Response(status: $errors ? 422 : 200));
     }
 
@@ -305,30 +306,56 @@ class DeviceController extends AbstractController
     }
 
     /**
-     * Catégories cochées et vente directe. Toutes cochées : la caisse vend tout le menu,
-     * y compris les catégories ajoutées plus tard (liste vide).
+     * Catégories cochées, vente directe et moyens de paiement. Toutes les catégories cochées : la
+     * caisse vend tout le menu, y compris les catégories ajoutées plus tard (liste vide).
      *
      * @param list<string> $offered
      *
-     * @return array{list<string>, bool, array{categories: list<string>, direct_sale: bool}, ?string}
+     * @return array{
+     *     array{categories: list<string>, direct_sale: bool, payment_methods: list<string>},
+     *     array{categories: list<string>, direct_sale: bool, payment_methods: list<PaymentMethod>},
+     *     array<string, string>,
+     * }
      */
     private function readTillSettings(Request $request, array $offered, bool $isTill): array
     {
         $payload = $request->getPayload();
         $checked = array_values(array_filter($payload->all('categories'), static fn ($c): bool => \is_string($c) && \in_array($c, $offered, true)));
         $directSale = $payload->has('direct_sale');
-        $error = $isTill && [] !== $offered && [] === $checked ? 'Cochez au moins une catégorie : une caisse sans catégorie n\'aurait rien à vendre.' : null;
+        $methods = array_values(array_filter(PaymentMethod::cases(), static fn (PaymentMethod $m): bool => \in_array($m->value, $payload->all('payment_methods'), true)));
+        $errors = [];
+        if ($isTill && [] !== $offered && [] === $checked) {
+            $errors['categories'] = 'Cochez au moins une catégorie : une caisse sans catégorie n\'aurait rien à vendre.';
+        }
+        if ($isTill && [] === $methods) {
+            $errors['payment_methods'] = 'Cochez au moins un moyen de paiement : une caisse doit pouvoir encaisser.';
+        }
         $all = [] === array_diff($offered, $checked);
 
-        return [$checked, $directSale, ['categories' => $all ? [] : $checked, 'direct_sale' => $directSale], $error];
+        return [
+            ['categories' => $checked, 'direct_sale' => $directSale, 'payment_methods' => self::methodValues($methods)],
+            ['categories' => $all ? [] : $checked, 'direct_sale' => $directSale, 'payment_methods' => $methods],
+            $errors,
+        ];
     }
 
-    /** @return array{categories: string, direct_sale: bool} */
+    /**
+     * @param list<PaymentMethod> $methods
+     *
+     * @return list<string>
+     */
+    private static function methodValues(array $methods): array
+    {
+        return array_map(static fn (PaymentMethod $m): string => $m->value, $methods);
+    }
+
+    /** @return array{categories: string, direct_sale: bool, payment_methods: string} */
     private static function tillSnapshot(Device $device): array
     {
         return [
             'categories' => [] === $device->getCategories() ? 'tout le menu' : implode(', ', $device->getCategories()),
             'direct_sale' => $device->isDirectSale(),
+            'payment_methods' => implode(', ', array_map(static fn (PaymentMethod $m): string => $m->label(), $device->getPaymentMethods())),
         ];
     }
 

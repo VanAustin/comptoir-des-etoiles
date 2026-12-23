@@ -13,6 +13,8 @@
 
 {% block nav %}
     <span class="who" id="till-who"></span>
+    {# Moyens de paiement de cette caisse, quand ils sont limités : « Espèces seulement » #}
+    <span class="tag till-methods" id="till-methods" hidden></span>
     <button type="button" class="btn btn-small outbox-badge" id="till-outbox" hidden></button>
     {# Écran étroit : ouvre la colonne « À remettre au comptoir » par-dessus le panier #}
     <button type="button" class="btn btn-small handover-toggle" id="handover-toggle" aria-controls="till-handover" aria-expanded="false" hidden></button>

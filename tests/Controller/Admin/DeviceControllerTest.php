@@ -8,6 +8,7 @@ use App\Entity\Device;
 use App\Entity\Event;
 use App\Entity\Product;
 use App\Enum\DeviceRole;
+use App\Enum\PaymentMethod;
 use App\Tests\FixturesTrait;
 use App\Tests\ResetDatabaseTrait;
 use App\Tests\RevisionsTrait;
@@ -248,6 +249,28 @@ class DeviceControllerTest extends WebTestCase
         self::assertSame(0, self::entityManager()->getRepository(Device::class)->count([]));
     }
 
+    public function testTillNeedsAtLeastOnePaymentMethod(): void
+    {
+        $event = self::createEvent();
+        $this->menu($event, ['Carton' => 'Loto']);
+
+        $crawler = $this->client->request('GET', '/admin/tablettes/nouvelle');
+        $form = $crawler->selectButton('Ajouter la tablette')->form(['name' => 'Caisse entrée', 'role' => 'caisse']);
+        foreach ($form['payment_methods'] as $box) {
+            $box->untick();
+        }
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Cochez au moins un moyen de paiement', $this->content());
+        self::assertSame(0, self::entityManager()->getRepository(Device::class)->count([]));
+
+        // Tout coché par défaut : les moyens par défaut
+        $crawler = $this->client->request('GET', '/admin/tablettes/nouvelle');
+        $this->client->submit($crawler->selectButton('Ajouter la tablette')->form(['name' => 'Caisse entrée', 'role' => 'caisse']));
+        self::assertSame(PaymentMethod::defaults(), $this->findDevice('Caisse entrée')->getPaymentMethods());
+    }
+
     public function testKitchenDeviceIgnoresTillSettings(): void
     {
         $event = self::createEvent();
@@ -278,6 +301,8 @@ class DeviceControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/tablettes/'.$till->getId().'/reglages');
         $form = $crawler->selectButton('Enregistrer les réglages')->form(['direct_sale' => true]);
         $form['categories'][1]->untick(); // Boissons
+        $form['payment_methods'][1]->untick(); // Carte
+        $form['payment_methods'][2]->untick(); // Espèces + carte
         $before = self::revisionsOf($event->getId());
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/tablettes');
@@ -285,12 +310,14 @@ class DeviceControllerTest extends WebTestCase
 
         self::assertSame(['Loto'], $this->findDevice('Caisse entrée')->getCategories());
         $log = self::entityManager()->getRepository(AuditLog::class)->findOneBy(['action' => 'device.update']);
-        self::assertSame(['categories' => 'tout le menu', 'direct_sale' => false], $log?->getBefore());
-        self::assertSame(['categories' => 'Loto', 'direct_sale' => true], $log->getAfter());
+        self::assertSame(['categories' => 'tout le menu', 'direct_sale' => false, 'payment_methods' => 'Espèces, Carte, Espèces + carte'], $log?->getBefore());
+        self::assertSame(['categories' => 'Loto', 'direct_sale' => true, 'payment_methods' => 'Espèces'], $log->getAfter());
+        self::assertSame([PaymentMethod::Cash], $this->findDevice('Caisse entrée')->getPaymentMethods());
 
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Aucune caisse ne vend la catégorie « Boissons »', $crawler->filterXPath('//*[@id="unsold-categories"]')->text());
         self::assertStringContainsString('vente directe', $this->content());
+        self::assertStringContainsString('Espèces seulement', $this->content());
 
         $this->client->request('GET', '/admin/tablettes/'.$kitchen->getId().'/reglages');
         self::assertResponseStatusCodeSame(404);

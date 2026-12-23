@@ -78,7 +78,8 @@ export class Cart {
         this.quantities.delete(id);
       }
     }
-    if (menu.depositCents === 0) {
+    // Pas de consigne, ou caisse sans espèces : rien à rendre
+    if (menu.depositCents === 0 || (menu.paymentMethods && !menu.paymentMethods.includes("cash"))) {
       this.depositReturns = 0;
     }
     for (const id of this.glasses.keys()) {
