@@ -61,9 +61,11 @@ const payment = new PaymentPanel({
   total: () => cart.total(menu),
   offerBlocked: () => {
     if (cart.depositReturns > 0) {
-      return "Un retour de consigne se rend en espèces : encaissez-le à part, pas avec « Offert ».";
+      return "« Offert » impossible avec un retour de consigne : il se rend en espèces, dans une commande à part.";
     }
-    return cart.hasParticipation(menu) ? "La participation APE se paie : choisissez espèces ou carte." : null;
+    return cart.hasParticipation(menu)
+      ? "« Offert » impossible : la participation APE se paie. Encaissez-la seule, puis les consommations du membre dans une seconde commande, en « Offert »."
+      : null;
   },
   articlesValue: () => cart.lines(menu).filter((line) => line.kind === "article").reduce((sum, line) => sum + line.totalCents, 0),
   isSending: () => sending,

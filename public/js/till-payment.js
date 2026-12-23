@@ -139,6 +139,12 @@ export class PaymentPanel {
 
   render() {
     const total = this.options.total();
+    // Une participation se paie toujours : « Offert » n'est même pas sélectionnable
+    const offerBlocked = this.accepts("offered") ? this.options.offerBlocked() : null;
+    if (offerBlocked && this.method === "offered") {
+      this.method = this.defaultMethod();
+      this.received.clear();
+    }
     const offered = this.method === "offered";
     const refund = total <= 0 && !offered;
     const cash = this.method === "cash";
@@ -151,8 +157,10 @@ export class PaymentPanel {
     for (const button of this.view.querySelectorAll("[data-method]")) {
       button.setAttribute("aria-pressed", String(button.dataset.method === this.method));
       // Un total nul ou négatif se règle en espèces
-      button.disabled = refund && button.dataset.method !== "cash";
+      button.disabled = (refund && button.dataset.method !== "cash") || (button.dataset.method === "offered" && offerBlocked !== null);
     }
+    $("pay-offered-blocked").hidden = offerBlocked === null;
+    $("pay-offered-blocked").textContent = offerBlocked ?? "";
     $("pay-cash").hidden = !(cash || mixed) || refund;
     // Espèces + carte : pas de « Compte juste », il n'y aurait rien à passer en carte
     this.view.querySelector("[data-exact]").hidden = mixed;
