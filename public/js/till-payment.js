@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 
 export class PaymentPanel {
   /**
-   * @param {{total: () => number, isSending: () => boolean, isRetry: () => boolean, onBack: () => void, onConfirm: () => void}} options
+   * offerBlocked : raison qui empêche « Offert » (retour de consigne, participation), ou null ;
+   * articlesValue : valeur des articles au prix de vente, sans consigne.
+   * @param {{total: () => number, offerBlocked: () => string|null, articlesValue: () => number, isSending: () => boolean, isRetry: () => boolean, onBack: () => void, onConfirm: () => void}} options
    */
   constructor(options) {
     this.options = options;
@@ -105,6 +107,9 @@ export class PaymentPanel {
   /** Ce qui empêche de valider, expliqué dans la page, ou null. */
   problem() {
     const total = this.options.total();
+    if (this.method === "offered") {
+      return this.options.offerBlocked();
+    }
     if (this.method === "card" || total <= 0) {
       return null;
     }
@@ -125,27 +130,41 @@ export class PaymentPanel {
     if (this.options.isSending()) {
       return "Envoi…";
     }
+    if (this.method === "offered") {
+      return `${this.options.isRetry() ? "Réessayer" : "Valider"} · offert`;
+    }
     const amount = total < 0 ? `rendre ${formatEuros(-total)}` : formatEuros(total);
     return `${this.options.isRetry() ? "Réessayer" : "Valider"} · ${amount}`;
   }
 
   render() {
     const total = this.options.total();
-    const refund = total <= 0;
+    // Une participation se paie toujours : « Offert » n'est même pas sélectionnable
+    const offerBlocked = this.accepts("offered") ? this.options.offerBlocked() : null;
+    if (offerBlocked && this.method === "offered") {
+      this.method = this.defaultMethod();
+      this.received.clear();
+    }
+    const offered = this.method === "offered";
+    const refund = total <= 0 && !offered;
     const cash = this.method === "cash";
     const mixed = this.method === "mixed";
     const received = this.received;
 
-    $("pay-total").textContent = refund ? `À rendre : ${formatEuros(-total)}` : formatEuros(total);
+    $("pay-total").textContent = offered ? "Offert" : refund ? `À rendre : ${formatEuros(-total)}` : formatEuros(total);
+    $("pay-offered-help").hidden = !offered;
+    $("pay-offered-value").textContent = offered ? formatEuros(this.options.articlesValue()) : "";
     for (const button of this.view.querySelectorAll("[data-method]")) {
       button.setAttribute("aria-pressed", String(button.dataset.method === this.method));
       // Un total nul ou négatif se règle en espèces
-      button.disabled = refund && button.dataset.method !== "cash";
+      button.disabled = (refund && button.dataset.method !== "cash") || (button.dataset.method === "offered" && offerBlocked !== null);
     }
+    $("pay-offered-blocked").hidden = offerBlocked === null;
+    $("pay-offered-blocked").textContent = offerBlocked ?? "";
     $("pay-cash").hidden = !(cash || mixed) || refund;
     // Espèces + carte : pas de « Compte juste », il n'y aurait rien à passer en carte
     this.view.querySelector("[data-exact]").hidden = mixed;
-    $("pay-card-help").hidden = cash || mixed;
+    $("pay-card-help").hidden = cash || mixed || offered;
     $("pay-refund-help").hidden = !refund;
 
     this.view.querySelector("[data-exact]").setAttribute("aria-pressed", String(received.exact));

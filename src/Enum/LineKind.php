@@ -11,4 +11,6 @@ enum LineKind: string
     case Article = 'article';
     case Deposit = 'consigne';
     case DepositReturn = 'retour_consigne';
+    /** Participation APE : chiffre d'affaires, compté à part. Une par personne. */
+    case Participation = 'participation';
 }

@@ -113,6 +113,7 @@ class EventControllerTest extends WebTestCase
             'name' => 'Loto de Noël',
             'date' => '2026-12-19',
             'deposit' => '1,50',
+            'participation' => '5',
         ]));
 
         self::assertResponseRedirects('/admin/evenements');
@@ -121,12 +122,13 @@ class EventControllerTest extends WebTestCase
         $event = $this->findEvent('Loto de Noël');
         self::assertSame('2026-12-19', $event?->getDate()->format('Y-m-d'));
         self::assertSame(150, $event->getDepositCents());
+        self::assertSame(500, $event->getParticipationCents());
 
         $log = $this->entityManager->getRepository(AuditLog::class)->findOneBy(['action' => 'event.update']);
         self::assertSame('admin:camille', $log?->getActor());
         // assertEquals : MySQL ne garde pas l'ordre des clés d'une colonne JSON
-        self::assertEquals(['name' => 'Loto', 'date' => '2026-12-18', 'deposit_cents' => 0, 'with_kitchen' => true, 'table_service' => false, 'rows_per_zone' => 3], $log->getBefore());
-        self::assertEquals(['name' => 'Loto de Noël', 'date' => '2026-12-19', 'deposit_cents' => 150, 'with_kitchen' => true, 'table_service' => false, 'rows_per_zone' => 3], $log->getAfter());
+        self::assertEquals(['name' => 'Loto', 'date' => '2026-12-18', 'deposit_cents' => 0, 'participation_cents' => 0, 'with_kitchen' => true, 'table_service' => false, 'rows_per_zone' => 3], $log->getBefore());
+        self::assertEquals(['name' => 'Loto de Noël', 'date' => '2026-12-19', 'deposit_cents' => 150, 'participation_cents' => 500, 'with_kitchen' => true, 'table_service' => false, 'rows_per_zone' => 3], $log->getAfter());
     }
 
     public function testNewEventHasKitchenByDefault(): void

@@ -59,6 +59,15 @@ const grid = new TillGrid({ cart, onAdd: addProduct });
 
 const payment = new PaymentPanel({
   total: () => cart.total(menu),
+  offerBlocked: () => {
+    if (cart.depositReturns > 0) {
+      return "« Offert » impossible avec un retour de consigne : il se rend en espèces, dans une commande à part.";
+    }
+    return cart.hasParticipation()
+      ? "« Offert » impossible : la participation APE se paie. Encaissez-la seule, puis les consommations du membre dans une seconde commande, en « Offert »."
+      : null;
+  },
+  articlesValue: () => cart.lines(menu).filter((line) => line.kind === "article").reduce((sum, line) => sum + line.totalCents, 0),
   isSending: () => sending,
   isRetry: () => attempt !== null,
   onBack: backToCart,
@@ -344,6 +353,12 @@ function renderCart() {
         onMore: () => addProduct(line.productId),
         canMore: line.quantity < MAX_QUANTITY,
       });
+    } else if (line.kind === "participation") {
+      quantity = stepper("participant", line.quantity, {
+        onLess: () => { cart.changeParticipants(-1); render(); },
+        onMore: () => { cart.changeParticipants(1); render(); },
+        canMore: line.quantity < MAX_QUANTITY,
+      });
     } else if (line.kind === "retour_consigne") {
       quantity = stepper("gobelet rendu", line.quantity, {
         onLess: () => { cart.changeReturns(-1); render(); },
@@ -370,12 +385,19 @@ function renderCart() {
   $("till-lines").replaceChildren(...(rows.length ? rows : [el("p", { class: "empty", text: "Touchez un article pour l'ajouter." })]));
   // Un retour de consigne se rend en espèces
   $("till-add-return").hidden = menu.depositCents === 0 || cart.depositReturns > 0 || !payment.accepts("cash");
+  // Participation APE : caisse de l'entrée seulement (réglage de la tablette)
+  $("till-add-participation").hidden = menu.participationCents === 0 || !menu.takesParticipations || cart.participants > 0;
   $("till-note-field").hidden = !cart.hasKitchenItem(menu);
   renderTable();
   $("till-total").textContent = formatEuros(cart.total(menu));
   const count = lines.filter((line) => line.kind === "article").reduce((sum, line) => sum + line.quantity, 0);
   $("till-mini").hidden = cart.isEmpty();
-  $("till-mini-text").textContent = `${count} article${count > 1 ? "s" : ""} · ${formatEuros(cart.total(menu))}`;
+  const persons = cart.participants;
+  const summary = [
+    count > 0 || persons === 0 ? `${count} article${count > 1 ? "s" : ""}` : null,
+    persons > 0 ? `${persons} participation${persons > 1 ? "s" : ""}` : null,
+  ].filter(Boolean).join(" · ");
+  $("till-mini-text").textContent = `${summary} · ${formatEuros(cart.total(menu))}`;
   $("till-next").textContent = `N° ${menu.tillLetter}${nextNumber}`;
   $("till-checkout").disabled = cart.isEmpty();
   $("till-clear").disabled = cart.isEmpty();
@@ -410,6 +432,7 @@ function glassChoice(line) {
 }
 
 $("till-add-return").addEventListener("click", () => { cart.changeReturns(1); render(); });
+$("till-add-participation").addEventListener("click", () => { cart.changeParticipants(1); render(); });
 $("till-clear").addEventListener("click", () => { clearCart(); showMessage($("till-cart-error"), ""); render(); });
 
 /** Vide la commande en cours, remarque et table comprises. */
@@ -465,10 +488,12 @@ $("till-checkout").addEventListener("click", () => {
 function orderPayload() {
   return {
     paymentMethod: payment.method,
-    ...(payment.method !== "card" ? { amountReceivedCents: payment.receivedCents() } : {}),
+    // Carte ou offert : pas d'espèces reçues
+    ...(["cash", "mixed"].includes(payment.method) ? { amountReceivedCents: payment.receivedCents() } : {}),
     ...(payment.method === "mixed" ? { cardCents: payment.cardCents() } : {}),
     lines: cart.payloadLines(),
     depositReturns: cart.depositReturns,
+    ...(cart.participants > 0 ? { participants: cart.participants } : {}),
     // Remarque pour la cuisine : le serveur la nettoie et l'ignore sans article cuisine
     ...(cart.hasKitchenItem(menu) && $("till-note").value.trim() ? { note: $("till-note").value.trim() } : {}),
     // Service à table : seulement avec un article cuisine (boissons seules : au comptoir)
@@ -552,7 +577,9 @@ function isNetworkFailure(error) {
  */
 async function queueOrder(content) {
   const number = nextNumber;
-  const total = cart.total(menu);
+  // Offert : rien d'encaissé, ni consigne
+  const offered = content.paymentMethod === "offered";
+  const total = offered ? 0 : cart.total(menu);
   const counterLines = content.lines
     .map(({ productId, quantity }) => ({ product: menu.byId.get(productId), quantity }))
     .filter(({ product }) => !product.goesToKitchen)
@@ -564,7 +591,9 @@ async function queueOrder(content) {
     createdAt: attempt.createdAt,
     body: { uuid: attempt.uuid, number, createdAt: attempt.createdAt, ...content, offline: true },
     // Détail gardé pour la caisse (liste « En attente », ressaisie si le serveur refusait)
-    lines: cart.lines(menu).map(({ label, quantity, totalCents }) => ({ label, quantity, totalCents })),
+    lines: cart.lines(menu)
+      .filter((line) => !offered || line.kind === "article")
+      .map(({ label, quantity, totalCents }) => ({ label, quantity, totalCents: offered ? 0 : totalCents })),
     totalCents: total,
     paymentMethod: content.paymentMethod,
     receivedCents: content.amountReceivedCents ?? null,

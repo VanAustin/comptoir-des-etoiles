@@ -77,7 +77,7 @@ class OrderPlacement
 
         $method = \is_string($payload['paymentMethod'] ?? null) ? PaymentMethod::tryFrom($payload['paymentMethod']) : null;
         if (null === $method) {
-            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces, carte, ou espèces + carte.');
+            throw new OrderRejectedException('Choisissez le moyen de paiement : espèces, carte, espèces + carte ou offert.');
         }
 
         $quantities = $this->readLines($payload['lines'] ?? []);
@@ -88,7 +88,12 @@ class OrderPlacement
         if ($returns > 0 && 0 === $event->getDepositCents()) {
             throw new OrderRejectedException('Il n\'y a pas de consigne pour cet événement.');
         }
-        if ([] === $quantities && 0 === $returns) {
+        // Participation APE : nombre de personnes, prix lu sur l'événement
+        $persons = $payload['participants'] ?? 0;
+        if (!\is_int($persons) || $persons < 0 || $persons > self::MAX_QUANTITY) {
+            throw new OrderRejectedException('Nombre de participations invalide (de 0 à 99).');
+        }
+        if ([] === $quantities && 0 === $returns && 0 === $persons) {
             throw new OrderRejectedException('La commande est vide.');
         }
         $note = self::readNote($payload['note'] ?? null);
@@ -114,7 +119,16 @@ class OrderPlacement
             $this->checkPaymentMethod($order, $device, $method, $offline);
         }
 
-        $deposit = $event->getDepositCents();
+        // Offert · membre APE : rien d'encaissé, pas de consigne, valeur au prix de vente gardée à part
+        $offered = PaymentMethod::Offered === $method;
+        if ($offered && !$offline && $returns > 0) {
+            throw new OrderRejectedException('Un retour de consigne se rend en espèces : encaissez-le à part, pas avec « Offert ».');
+        }
+        if ($persons > 0) {
+            $persons = $this->checkParticipation($order, $device, $persons, $offered, $offline);
+        }
+        $deposit = $offered ? 0 : $event->getDepositCents();
+        $offeredValue = 0;
         $depositCount = 0;
         $glassesBrought = 0;
         $kitchen = false;
@@ -128,7 +142,8 @@ class OrderPlacement
             if (!$device->sells($product)) {
                 $notSoldHere[] = $product;
             }
-            OrderLine::article($order, $product, $quantity);
+            OrderLine::article($order, $product, $quantity, $offered);
+            $offeredValue += $offered ? $product->getPriceCents() * $quantity : 0;
             // Événement sans cuisine : tout est servi au comptoir, quel que soit l'article
             $kitchen = $kitchen || ($event->hasKitchen() && $product->goesToKitchen());
             // Verre rapporté : pas de consigne pour cette boisson. Sans consigne, rien à déduire.
@@ -147,8 +162,12 @@ class OrderPlacement
         if ($depositCount > 0) {
             OrderLine::deposit($order, $deposit, $depositCount);
         }
+        $order->setOfferedCents($offeredValue);
+        if ($persons > 0) {
+            OrderLine::participation($order, $event->getParticipationCents(), $persons);
+        }
         if ($returns > 0) {
-            OrderLine::depositReturn($order, $deposit, $returns);
+            OrderLine::depositReturn($order, $event->getDepositCents(), $returns);
         }
 
         $total = array_sum(array_map(static fn (OrderLine $l): int => $l->getTotalCents(), $order->getLines()->toArray()));
@@ -231,6 +250,43 @@ class OrderPlacement
      *
      * @throws OrderRejectedException
      */
+    /**
+     * Participation APE : jamais offerte, seulement sur une caisse qui l'encaisse et pour un
+     * événement qui en a une. Hors ligne, l'argent est déjà encaissé : gardée et tracée.
+     *
+     * @return int nombre de personnes gardées
+     */
+    private function checkParticipation(Order $order, Device $device, int $persons, bool $offered, bool $offline): int
+    {
+        $subject = 'order:'.$order->getUuid().' '.$order->getDisplayNumber();
+        if (0 === $device->getEvent()->getParticipationCents()) {
+            if (!$offline) {
+                throw new OrderRejectedException('Il n\'y a pas de participation APE pour cet événement.');
+            }
+            // Montant retiré pendant la coupure : rien à facturer, valeur reçue tracée
+            $this->auditLogger->log('order.participation_ignored', $subject, before: ['participants' => $persons], actor: $device);
+
+            return 0;
+        }
+        if ($offered && !$offline) {
+            throw new OrderRejectedException('La participation APE se paie : encaissez-la seule, en espèces ou par carte, puis les consommations offertes dans une seconde commande.');
+        }
+        if (!$device->takesParticipations()) {
+            $details = ['participants' => $persons];
+            if ($offline) {
+                $this->auditLogger->log('order.participation_offline', $subject, after: $details, actor: $device);
+
+                return $persons;
+            }
+            $this->auditLogger->log('order.participation_rejected', $subject, after: $details, actor: $device);
+            $this->em->flush();
+
+            throw new OrderRejectedException('Cette caisse n\'encaisse pas les participations APE. Envoyez le membre à la caisse de l\'entrée.');
+        }
+
+        return $persons;
+    }
+
     private function checkPaymentMethod(Order $order, Device $device, PaymentMethod $method, bool $offline): void
     {
         $subject = 'order:'.$order->getUuid().' '.$order->getDisplayNumber();
@@ -318,6 +374,11 @@ class OrderPlacement
      */
     private function readPayment(PaymentMethod $method, int $total, mixed $received, mixed $card, bool $offline = false): array
     {
+        if (PaymentMethod::Offered === $method) {
+            // Rien à recevoir. Hors ligne seulement : retour de consigne rendu en espèces, ou
+            // participation non encaissée (écart signalé dans le Carnet de bord)
+            return [0 === $total ? null : 0, 0];
+        }
         if (PaymentMethod::Cash !== $method && $total <= 0) {
             throw new OrderRejectedException('Un total nul ou négatif (retour de consigne) se règle en espèces.');
         }

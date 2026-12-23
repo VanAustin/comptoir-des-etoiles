@@ -132,7 +132,7 @@ class DeviceController extends AbstractController
         // Sans cuisine, seules les caisses ont un écran : le rôle est choisi d'office
         $roles = array_values(array_filter(DeviceRole::cases(), static fn (DeviceRole $r): bool => !$r->needsKitchen() || $event->hasKitchen()));
         $categories = $this->products->saleCategories($event);
-        $values = ['name' => '', 'role' => 1 === \count($roles) ? $roles[0]->value : '', 'categories' => $categories, 'direct_sale' => false, 'payment_methods' => self::methodValues(PaymentMethod::defaults())];
+        $values = ['name' => '', 'role' => 1 === \count($roles) ? $roles[0]->value : '', 'categories' => $categories, 'direct_sale' => false, 'participations' => false, 'payment_methods' => self::methodValues(PaymentMethod::defaults())];
         $errors = [];
 
         if ($request->isMethod('POST')) {
@@ -159,7 +159,7 @@ class DeviceController extends AbstractController
             if (!$errors) {
                 $device = new Device($event, $values['name'], $role);
                 if (DeviceRole::Till === $role) {
-                    $device->setCategories($tillSettings['categories'])->setDirectSale($tillSettings['direct_sale'])->setPaymentMethods($tillSettings['payment_methods']);
+                    $device->setCategories($tillSettings['categories'])->setDirectSale($tillSettings['direct_sale'])->setPaymentMethods($tillSettings['payment_methods'])->setTakesParticipations($tillSettings['participations']);
                 }
                 $code = $this->pairing->generateCode($device);
                 $this->entityManager->persist($device);
@@ -194,6 +194,7 @@ class DeviceController extends AbstractController
         $values = [
             'categories' => [] === $device->getCategories() ? $categories : $device->getCategories(),
             'direct_sale' => $device->isDirectSale(),
+            'participations' => $device->takesParticipations(),
             'payment_methods' => self::methodValues($device->getPaymentMethods()),
         ];
         $errors = [];
@@ -203,7 +204,7 @@ class DeviceController extends AbstractController
             [$values, $settings, $errors] = $this->readTillSettings($request, $categories, true);
             if (!$errors) {
                 $before = self::tillSnapshot($device);
-                $device->setCategories($settings['categories'])->setDirectSale($settings['direct_sale'])->setPaymentMethods($settings['payment_methods']);
+                $device->setCategories($settings['categories'])->setDirectSale($settings['direct_sale'])->setPaymentMethods($settings['payment_methods'])->setTakesParticipations($settings['participations']);
                 if ($before !== self::tillSnapshot($device)) {
                     $this->auditLogger->log('device.update', 'device:'.$device->getId().' '.$device->getName(), $before, self::tillSnapshot($device));
                 }
@@ -312,8 +313,8 @@ class DeviceController extends AbstractController
      * @param list<string> $offered
      *
      * @return array{
-     *     array{categories: list<string>, direct_sale: bool, payment_methods: list<string>},
-     *     array{categories: list<string>, direct_sale: bool, payment_methods: list<PaymentMethod>},
+     *     array{categories: list<string>, direct_sale: bool, participations: bool, payment_methods: list<string>},
+     *     array{categories: list<string>, direct_sale: bool, participations: bool, payment_methods: list<PaymentMethod>},
      *     array<string, string>,
      * }
      */
@@ -322,19 +323,21 @@ class DeviceController extends AbstractController
         $payload = $request->getPayload();
         $checked = array_values(array_filter($payload->all('categories'), static fn ($c): bool => \is_string($c) && \in_array($c, $offered, true)));
         $directSale = $payload->has('direct_sale');
+        $participations = $payload->has('participations');
         $methods = array_values(array_filter(PaymentMethod::cases(), static fn (PaymentMethod $m): bool => \in_array($m->value, $payload->all('payment_methods'), true)));
         $errors = [];
         if ($isTill && [] !== $offered && [] === $checked) {
             $errors['categories'] = 'Cochez au moins une catégorie : une caisse sans catégorie n\'aurait rien à vendre.';
         }
-        if ($isTill && [] === $methods) {
+        // « Offert » seul ne suffit pas : la participation APE et les retours de consigne se paient
+        if ($isTill && [] === array_filter($methods, static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m)) {
             $errors['payment_methods'] = 'Cochez au moins un moyen de paiement : une caisse doit pouvoir encaisser.';
         }
         $all = [] === array_diff($offered, $checked);
 
         return [
-            ['categories' => $checked, 'direct_sale' => $directSale, 'payment_methods' => self::methodValues($methods)],
-            ['categories' => $all ? [] : $checked, 'direct_sale' => $directSale, 'payment_methods' => $methods],
+            ['categories' => $checked, 'direct_sale' => $directSale, 'participations' => $participations, 'payment_methods' => self::methodValues($methods)],
+            ['categories' => $all ? [] : $checked, 'direct_sale' => $directSale, 'participations' => $participations, 'payment_methods' => $methods],
             $errors,
         ];
     }
@@ -349,13 +352,14 @@ class DeviceController extends AbstractController
         return array_map(static fn (PaymentMethod $m): string => $m->value, $methods);
     }
 
-    /** @return array{categories: string, direct_sale: bool, payment_methods: string} */
+    /** @return array{categories: string, direct_sale: bool, payment_methods: string, participations: bool} */
     private static function tillSnapshot(Device $device): array
     {
         return [
             'categories' => [] === $device->getCategories() ? 'tout le menu' : implode(', ', $device->getCategories()),
             'direct_sale' => $device->isDirectSale(),
             'payment_methods' => implode(', ', array_map(static fn (PaymentMethod $m): string => $m->label(), $device->getPaymentMethods())),
+            'participations' => $device->takesParticipations(),
         ];
     }
 

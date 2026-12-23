@@ -7,6 +7,7 @@ use App\Entity\Event;
 use App\Entity\Order;
 use App\Entity\Product;
 use App\Enum\OrderStatus;
+use App\Enum\PaymentMethod;
 use App\Service\Logbook;
 use App\Service\OrderPlacement;
 use App\Tests\FixturesTrait;
@@ -38,6 +39,7 @@ class LogbookTest extends KernelTestCase
         $soda = (new Product($this->event, 'Soda'))->setPriceCents(150)->setInitialStock(40)->setHasDeposit(true);
         $duo = (new Product($this->event, 'Duo'))->setPriceCents(450)->setGoesToKitchen(true);
         $duo->addComponent($crepe, 2);
+        $this->event->setParticipationCents(500);
         foreach ([$crepe, $soda, $duo] as $product) {
             $em->persist($product);
         }
@@ -48,8 +50,9 @@ class LogbookTest extends KernelTestCase
         [, $tokenA] = self::createPairedDevice($this->event, 'Caisse A');
         [, $tokenB] = self::createPairedDevice($this->event, 'Caisse B');
         foreach ($em->getRepository(Device::class)->findAll() as $device) {
-            $this->tills[(string) $device->getTillLetter()] = $device;
+            $this->tills[(string) $device->getTillLetter()] = $device->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered])->setTakesParticipations(true);
         }
+        $em->flush();
     }
 
     public function testRevenueExcludesDepositsAndCancelledOrders(): void
@@ -125,6 +128,29 @@ class LogbookTest extends KernelTestCase
         self::assertSame([2, 600, 2, 700, 1], [$totals['cashCount'], $totals['cashAmount'], $totals['cardCount'], $totals['cardAmount'], $totals['mixedCount']]);
         self::assertSame($totals['revenue'], $totals['cashAmount'] + $totals['cardAmount'], 'chaque euro compté une fois');
         self::assertSame(['name' => 'Caisse A', 'orders' => 3, 'cashExpected' => 600, 'card' => 700, 'shortfall' => 0], $summary['tills']['A']);
+    }
+
+    public function testMemberParticipationsAndOfferedArticlesAreCountedApart(): void
+    {
+        $this->place('A', [], cash: 2000, participants: 4);         // une famille de 4 : 20,00
+        $this->place('A', ['Crêpe' => 1], cash: 200);               // client : 2,00
+        $this->place('B', ['Soda' => 2, 'Duo' => 1], offered: true); // offert : 3,00 + 4,50, sans consigne
+
+        $summary = $this->summary();
+        $totals = $summary['totals'];
+
+        self::assertSame(2200, $totals['revenue'], 'participations comprises, offert exclu');
+        self::assertSame([4, 2000], [$totals['participationPersons'], $totals['participationAmount']]);
+        self::assertSame([1, 3, 750], [$totals['offeredOrders'], $totals['offeredArticles'], $totals['offeredValue']]);
+        self::assertSame(1100, $totals['basket'], 'panier moyen sans les commandes offertes');
+        self::assertSame(0, $totals['depositsIn'], 'pas de consigne sur une boisson offerte');
+        self::assertSame([2, 2200, 0, 0], [$totals['cashCount'], $totals['cashAmount'], $totals['cardCount'], $totals['cardAmount']]);
+        self::assertSame(['name' => 'Caisse B', 'orders' => 1, 'cashExpected' => 0, 'card' => 0, 'shortfall' => 0], $summary['tills']['B']);
+        $sold = array_column($summary['articles'], null, 'name');
+        self::assertSame([2, 0, 38], [$sold['Soda']['sold'], $sold['Soda']['revenue'], $sold['Soda']['remaining']], 'stock décompté, sans chiffre d\'affaires');
+        // Par catégorie : la participation a sa ligne, la somme reste le chiffre d'affaires
+        self::assertSame(['name' => 'Participation APE', 'sold' => 4, 'revenue' => 2000], end($summary['categories']));
+        self::assertSame($totals['revenue'], array_sum(array_column($summary['categories'], 'revenue')));
     }
 
     public function testExpectedCashPerTillDeductsChangeAndRefunds(): void
@@ -224,14 +250,15 @@ class LogbookTest extends KernelTestCase
      * @param array<string, int> $glasses verres rapportés par article
      * @param bool|int           $card    true : carte ; montant : espèces + carte
      */
-    private function place(string $letter, array $items, ?int $cash = null, bool|int $card = false, int $returns = 0, bool $offline = false, array $glasses = []): Order
+    private function place(string $letter, array $items, ?int $cash = null, bool|int $card = false, int $returns = 0, bool $offline = false, array $glasses = [], bool $offered = false, int $participants = 0): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
             'number' => $this->number,
-            'paymentMethod' => \is_int($card) ? 'mixed' : ($card ? 'card' : 'cash'),
+            'paymentMethod' => $offered ? 'offered' : (\is_int($card) ? 'mixed' : ($card ? 'card' : 'cash')),
             'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q, 'glassesBrought' => $glasses[$name] ?? 0], array_keys($items), $items),
             'depositReturns' => $returns,
+            'participants' => $participants,
             'offline' => $offline,
         ];
         if (true !== $card) {

@@ -8,6 +8,7 @@ use App\Entity\Event;
 use App\Entity\Order;
 use App\Entity\Product;
 use App\Enum\OrderStatus;
+use App\Enum\PaymentMethod;
 use App\Service\OrderPlacement;
 use App\Tests\FixturesTrait;
 use App\Tests\ResetDatabaseTrait;
@@ -38,13 +39,15 @@ class LogbookExportTest extends WebTestCase
         $soda = (new Product($this->event, 'Soda'))->setCategory('Boissons')->setPriceCents(150)->setHasDeposit(true);
         // Nom piégé : une formule Excel qui ouvrirait un lien
         $piege = (new Product($this->event, '=HYPERLINK("http://exemple.test")'))->setPriceCents(100);
+        $this->event->setParticipationCents(500);
         foreach ([$crepe, $soda, $piege] as $product) {
             $em->persist($product);
         }
         $em->flush();
         $this->ids = ['Crêpe' => $crepe->getId(), 'Soda' => $soda->getId(), 'Piège' => $piege->getId()];
         self::createPairedDevice($this->event);
-        $this->till = $em->getRepository(Device::class)->findOneBy([]);
+        $this->till = $em->getRepository(Device::class)->findOneBy([])->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered])->setTakesParticipations(true);
+        $em->flush();
     }
 
     public function testExportIsReservedToTheAdministration(): void
@@ -90,6 +93,28 @@ class LogbookExportTest extends WebTestCase
         self::assertSame('', $row[14], 'commande au comptoir : pas de table');
         self::assertSame(['Verres rapportés', '0'], [$this->rows($csv)[0][15], $row[15]]);
         self::assertSame([['Part espèces (€)', 'Part carte (€)'], ['6,50', '0,00']], [\array_slice($this->rows($csv)[0], 16, 2), \array_slice($row, 16, 2)]);
+    }
+
+    public function testOrdersExportGivesOfferedValueAndParticipations(): void
+    {
+        $this->login();
+        $this->place([], cash: 1500, participants: 3);
+        $this->place(['Crêpe' => 1, 'Soda' => 2], offered: true);
+
+        $rows = $this->rows($this->download('/admin/carnet/export/commandes'));
+
+        self::assertSame(['Valeur offerte (€)', 'Participations (personnes)'], \array_slice($rows[0], 18, 2));
+        self::assertSame(['0,00', '3'], \array_slice($rows[1], 18, 2));
+        self::assertSame(['3 × Participation APE', '15,00'], [$rows[1][5], $rows[1][6]], 'dans le chiffre d\'affaires');
+        self::assertSame('Offert · membre APE', $rows[2][4]);
+        // Rien d'encaissé ni de consigne : chiffre d'affaires et total à 0, valeur au prix de vente à part
+        self::assertSame(['0,00', '0,00', '0,00', '0,00'], [$rows[2][6], $rows[2][7], $rows[2][8], $rows[2][9]]);
+        self::assertSame(['5,00', '0'], \array_slice($rows[2], 18, 2));
+
+        // Carnet de bord : participations et offert, côte à côte
+        $page = $this->client->request('GET', '/admin/carnet');
+        self::assertStringContainsString('3 personnes, comprises dans le chiffre d\'affaires', $page->text());
+        self::assertStringContainsString('3 articles au prix de vente, hors chiffre d\'affaires', $page->text());
     }
 
     public function testOrdersExportGivesTheTable(): void
@@ -238,16 +263,17 @@ class LogbookExportTest extends WebTestCase
      * @param array<string, int> $items
      * @param bool|int           $card  true : carte ; montant : espèces + carte
      */
-    private function place(array $items, ?int $cash = null, int $returns = 0, ?string $note = null, bool|int $card = false): Order
+    private function place(array $items, ?int $cash = null, int $returns = 0, ?string $note = null, bool|int $card = false, bool $offered = false, int $participants = 0): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
             'number' => $this->number,
-            'paymentMethod' => \is_int($card) ? 'mixed' : ($card ? 'card' : 'cash'),
+            'paymentMethod' => $offered ? 'offered' : (\is_int($card) ? 'mixed' : ($card ? 'card' : 'cash')),
             'amountReceivedCents' => true === $card ? null : $cash,
             'cardCents' => \is_int($card) ? $card : null,
             'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q], array_keys($items), $items),
             'depositReturns' => $returns,
+            'participants' => $participants,
             'note' => $note,
         ];
         [$order] = self::getContainer()->get(OrderPlacement::class)->place(self::entityManager()->find(Device::class, $this->till->getId()), $payload);

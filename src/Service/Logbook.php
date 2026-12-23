@@ -20,6 +20,7 @@ final class Logbook
 {
     /** Ventes d'un article qui n'existe plus en base. */
     public const OTHER_CATEGORY = 'Autre';
+    public const PARTICIPATION_CATEGORY = 'Participation APE';
 
     public function __construct(
         private readonly OrderRepository $orders,
@@ -31,7 +32,7 @@ final class Logbook
     /**
      * @return array{
      *     orders: list<Order>,
-     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, mixedCount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, glassesBrought: int, tableOrders: int, tableRevenue: int},
+     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, mixedCount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, glassesBrought: int, tableOrders: int, tableRevenue: int, participationPersons: int, participationAmount: int, offeredOrders: int, offeredArticles: int, offeredValue: int},
      *     tills: array<string, array{name: string|null, orders: int, cashExpected: int, card: int, shortfall: int}>,
      *     shortfalls: list<array{order: Order, missing: int}>,
      *     articles: list<array{name: string, category: string, archived: bool, formula: bool, sold: int, revenue: int, initial: int|null, remaining: int|null, unit: string|null, portionsPerUnit: int|null}>,
@@ -41,7 +42,7 @@ final class Logbook
     public function summarize(Event $event): array
     {
         $orders = $this->orders->findForEvent($event);
-        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'mixedCount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'glassesBrought' => 0, 'tableOrders' => 0, 'tableRevenue' => 0];
+        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'mixedCount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'glassesBrought' => 0, 'tableOrders' => 0, 'tableRevenue' => 0, 'participationPersons' => 0, 'participationAmount' => 0, 'offeredOrders' => 0, 'offeredArticles' => 0, 'offeredValue' => 0];
         $tills = [];
         $shortfalls = [];
         $sold = [];
@@ -60,11 +61,15 @@ final class Logbook
             ++$tills[$letter]['orders'];
 
             $totals['glassesBrought'] += $order->getGlassesBrought();
+            // Offert · membre APE : hors chiffre d'affaires (lignes à 0 €), valeur au prix de vente à part
+            $offered = PaymentMethod::Offered === $order->getPaymentMethod();
+            $totals['offeredOrders'] += $offered ? 1 : 0;
+            $totals['offeredValue'] += $order->getOfferedCents();
             $hasArticle = false;
             $articlesRevenue = 0;
             foreach ($order->getLines() as $line) {
                 match ($line->getKind()) {
-                    LineKind::Article => $totals['revenue'] += $line->getTotalCents(),
+                    LineKind::Article, LineKind::Participation => $totals['revenue'] += $line->getTotalCents(),
                     LineKind::Deposit => $totals['depositsIn'] += $line->getTotalCents(),
                     LineKind::DepositReturn => $totals['depositsOut'] -= $line->getTotalCents(),
                 };
@@ -74,8 +79,16 @@ final class Logbook
                     LineKind::DepositReturn => -$line->getQuantity(),
                     default => 0,
                 };
+                // Participation APE : personnes et montant, comptés aussi dans le chiffre d'affaires
+                if (LineKind::Participation === $line->getKind()) {
+                    $hasArticle = true;
+                    $totals['participationPersons'] += $line->getQuantity();
+                    $totals['participationAmount'] += $line->getTotalCents();
+                    $articlesRevenue += $line->getTotalCents();
+                }
                 if (LineKind::Article === $line->getKind()) {
                     $hasArticle = true;
+                    $totals['offeredArticles'] += $offered ? $line->getQuantity() : 0;
                     $key = self::articleKey($line);
                     $sold[$key] ??= ['quantity' => 0, 'revenue' => 0, 'label' => $line->getLabel(), 'category' => $line->getProduct()?->getCategory() ?? self::OTHER_CATEGORY];
                     $sold[$key]['quantity'] += $line->getQuantity();
@@ -83,7 +96,8 @@ final class Logbook
                     $articlesRevenue += $line->getTotalCents();
                 }
             }
-            $withArticles += $hasArticle ? 1 : 0;
+            // Panier moyen : ce que paient les clients, sans les commandes offertes
+            $withArticles += $hasArticle && !$offered ? 1 : 0;
             // Service à table : chiffre d'affaires hors consignes, boissons de la commande comprises
             if (null !== $order->getTableNumber()) {
                 ++$totals['tableOrders'];
@@ -94,8 +108,8 @@ final class Logbook
             $method = $order->getPaymentMethod();
             $card = $order->getCardCents();
             $cashDue = $order->getCashDueCents();
-            $totals['cardCount'] += PaymentMethod::Cash === $method ? 0 : 1;
-            $totals['cashCount'] += PaymentMethod::Card === $method ? 0 : 1;
+            $totals['cardCount'] += \in_array($method, [PaymentMethod::Card, PaymentMethod::CashAndCard], true) ? 1 : 0;
+            $totals['cashCount'] += \in_array($method, [PaymentMethod::Cash, PaymentMethod::CashAndCard], true) ? 1 : 0;
             $totals['mixedCount'] += PaymentMethod::CashAndCard === $method ? 1 : 0;
             $totals['cardAmount'] += $card;
             $tills[$letter]['card'] += $card;
@@ -119,13 +133,19 @@ final class Logbook
         ksort($tills);
         $articles = $this->articles($event, $sold);
 
+        $categories = self::categories($articles);
+        // Les catégories se somment au chiffre d'affaires : la participation y a sa propre ligne
+        if ($totals['participationPersons'] > 0) {
+            $categories[] = ['name' => self::PARTICIPATION_CATEGORY, 'sold' => $totals['participationPersons'], 'revenue' => $totals['participationAmount']];
+        }
+
         return [
             'orders' => $orders,
             'totals' => $totals,
             'tills' => $tills,
             'shortfalls' => $shortfalls,
             'articles' => $articles,
-            'categories' => self::categories($articles),
+            'categories' => $categories,
         ];
     }
 

@@ -116,15 +116,23 @@ final class DevBrunoFixturesCommand extends Command
         $this->exampleMenu->load($event);
         // Consigne d'un euro sur le jus de fruits : « Caisse / 11. Verre rapporté »
         $event->setDepositCents(100);
+        // Participation APE de 5 € : « Caisse / 14. Participation APE »
+        $event->setParticipationCents(500);
         $this->entityManager->getRepository(Product::class)->findOneBy(['event' => $event, 'name' => 'Jus de fruits'])?->setHasDeposit(true);
         $this->entityManager->flush();
 
         // La caisse en dernier : bin/bruno la donne à « Appairage / 1. Échanger le code »
-        return $this->createDevices($event, [
+        $created = $this->createDevices($event, [
             [DeviceRole::Kitchen, 'Cuisine Bruno'],
             [DeviceRole::Display, 'Arrivées Bruno'],
             [DeviceRole::Till, 'Caisse Bruno'],
         ]);
+        // « Offert · membre APE » en plus et participations : « Caisse / 13. Offert », « Caisse / 14. Participation APE »,
+        // « Refus / 21. Offert avec retour de consigne » ; la caisse Boissons ne les encaisse pas (« Refus / 22 »)
+        $created[2][0]->setPaymentMethods([...PaymentMethod::defaults(), PaymentMethod::Offered])->setTakesParticipations(true);
+        $this->entityManager->flush();
+
+        return $created;
     }
 
     /** @return list<array{Device, string}>|null */

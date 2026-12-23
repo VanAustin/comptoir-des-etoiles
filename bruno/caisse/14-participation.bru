@@ -1,0 +1,63 @@
+meta {
+  name: 14. Participation APE
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{deviceToken}}
+}
+
+body:json {
+  {
+    "uuid": "{{participationUuid}}",
+    "number": {{nextNumber}},
+    "paymentMethod": "cash",
+    "lines": [],
+    "participants": 3,
+    "amountReceivedCents": 2000
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("participationUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("la commande est créée (201)", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("une ligne « participation » de 3 personnes au prix de l'événement, servie tout de suite", function () {
+    const line = res.body.lines.find((l) => l.kind === "participation");
+    expect(line.quantity).to.equal(3);
+    expect(line.totalCents).to.equal(1500);
+    expect(res.body.totalCents).to.equal(1500);
+    expect(res.body.changeCents).to.equal(500);
+    expect(res.body.status).to.equal("served");
+  });
+}
+
+docs {
+  Participation APE payée à l'entrée pour une famille de 3 : aucun article, seulement « participants ». Le prix (5 €) est lu sur l'événement, jamais envoyé par la tablette. La Caisse Bruno encaisse les participations.
+}

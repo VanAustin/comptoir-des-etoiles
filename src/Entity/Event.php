@@ -32,6 +32,13 @@ class Event
     private int $depositCents = 0;
 
     /**
+     * Participation APE par personne, en centimes ; 0 = pas de participation. Un membre la paie
+     * pour lui et sa famille, puis ses consommations sont offertes (tampon sur la main).
+     */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $participationCents = 0;
+
+    /**
      * Sans cuisine (stand de Noël…) : toute commande est servie au comptoir,
      * seules les tablettes caisse fonctionnent.
      */
@@ -128,6 +135,18 @@ class Event
     public function setDepositCents(int $depositCents): static
     {
         $this->depositCents = $depositCents;
+
+        return $this;
+    }
+
+    public function getParticipationCents(): int
+    {
+        return $this->participationCents;
+    }
+
+    public function setParticipationCents(int $participationCents): static
+    {
+        $this->participationCents = $participationCents;
 
         return $this;
     }

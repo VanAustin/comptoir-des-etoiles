@@ -1,0 +1,54 @@
+meta {
+  name: 21. Offert avec retour de consigne
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+body:json {
+  {
+    "uuid": "{{badOfferedUuid}}",
+    "number": 9994,
+    "paymentMethod": "offered",
+    "lines": [{ "productId": {{depositProductId}}, "quantity": 1 }],
+    "depositReturns": 1
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("badOfferedUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("refusé (422) : un retour de consigne se rend en espèces", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.error).to.include("retour de consigne");
+  });
+}
+
+docs {
+  « Offert » ne rend pas d'argent : un retour de consigne s'encaisse à part, en espèces. Hors ligne, la commande serait gardée telle quelle.
+}

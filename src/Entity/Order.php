@@ -58,6 +58,10 @@ class Order
     #[ORM\Column(options: ['default' => 0])]
     private int $cardCents = 0;
 
+    /** « Offert · membre APE » : valeur des articles au prix de vente, en centimes (rien d'encaissé). */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $offeredCents = 0;
+
     /** Total recalculé par le serveur, en centimes. */
     #[ORM\Column]
     private int $totalCents = 0;
@@ -163,6 +167,18 @@ class Order
     public function getPaymentMethod(): PaymentMethod
     {
         return $this->paymentMethod;
+    }
+
+    public function getOfferedCents(): int
+    {
+        return $this->offeredCents;
+    }
+
+    public function setOfferedCents(int $offeredCents): static
+    {
+        $this->offeredCents = $offeredCents;
+
+        return $this;
     }
 
     public function getCardCents(): int

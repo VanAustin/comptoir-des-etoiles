@@ -50,6 +50,7 @@ class TillController extends AbstractController
                 'name' => $event->getName(),
                 'date' => $event->getDate()->format('Y-m-d'),
                 'depositCents' => $event->getDepositCents(),
+                'participationCents' => $event->getParticipationCents(),
                 // Sans cuisine : pas de remarque ni de suivi des commandes à la caisse
                 'withKitchen' => $event->hasKitchen(),
                 // Bouton « Table » dans le panier (Loto)
@@ -58,6 +59,8 @@ class TillController extends AbstractController
             'tillLetter' => $device->getTillLetter(),
             // Poste de vente : pas de grand numéro à la fin (cartons, jetons…)
             'directSale' => $device->isDirectSale(),
+            // Bouton « Participation APE » du panier, avec event.participationCents
+            'takesParticipations' => $device->takesParticipations(),
             // Moyens de paiement acceptés par cette caisse, seuls proposés au paiement
             'paymentMethods' => array_map(static fn (PaymentMethod $m): string => $m->value, $device->getPaymentMethods()),
             // « Espèces seulement », rappelé en haut de la caisse ; null : moyens par défaut
@@ -91,7 +94,7 @@ class TillController extends AbstractController
 
     /**
      * Enregistre une commande. Corps attendu :
-     * {"uuid", "number", "paymentMethod" (cash, card, mixed), "amountReceivedCents", "cardCents" (mixed), "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
+     * {"uuid", "number", "paymentMethod" (cash, card, mixed, offered), "amountReceivedCents", "cardCents" (mixed), "lines": [{"productId", "quantity", "glassesBrought"}], "depositReturns", "createdAt"}.
      * Prix et totaux éventuellement envoyés sont ignorés.
      */
     #[Route('/api/orders', name: 'api_orders_create', methods: ['POST'])]
@@ -125,6 +128,7 @@ class TillController extends AbstractController
             'totalCents' => $order->getTotalCents(),
             'amountReceivedCents' => $order->getAmountReceivedCents(),
             'cardCents' => $order->getCardCents(),
+            'offeredCents' => $order->getOfferedCents(),
             'changeCents' => $order->getChangeCents(),
             // Billets et pièces à rendre, calculés par le serveur (référence pour la caisse)
             'changeBreakdown' => $order->getChangeCents() > 0 ? Money::changeBreakdown((int) $order->getChangeCents()) : null,

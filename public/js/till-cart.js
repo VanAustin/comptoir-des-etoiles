@@ -9,6 +9,8 @@ export class Cart {
     /** @type {Map<number, number>} quantité par identifiant d'article, dans l'ordre d'ajout */
     this.quantities = new Map();
     this.depositReturns = 0;
+    /** Participation APE : nombre de personnes (prix lu sur l'événement) */
+    this.participants = 0;
     /** @type {Map<number, number>} verres rapportés par article avec consigne (consigne non facturée) */
     this.glasses = new Map();
   }
@@ -61,14 +63,19 @@ export class Cart {
     this.depositReturns = Math.min(MAX_QUANTITY, Math.max(0, this.depositReturns + delta));
   }
 
+  changeParticipants(delta) {
+    this.participants = Math.min(MAX_QUANTITY, Math.max(0, this.participants + delta));
+  }
+
   isEmpty() {
-    return this.quantities.size === 0 && this.depositReturns === 0;
+    return this.quantities.size === 0 && this.depositReturns === 0 && this.participants === 0;
   }
 
   clear() {
     this.quantities.clear();
     this.glasses.clear();
     this.depositReturns = 0;
+    this.participants = 0;
   }
 
   /** Retire les articles qui ne sont plus au menu (menu rechargé). */
@@ -81,6 +88,10 @@ export class Cart {
     // Pas de consigne, ou caisse sans espèces : rien à rendre
     if (menu.depositCents === 0 || (menu.paymentMethods && !menu.paymentMethods.includes("cash"))) {
       this.depositReturns = 0;
+    }
+    // Plus de participation, ou caisse qui ne l'encaisse plus
+    if (menu.participationCents === 0 || !menu.takesParticipations) {
+      this.participants = 0;
     }
     for (const id of this.glasses.keys()) {
       if (menu.depositCents === 0 || !menu.byId.get(id)?.hasDeposit) {
@@ -96,6 +107,9 @@ export class Cart {
   lines(menu) {
     const lines = [];
     let deposits = 0;
+    if (this.participants > 0) {
+      lines.push({ kind: "participation", label: "Participation APE", unitPriceCents: menu.participationCents, quantity: this.participants });
+    }
     for (const [id, quantity] of this.quantities) {
       const product = menu.byId.get(id);
       const deposit = product.hasDeposit && menu.depositCents > 0;
@@ -120,6 +134,11 @@ export class Cart {
 
   hasKitchenItem(menu) {
     return [...this.quantities.keys()].some((id) => menu.byId.get(id)?.goesToKitchen);
+  }
+
+  /** Participation APE dans le panier : elle se paie, jamais offerte. */
+  hasParticipation() {
+    return this.participants > 0;
   }
 
   /** Au moins un article remis au comptoir (boissons…), hors consigne. */
@@ -174,6 +193,7 @@ export function indexMenu(data) {
   return {
     ...data,
     depositCents: data.event.depositCents,
+    participationCents: data.event.participationCents ?? 0,
     byId: new Map(data.products.map((product) => [product.id, product])),
   };
 }

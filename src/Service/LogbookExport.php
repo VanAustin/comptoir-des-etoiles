@@ -6,7 +6,6 @@ use App\Entity\Event;
 use App\Entity\Order;
 use App\Enum\LineKind;
 use App\Enum\OrderStatus;
-use App\Enum\PaymentMethod;
 use App\Menu\PurchaseUnit;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -20,7 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class LogbookExport
 {
     private const BOM = "\u{FEFF}";
-    private const LINE_KINDS = ['article' => 'Article', 'consigne' => 'Consigne', 'retour_consigne' => 'Retour de consigne'];
+    private const LINE_KINDS = ['article' => 'Article', 'consigne' => 'Consigne', 'retour_consigne' => 'Retour de consigne', 'participation' => 'Participation APE'];
 
     public function __construct(
         private readonly Logbook $logbook,
@@ -36,18 +35,21 @@ final class LogbookExport
      */
     public function orders(Event $event): string
     {
-        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés', 'Part espèces (€)', 'Part carte (€)']];
+        $rows = [['Numéro', 'Caisse', 'Date', 'Heure', 'Paiement', 'Articles', 'Chiffre d\'affaires (€)', 'Consignes encaissées (€)', 'Consignes rendues (€)', 'Total encaissé (€)', 'Reçu en espèces (€)', 'Rendu (€)', 'Écart de caisse (€)', 'Remarque', 'Table', 'Verres rapportés', 'Part espèces (€)', 'Part carte (€)', 'Valeur offerte (€)', 'Participations (personnes)']];
 
         foreach ($this->activeOrders($event) as $order) {
-            $revenue = $depositsIn = $depositsOut = 0;
+            $revenue = $depositsIn = $depositsOut = $participants = 0;
             $articles = [];
             foreach ($order->getLines() as $line) {
                 match ($line->getKind()) {
-                    LineKind::Article => $revenue += $line->getTotalCents(),
+                    LineKind::Article, LineKind::Participation => $revenue += $line->getTotalCents(),
                     LineKind::Deposit => $depositsIn += $line->getTotalCents(),
                     LineKind::DepositReturn => $depositsOut -= $line->getTotalCents(),
                 };
-                if (LineKind::Article === $line->getKind()) {
+                if (LineKind::Participation === $line->getKind()) {
+                    $participants += $line->getQuantity();
+                }
+                if (\in_array($line->getKind(), [LineKind::Article, LineKind::Participation], true)) {
                     $articles[] = $line->getQuantity().' × '.$line->getLabel();
                 }
             }
@@ -69,6 +71,9 @@ final class LogbookExport
                 // Chaque part dans sa colonne : la somme des deux est le total encaissé
                 self::euros($order->getCashDueCents()),
                 self::euros($order->getCardCents()),
+                // Offert · membre APE : valeur au prix de vente, hors chiffre d'affaires
+                self::euros($order->getOfferedCents()),
+                (string) $participants,
             ];
         }
 

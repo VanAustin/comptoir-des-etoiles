@@ -69,6 +69,10 @@ class Device implements UserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $directSale = false;
 
+    /** Caisse qui encaisse la participation APE (l'entrée) : bouton « Participation APE » dans le panier. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $takesParticipations = false;
+
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $tokenHash = null;
 
@@ -177,10 +181,13 @@ class Device implements UserInterface
         return $this;
     }
 
-    /** « Espèces seulement », « Espèces, Carte »… ; null : moyens par défaut, rien à signaler. */
+    /**
+     * « Espèces seulement », « Espèces, carte »… ; null : moyens par défaut, rien à signaler.
+     * « Offert » n'y figure pas : son bouton suffit, l'étiquette ne parle que de l'argent.
+     */
     public function getPaymentMethodsLabel(): ?string
     {
-        $methods = $this->getPaymentMethods();
+        $methods = array_values(array_filter($this->getPaymentMethods(), static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m));
         if ($methods === PaymentMethod::defaults()) {
             return null;
         }
@@ -188,7 +195,7 @@ class Device implements UserInterface
         if (1 === \count($methods)) {
             return $methods[0]->label().' seulement';
         }
-        $labels = array_map(static fn (PaymentMethod $m): string => mb_strtolower($m->label()), $methods);
+        $labels = array_map(static fn (PaymentMethod $m): string => mb_lcfirst($m->label()), $methods);
 
         return mb_ucfirst(implode(', ', $labels));
     }
@@ -206,6 +213,18 @@ class Device implements UserInterface
     public function setDirectSale(bool $directSale): static
     {
         $this->directSale = $directSale;
+
+        return $this;
+    }
+
+    public function takesParticipations(): bool
+    {
+        return $this->takesParticipations;
+    }
+
+    public function setTakesParticipations(bool $takesParticipations): static
+    {
+        $this->takesParticipations = $takesParticipations;
 
         return $this;
     }
