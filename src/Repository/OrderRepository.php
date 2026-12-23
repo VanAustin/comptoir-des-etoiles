@@ -98,14 +98,16 @@ class OrderRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('o')
             ->where('o.event = :event')
             ->setParameter('event', $event);
-        // Vue de la caisse : seulement ses commandes
+        // Vue de la caisse : seulement ses commandes, avec leurs lignes (détail de chaque commande)
         if (null !== $tillLetter) {
-            $query->andWhere('o.tillLetter = :letter')->setParameter('letter', $tillLetter);
+            $query->addSelect('l')->leftJoin('o.lines', 'l')
+                ->andWhere('o.tillLetter = :letter')->setParameter('letter', $tillLetter);
         }
 
         return $query
             ->orderBy('o.createdAt', 'ASC')
             ->addOrderBy('o.id', 'ASC')
+            ->addOrderBy(null !== $tillLetter ? 'l.id' : 'o.id', 'ASC')
             ->getQuery()
             ->getResult();
     }

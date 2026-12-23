@@ -20,6 +20,8 @@ export class TillTracking {
   constructor({ onOpen, onClose, onFatal, onData = () => {}, onReachable = () => {}, lane = new Lane() }) {
     this.orders = [];
     this.mine = [];
+    /** Commandes dont le détail est ouvert, gardées d'une interrogation à l'autre. */
+    this.expanded = new Set();
     this.clockOffset = 0;
     this.loaded = false;
     /** Service à table : filtre « À table » proposé, et activé ou non. */
@@ -167,6 +169,38 @@ export class TillTracking {
       late ? el("span", { class: "track-late", text: "En retard" }) : null,
       // À table, le libellé « Partie · table 304 · 20 h 14 » donne déjà la table
       order.tableNumber != null && order.status !== "served" ? el("span", { class: "tag tag-table", text: `Table ${order.tableNumber}` }) : null,
+      order.lines?.length ? this.detailToggle(order) : null,
+      order.lines?.length && this.expanded.has(order.uuid) ? this.detail(order) : null,
+    ]);
+  }
+
+  /** « Détail » : articles de la commande, sans prix, ouverts ou fermés d'un appui. */
+  detailToggle(order) {
+    const open = this.expanded.has(order.uuid);
+    return el("button", {
+      class: "btn btn-small track-toggle",
+      text: open ? "Masquer" : "Détail",
+      attrs: { type: "button", "aria-expanded": String(open), "aria-label": `${open ? "Masquer" : "Afficher"} le détail de ${order.displayNumber}` },
+      on: {
+        click: () => {
+          if (!this.expanded.delete(order.uuid)) {
+            this.expanded.add(order.uuid);
+          }
+          this.renderPanel();
+        },
+      },
+    });
+  }
+
+  detail(order) {
+    const withKitchen = order.lines.some((line) => line.kitchen);
+    return el("div", { class: "track-detail" }, [
+      el("ul", { class: "track-lines" }, order.lines.map((line) => el("li", {}, [
+        el("span", { text: `${line.quantity} × ${line.label}` }),
+        // Sans cuisine, tout est remis à l'encaissement : la mention n'apprend rien
+        withKitchen ? el("span", { class: line.kitchen ? "dest" : "dest dest-counter", text: line.kitchen ? "cuisine" : "à remettre" }) : null,
+      ]))),
+      order.note ? el("p", { class: "track-note", text: `Remarque : ${order.note}` }) : null,
     ]);
   }
 }

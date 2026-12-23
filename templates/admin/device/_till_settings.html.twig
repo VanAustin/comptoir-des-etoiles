@@ -10,6 +10,7 @@
     {% if errors.categories is defined %}<p class="field-error" id="categories-error">{{ errors.categories }}</p>{% endif %}
 </fieldset>
 <div class="field">
-    <label class="check"><input type="checkbox" name="direct_sale" value="1" {{ values.direct_sale ? 'checked' }} aria-describedby="direct-sale-help"> Vente directe</label>
-    <p class="field-help" id="direct-sale-help">Pas de numéro à donner au client (cartons, jetons…) : après l'encaissement, la caisse affiche « Vente enregistrée » et revient seule à la grille, sauf s'il y a de la monnaie à rendre.</p>
+    <label class="check"><input type="checkbox" name="direct_sale" value="1" {{ values.direct_sale ? 'checked' }} aria-describedby="direct-sale-help"> Vente directe (cartons, jetons, billetterie)</label>
+    <p class="field-help" id="direct-sale-help">À cocher seulement pour une caisse qui remet tout de suite ce qu'elle vend, sans numéro à donner au client : cartons du loto, jetons, billets d'entrée. Après l'encaissement, la caisse affiche « Vente enregistrée » et revient seule à la grille, sauf s'il y a de la monnaie à rendre.</p>
+    <p class="field-help"><strong>Ne la cochez pas pour la buvette ni la restauration :</strong> la caisse n'afficherait plus la colonne « À remettre au comptoir » (boissons à donner au client après l'encaissement).</p>
 </div>
