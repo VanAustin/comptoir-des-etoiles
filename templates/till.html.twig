@@ -88,9 +88,11 @@
                     <p class="big num" id="pay-total"></p>
                 </div>
 
-                <div class="row segmented" role="group" aria-label="Moyen de paiement">
+                <div class="row segmented pay-methods" role="group" aria-label="Moyen de paiement">
                     <button type="button" class="btn" data-method="cash" aria-pressed="true">Espèces</button>
                     <button type="button" class="btn" data-method="card" aria-pressed="false">Carte bancaire</button>
+                    {# Une partie en espèces, le reste au terminal #}
+                    <button type="button" class="btn" data-method="mixed" aria-pressed="false">Espèces + carte</button>
                 </div>
 
                 <div id="pay-cash">
@@ -111,6 +113,7 @@
                         <button type="button" class="btn btn-small" id="pay-clear">Effacer</button>
                     </div>
                     <p class="lede" id="pay-cash-help">Touchez les billets et pièces donnés par le client, ou « Compte juste ».</p>
+                    <p class="lede" id="pay-mixed-help" hidden>Touchez les billets et pièces donnés par le client : le reste se passe au terminal de carte.</p>
                 </div>
                 <p class="lede" id="pay-card-help" hidden>Passez la carte sur votre terminal, puis validez ici une fois le paiement accepté.</p>
                 <p class="lede" id="pay-refund-help" hidden>Le client rend des gobelets : rendez-lui l'argent en espèces.</p>

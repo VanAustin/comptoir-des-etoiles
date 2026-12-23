@@ -113,6 +113,20 @@ class LogbookTest extends KernelTestCase
         self::assertSame(450, $totals['basket'], 'le retour de consigne seul ne compte pas dans le panier moyen');
     }
 
+    public function testCashAndCardIsSplitBetweenBothColumns(): void
+    {
+        $this->place('A', ['Duo' => 2], cash: 400, card: 500);    // 9,00 : 4,00 espèces + 5,00 carte
+        $this->place('A', ['Crêpe' => 1], cash: 200);              // 2,00
+        $this->place('A', ['Crêpe' => 1], card: true);             // 2,00
+
+        $summary = $this->summary();
+        $totals = $summary['totals'];
+
+        self::assertSame([2, 600, 2, 700, 1], [$totals['cashCount'], $totals['cashAmount'], $totals['cardCount'], $totals['cardAmount'], $totals['mixedCount']]);
+        self::assertSame($totals['revenue'], $totals['cashAmount'] + $totals['cardAmount'], 'chaque euro compté une fois');
+        self::assertSame(['name' => 'Caisse A', 'orders' => 3, 'cashExpected' => 600, 'card' => 700, 'shortfall' => 0], $summary['tills']['A']);
+    }
+
     public function testExpectedCashPerTillDeductsChangeAndRefunds(): void
     {
         $this->place('A', ['Crêpe' => 1], cash: 500);            // 2,00 gardés, 3,00 rendus
@@ -208,19 +222,23 @@ class LogbookTest extends KernelTestCase
     /**
      * @param array<string, int> $items
      * @param array<string, int> $glasses verres rapportés par article
+     * @param bool|int           $card    true : carte ; montant : espèces + carte
      */
-    private function place(string $letter, array $items, ?int $cash = null, bool $card = false, int $returns = 0, bool $offline = false, array $glasses = []): Order
+    private function place(string $letter, array $items, ?int $cash = null, bool|int $card = false, int $returns = 0, bool $offline = false, array $glasses = []): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
             'number' => $this->number,
-            'paymentMethod' => $card ? 'card' : 'cash',
+            'paymentMethod' => \is_int($card) ? 'mixed' : ($card ? 'card' : 'cash'),
             'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q, 'glassesBrought' => $glasses[$name] ?? 0], array_keys($items), $items),
             'depositReturns' => $returns,
             'offline' => $offline,
         ];
-        if (!$card) {
+        if (true !== $card) {
             $payload['amountReceivedCents'] = $cash;
+        }
+        if (\is_int($card)) {
+            $payload['cardCents'] = $card;
         }
         [$order] = self::getContainer()->get(OrderPlacement::class)->place($this->tills[$letter], $payload);
 

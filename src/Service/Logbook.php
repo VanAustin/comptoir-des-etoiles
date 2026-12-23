@@ -31,7 +31,7 @@ final class Logbook
     /**
      * @return array{
      *     orders: list<Order>,
-     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, glassesBrought: int, tableOrders: int, tableRevenue: int},
+     *     totals: array{orders: int, cancelled: int, revenue: int, basket: int|null, cashCount: int, cashAmount: int, cardCount: int, cardAmount: int, mixedCount: int, depositsIn: int, depositsOut: int, depositBalance: int, cupsNotReturned: int|null, glassesBrought: int, tableOrders: int, tableRevenue: int},
      *     tills: array<string, array{name: string|null, orders: int, cashExpected: int, card: int, shortfall: int}>,
      *     shortfalls: list<array{order: Order, missing: int}>,
      *     articles: list<array{name: string, category: string, archived: bool, formula: bool, sold: int, revenue: int, initial: int|null, remaining: int|null, unit: string|null, portionsPerUnit: int|null}>,
@@ -41,7 +41,7 @@ final class Logbook
     public function summarize(Event $event): array
     {
         $orders = $this->orders->findForEvent($event);
-        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'glassesBrought' => 0, 'tableOrders' => 0, 'tableRevenue' => 0];
+        $totals = ['orders' => 0, 'cancelled' => 0, 'revenue' => 0, 'basket' => null, 'cashCount' => 0, 'cashAmount' => 0, 'cardCount' => 0, 'cardAmount' => 0, 'mixedCount' => 0, 'depositsIn' => 0, 'depositsOut' => 0, 'depositBalance' => 0, 'cupsNotReturned' => null, 'glassesBrought' => 0, 'tableOrders' => 0, 'tableRevenue' => 0];
         $tills = [];
         $shortfalls = [];
         $sold = [];
@@ -90,16 +90,21 @@ final class Logbook
                 $totals['tableRevenue'] += $articlesRevenue;
             }
 
-            $total = $order->getTotalCents();
-            if (PaymentMethod::Card === $order->getPaymentMethod()) {
-                ++$totals['cardCount'];
-                $totals['cardAmount'] += $total;
-                $tills[$letter]['card'] += $total;
+            // Espèces + carte : chaque part dans sa colonne, la commande comptée des deux côtés
+            $method = $order->getPaymentMethod();
+            $card = $order->getCardCents();
+            $cashDue = $order->getCashDueCents();
+            $totals['cardCount'] += PaymentMethod::Cash === $method ? 0 : 1;
+            $totals['cashCount'] += PaymentMethod::Card === $method ? 0 : 1;
+            $totals['mixedCount'] += PaymentMethod::CashAndCard === $method ? 1 : 0;
+            $totals['cardAmount'] += $card;
+            $tills[$letter]['card'] += $card;
+            if (PaymentMethod::Card === $method) {
                 continue;
             }
-            ++$totals['cashCount'];
+            $total = $cashDue;
             $totals['cashAmount'] += $total;
-            // Ce qui reste dans la caisse : le total, ou moins si le client a payé moins (commande hors ligne)
+            // Ce qui reste dans la caisse : la part espèces, ou moins si le client a payé moins (commande hors ligne)
             $received = $order->getAmountReceivedCents() ?? $total;
             $tills[$letter]['cashExpected'] += min($received, $total);
             if ($received < $total) {

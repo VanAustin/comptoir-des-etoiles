@@ -20,7 +20,7 @@ Passé ce délai, ou après l'activation d'un autre événement, la commande pas
 1. Dans l'administration, **Carnet de bord** : bloc **Par caisse**, colonne **Espèces attendues**. Ce montant est *hors fond de caisse*, consignes comprises, monnaie rendue déduite.
 2. Comptez les espèces de chaque caisse, retirez le fond de caisse noté à l'installation, et comparez.
 3. La colonne **Écart** signale les commandes encaissées hors ligne avec un montant reçu inférieur au total (prix modifié pendant la coupure, ou erreur de saisie). Un écart inexpliqué se note dans le compte rendu.
-4. Les paiements par carte se rapprochent avec le relevé de chaque terminal de paiement : colonne **Carte** de la caisse qui l'utilise (au Loto, le terminal des cartons avec la caisse Cartons, celui de la buvette avec les caisses de la buvette). Le Carnet de bord donne aussi le total carte.
+4. Une commande « espèces + carte » compte sa part espèces dans la caisse et sa part carte dans la colonne **Carte**. Les paiements par carte se rapprochent avec le relevé de chaque terminal de paiement : colonne **Carte** de la caisse qui l'utilise (au Loto, le terminal des cartons avec la caisse Cartons, celui de la buvette avec les caisses de la buvette). Le Carnet de bord donne aussi le total carte.
 5. Consignes : le Carnet de bord donne les consignes encaissées, rendues, le solde, le nombre d'écocups encore dehors et de verres rapportés. Ce solde n'est pas du chiffre d'affaires.
 
 ## 3. Exporter le bilan

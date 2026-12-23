@@ -51,6 +51,13 @@ class Order
     #[ORM\Column(nullable: true)]
     private ?int $amountReceivedCents = null;
 
+    /**
+     * Part passée au terminal de carte, en centimes : le total pour une commande par carte,
+     * le reste après les espèces pour « Espèces + carte », 0 en espèces.
+     */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $cardCents = 0;
+
     /** Total recalculé par le serveur, en centimes. */
     #[ORM\Column]
     private int $totalCents = 0;
@@ -156,6 +163,24 @@ class Order
     public function getPaymentMethod(): PaymentMethod
     {
         return $this->paymentMethod;
+    }
+
+    public function getCardCents(): int
+    {
+        return $this->cardCents;
+    }
+
+    public function setCardCents(int $cardCents): static
+    {
+        $this->cardCents = $cardCents;
+
+        return $this;
+    }
+
+    /** Ce que la caisse doit garder en espèces pour cette commande : le total, moins la part carte. */
+    public function getCashDueCents(): int
+    {
+        return $this->totalCents - $this->cardCents;
     }
 
     public function getAmountReceivedCents(): ?int
@@ -313,7 +338,7 @@ class Order
 
     public function getChangeCents(): ?int
     {
-        return null === $this->amountReceivedCents ? null : $this->amountReceivedCents - $this->totalCents;
+        return null === $this->amountReceivedCents ? null : $this->amountReceivedCents - $this->getCashDueCents();
     }
 
     /** @return Collection<int, OrderLine> */

@@ -14,9 +14,10 @@ export function renderOutboxPanel(outbox) {
 function outboxRow(outbox, entry) {
   const blocked = entry.status === "blocked";
   const time = new Date(entry.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const payment = entry.paymentMethod === "card"
-    ? "carte"
-    : `espèces${entry.receivedCents !== null ? `, reçu ${formatEuros(entry.receivedCents)}` : ""}`;
+  const payment = {
+    card: "carte",
+    mixed: `espèces ${formatEuros(entry.receivedCents ?? 0)} + carte ${formatEuros(entry.cardCents ?? 0)}`,
+  }[entry.paymentMethod] ?? `espèces${entry.receivedCents !== null ? `, reçu ${formatEuros(entry.receivedCents)}` : ""}`;
 
   return el("li", { class: `track-row outbox-row${blocked ? " late" : " waiting"}` }, [
     el("span", { class: "track-number", text: entry.displayNumber }),

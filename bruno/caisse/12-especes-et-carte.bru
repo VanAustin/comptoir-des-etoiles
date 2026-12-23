@@ -1,0 +1,66 @@
+meta {
+  name: 12. Espèces + carte
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{deviceToken}}
+}
+
+body:json {
+  {
+    "uuid": "{{mixedUuid}}",
+    "number": {{nextNumber}},
+    "paymentMethod": "mixed",
+    "lines": [{ "productId": {{productId}}, "quantity": 1 }],
+    "amountReceivedCents": 1,
+    "cardCents": {{mixedCard}}
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("mixedUuid", uuid);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("nextNumber", res.body.number + 1);
+  }
+}
+
+tests {
+  test("la commande est créée (201)", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("1 centime en espèces, le reste par carte, sans monnaie", function () {
+    expect(res.body.paymentMethod).to.equal("mixed");
+    expect(res.body.amountReceivedCents + res.body.cardCents).to.equal(res.body.totalCents);
+    expect(res.body.changeCents).to.equal(0);
+  });
+}
+
+docs {
+  Une partie en espèces, le reste passé au terminal de carte : la somme doit faire exactement le total recalculé par le serveur. Le montant carte est calculé depuis le prix du premier article, lu par « 1. Menu ».
+}

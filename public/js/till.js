@@ -459,7 +459,8 @@ $("till-checkout").addEventListener("click", () => {
 function orderPayload() {
   return {
     paymentMethod: payment.method,
-    ...(payment.method === "cash" ? { amountReceivedCents: payment.receivedCents() } : {}),
+    ...(payment.method !== "card" ? { amountReceivedCents: payment.receivedCents() } : {}),
+    ...(payment.method === "mixed" ? { cardCents: payment.cardCents() } : {}),
     lines: cart.payloadLines(),
     depositReturns: cart.depositReturns,
     // Remarque pour la cuisine : le serveur la nettoie et l'ignore sans article cuisine
@@ -561,6 +562,7 @@ async function queueOrder(content) {
     totalCents: total,
     paymentMethod: content.paymentMethod,
     receivedCents: content.amountReceivedCents ?? null,
+    cardCents: content.cardCents ?? 0,
     kitchen: cart.hasKitchenItem(menu),
     counter: cart.hasCounterItem(menu),
     tableNumber: content.tableNumber ?? null,
@@ -634,7 +636,7 @@ function openDone(order) {
 /** Commande gardée dans la tablette : montants calculés ici, faute de réponse du serveur. */
 function showDoneOffline(entry) {
   const refund = entry.totalCents < 0;
-  const change = refund ? -entry.totalCents : Math.max(0, (entry.receivedCents ?? entry.totalCents) - entry.totalCents);
+  const change = refund ? -entry.totalCents : Math.max(0, (entry.receivedCents ?? entry.totalCents) + (entry.cardCents ?? 0) - entry.totalCents);
   openDone({
     lede: "Commande enregistrée sur la tablette",
     number: entry.displayNumber,

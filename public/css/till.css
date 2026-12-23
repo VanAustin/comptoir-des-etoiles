@@ -148,6 +148,13 @@ main.till { padding-block: 8px; }
 .big { font: 800 44px/1 var(--f-chiffres); text-align: center; margin: 0; }
 .segmented .btn[aria-pressed="true"] { border: 3px solid var(--renard); color: var(--renard-texte); }
 .exact { width: 100%; margin-bottom: 10px; }
+.pay-methods { display: grid; grid-template-columns: 1fr 1fr; }
+.pay-methods [data-method="mixed"] { grid-column: 1 / -1; }
+.change.card-rest { background: var(--sauge-fond); color: var(--encre); }
+.change.card-rest { grid-template-columns: minmax(0, 1fr) auto; }
+.change.card-rest .change-label { white-space: normal; line-height: 1.15; }
+.change.card-rest .change-amount { font-size: 32px; white-space: nowrap; }
+.change.card-rest .change-breakdown { min-width: 0; font: 400 15px/1.3 var(--f-texte); }
 .exact[aria-pressed="true"] { background: var(--or); border-color: var(--or); color: var(--or-encre); }
 /* Billets et pièces : chaque appui ajoute au montant reçu */
 .cash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }

@@ -120,7 +120,7 @@ class LogbookController extends AbstractController
             if (!$this->isCsrfTokenValid('order-cancel-'.$order->getId(), $request->getPayload()->getString('_token'))) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
-            $before = ['status' => $order->getStatus()->value, 'totalCents' => $order->getTotalCents(), 'paymentMethod' => $order->getPaymentMethod()->value];
+            $before = ['status' => $order->getStatus()->value, 'totalCents' => $order->getTotalCents(), 'paymentMethod' => $order->getPaymentMethod()->value, 'cardCents' => $order->getCardCents()];
             $order->setStatus(OrderStatus::Cancelled);
             $this->auditLogger->log('order.cancel', 'order:'.$order->getId().' '.$order->getDisplayNumber(), before: $before, after: ['status' => OrderStatus::Cancelled->value]);
             // La commande disparaît de la cuisine et des Arrivées, son stock revient au menu
@@ -157,6 +157,11 @@ class LogbookController extends AbstractController
             return 'Elle ne comptait que des gobelets rendus : reprenez l\'argent rendu si besoin.';
         }
 
-        return \sprintf('Rendez %s € au client %s si besoin.', Money::formatEuros($total), 'card' === $order->getPaymentMethod()->value ? 'par le terminal de carte' : 'en espèces');
+        $card = $order->getCardCents();
+        if ($card > 0 && $card < $total) {
+            return \sprintf('Rendez %s € en espèces et %s € par le terminal de carte au client si besoin.', Money::formatEuros($total - $card), Money::formatEuros($card));
+        }
+
+        return \sprintf('Rendez %s € au client %s si besoin.', Money::formatEuros($total), $card > 0 ? 'par le terminal de carte' : 'en espèces');
     }
 }

@@ -54,6 +54,18 @@ class LogbookExportTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testCashAndCardIsSplitInTheOrdersExport(): void
+    {
+        $this->login();
+        $this->place(['Crêpe' => 2], cash: 150, card: 250);
+
+        $row = $this->rows($this->download('/admin/carnet/export/commandes'))[1];
+
+        self::assertSame('Espèces + carte', $row[4]);
+        self::assertSame(['4,00', '1,50', '', ''], [$row[9], $row[10], $row[11], $row[12]], 'total, espèces reçues, ni rendu ni écart');
+        self::assertSame(['1,50', '2,50'], \array_slice($row, 16, 2));
+    }
+
     public function testOrdersExportOpensInFrenchExcel(): void
     {
         $this->login();
@@ -77,6 +89,7 @@ class LogbookExportTest extends WebTestCase
         self::assertSame('Table', $this->rows($csv)[0][14]);
         self::assertSame('', $row[14], 'commande au comptoir : pas de table');
         self::assertSame(['Verres rapportés', '0'], [$this->rows($csv)[0][15], $row[15]]);
+        self::assertSame([['Part espèces (€)', 'Part carte (€)'], ['6,50', '0,00']], [\array_slice($this->rows($csv)[0], 16, 2), \array_slice($row, 16, 2)]);
     }
 
     public function testOrdersExportGivesTheTable(): void
@@ -221,14 +234,18 @@ class LogbookExportTest extends WebTestCase
         return $rows;
     }
 
-    /** @param array<string, int> $items */
-    private function place(array $items, ?int $cash = null, int $returns = 0, ?string $note = null, bool $card = false): Order
+    /**
+     * @param array<string, int> $items
+     * @param bool|int           $card  true : carte ; montant : espèces + carte
+     */
+    private function place(array $items, ?int $cash = null, int $returns = 0, ?string $note = null, bool|int $card = false): Order
     {
         $payload = [
             'uuid' => \sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xFFFFFFFF), ++$this->number),
             'number' => $this->number,
-            'paymentMethod' => $card ? 'card' : 'cash',
-            'amountReceivedCents' => $card ? null : $cash,
+            'paymentMethod' => \is_int($card) ? 'mixed' : ($card ? 'card' : 'cash'),
+            'amountReceivedCents' => true === $card ? null : $cash,
+            'cardCents' => \is_int($card) ? $card : null,
             'lines' => array_map(fn (string $name, int $q) => ['productId' => $this->ids[$name], 'quantity' => $q], array_keys($items), $items),
             'depositReturns' => $returns,
             'note' => $note,
