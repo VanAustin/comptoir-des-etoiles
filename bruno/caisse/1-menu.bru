@@ -26,6 +26,9 @@ script:post-response {
   // Pour « 2. Créer une commande » : un article remis au comptoir
   const counterProduct = res.status === 200 ? res.body.products.find(function (p) { return !p.goesToKitchen && p.soldHere; }) : null;
   bru.setVar("counterProductId", counterProduct ? counterProduct.id : null);
+  // Pour « 11. Verre rapporté » : un article avec consigne
+  const depositProduct = res.status === 200 ? res.body.products.find(function (p) { return p.hasDeposit && p.soldHere; }) : null;
+  bru.setVar("depositProductId", depositProduct ? depositProduct.id : null);
   // Pour « 7. Menu inchangé (304) »
   bru.setVar("menuEtag", res.headers.etag);
 }

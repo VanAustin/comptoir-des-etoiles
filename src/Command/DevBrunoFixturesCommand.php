@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Entity\Device;
 use App\Entity\Event;
+use App\Entity\Product;
 use App\Enum\DeviceRole;
 use App\Repository\EventRepository;
 use App\Service\DevicePairing;
@@ -112,6 +113,10 @@ final class DevBrunoFixturesCommand extends Command
         $this->entityManager->flush();
         $this->events->activate($event);
         $this->exampleMenu->load($event);
+        // Consigne d'un euro sur le jus de fruits : « Caisse / 11. Verre rapporté »
+        $event->setDepositCents(100);
+        $this->entityManager->getRepository(Product::class)->findOneBy(['event' => $event, 'name' => 'Jus de fruits'])?->setHasDeposit(true);
+        $this->entityManager->flush();
 
         // La caisse en dernier : bin/bruno la donne à « Appairage / 1. Échanger le code »
         return $this->createDevices($event, [

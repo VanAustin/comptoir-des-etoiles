@@ -93,6 +93,11 @@ main.till { padding-block: 8px; }
   padding-block: 6px; border-bottom: 1px dashed var(--kraft);
 }
 .line > .price { min-width: 76px; text-align: right; }
+/* Écocup ou verre rapporté, sous la boisson */
+.glass-choice { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 2px; }
+.glass-choice .btn { min-height: var(--tactile); padding-inline: 6px; font-size: 14px; line-height: 1.15; }
+.glass-choice .btn[aria-pressed="true"] { background: var(--sauge-fond); border-color: var(--sauge-texte); color: var(--encre); }
+.glass-choice .btn:disabled { opacity: 1; cursor: default; }
 .line-consigne, .line-retour_consigne { color: var(--encre-douce); }
 .line .q { display: flex; align-items: center; gap: 4px; }
 .line .q button {
@@ -108,6 +113,7 @@ main.till { padding-block: 8px; }
   .line > span:first-child { align-self: end; font-weight: 700; line-height: 1.2; }
   .line > .q { grid-area: 1 / 2 / 3 / 3; }
   .line > .price { grid-area: 2 / 1; align-self: start; text-align: left; }
+  .line > .glass-choice { grid-area: 3 / 1 / 4 / 3; }
   .line .q.auto { min-width: 0; }
   /* Pas la place à côté du prix : la destination passe dessous, sans toucher le bouton − */
   .line > .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; padding-right: 4px; }

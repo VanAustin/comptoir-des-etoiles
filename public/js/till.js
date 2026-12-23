@@ -359,6 +359,7 @@ function renderCart() {
       el("span", { text: line.label }),
       quantity,
       el("span", { class: "price" }, [el("span", { class: "num", text: formatEuros(line.totalCents) }), destination]),
+      line.deposit ? glassChoice(line) : null,
     ]);
   });
 
@@ -373,6 +374,25 @@ function renderCart() {
   $("till-next").textContent = `N° ${menu.tillLetter}${nextNumber}`;
   $("till-checkout").disabled = cart.isEmpty();
   $("till-clear").disabled = cart.isEmpty();
+}
+
+/**
+ * Boisson avec consigne : écocup (consigne facturée) ou verre rapporté (non facturée).
+ * Une boisson : choix de l'un ou l'autre. Plusieurs : chaque appui fait passer une boisson de l'autre côté.
+ */
+function glassChoice(line) {
+  const cups = line.quantity - line.glasses;
+  const count = (n) => (line.quantity > 1 && n > 0 ? ` × ${n}` : "");
+  const choice = (text, pressed, action, enabled) => el("button", {
+    class: "btn btn-small",
+    text,
+    attrs: { type: "button", "aria-pressed": String(pressed), ...(enabled ? {} : { disabled: "" }) },
+    on: { click: () => { action(line.productId); render(); } },
+  });
+  return el("div", { class: "glass-choice", attrs: { role: "group", "aria-label": `Consigne : ${line.label}` } }, [
+    choice(`Écocup${count(cups)} + ${formatEuros(menu.depositCents * Math.max(cups, 1))}`, cups > 0, (id) => cart.takeCup(id), line.glasses > 0),
+    choice(`Verre rapporté${count(line.glasses)}`, line.glasses > 0, (id) => cart.bringGlass(id), cups > 0),
+  ]);
 }
 
 $("till-add-return").addEventListener("click", () => { cart.changeReturns(1); render(); });

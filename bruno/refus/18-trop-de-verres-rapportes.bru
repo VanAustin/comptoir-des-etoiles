@@ -1,0 +1,47 @@
+meta {
+  name: 18. Trop de verres rapportés
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+body:json {
+  {
+    "uuid": "{{badGlassUuid}}",
+    "number": 9997,
+    "paymentMethod": "card",
+    "lines": [{ "productId": {{depositProductId}}, "quantity": 3, "glassesBrought": 4 }]
+  }
+}
+
+script:pre-request {
+  const hex = "0123456789abcdef";
+  let uuid = "";
+  for (let i = 0; i < 36; i++) {
+    if ([8, 13, 18, 23].includes(i)) uuid += "-";
+    else if (i === 14) uuid += "4";
+    else if (i === 19) uuid += hex[8 + Math.floor(Math.random() * 4)];
+    else uuid += hex[Math.floor(Math.random() * 16)];
+  }
+  bru.setVar("badGlassUuid", uuid);
+}
+
+tests {
+  test("refusé (422)", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.error).to.include("verres rapportés");
+  });
+}
+
+docs {
+  Au plus un verre rapporté par boisson. Envoyée hors ligne, la commande serait acceptée avec ce nombre ramené à la quantité.
+}

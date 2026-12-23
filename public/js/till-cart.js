@@ -9,6 +9,8 @@ export class Cart {
     /** @type {Map<number, number>} quantité par identifiant d'article, dans l'ordre d'ajout */
     this.quantities = new Map();
     this.depositReturns = 0;
+    /** @type {Map<number, number>} verres rapportés par article avec consigne (consigne non facturée) */
+    this.glasses = new Map();
   }
 
   /** @returns {boolean} false si la limite est atteinte */
@@ -28,6 +30,31 @@ export class Cart {
     } else {
       this.quantities.delete(productId);
     }
+    this.setGlasses(productId, this.glassesFor(productId));
+  }
+
+  /** Verres rapportés pour cet article : jamais plus que la quantité. */
+  glassesFor(productId) {
+    return Math.min(this.glasses.get(productId) ?? 0, this.quantities.get(productId) ?? 0);
+  }
+
+  setGlasses(productId, count) {
+    const glasses = Math.max(0, Math.min(count, this.quantities.get(productId) ?? 0));
+    if (glasses > 0) {
+      this.glasses.set(productId, glasses);
+    } else {
+      this.glasses.delete(productId);
+    }
+  }
+
+  /** « Verre rapporté » : une boisson de plus sans consigne. */
+  bringGlass(productId) {
+    this.setGlasses(productId, this.glassesFor(productId) + 1);
+  }
+
+  /** « Écocup » : une boisson de plus avec consigne. */
+  takeCup(productId) {
+    this.setGlasses(productId, this.glassesFor(productId) - 1);
   }
 
   changeReturns(delta) {
@@ -40,6 +67,7 @@ export class Cart {
 
   clear() {
     this.quantities.clear();
+    this.glasses.clear();
     this.depositReturns = 0;
   }
 
@@ -53,20 +81,27 @@ export class Cart {
     if (menu.depositCents === 0) {
       this.depositReturns = 0;
     }
+    for (const id of this.glasses.keys()) {
+      if (menu.depositCents === 0 || !menu.byId.get(id)?.hasDeposit) {
+        this.glasses.delete(id);
+      }
+    }
   }
 
   /**
    * Lignes à afficher, avec les mêmes règles que le serveur :
-   * une consigne par article « avec consigne », un retour négatif par gobelet rendu.
+   * une consigne par article « avec consigne » sauf verre rapporté, un retour négatif par gobelet rendu.
    */
   lines(menu) {
     const lines = [];
     let deposits = 0;
     for (const [id, quantity] of this.quantities) {
       const product = menu.byId.get(id);
-      lines.push({ kind: "article", productId: id, label: product.name, unitPriceCents: product.priceCents, quantity });
-      if (product.hasDeposit) {
-        deposits += quantity;
+      const deposit = product.hasDeposit && menu.depositCents > 0;
+      const glasses = deposit ? this.glassesFor(id) : 0;
+      lines.push({ kind: "article", productId: id, label: product.name, unitPriceCents: product.priceCents, quantity, deposit, glasses });
+      if (deposit) {
+        deposits += quantity - glasses;
       }
     }
     if (menu.depositCents > 0 && deposits > 0) {
@@ -91,9 +126,12 @@ export class Cart {
     return [...this.quantities.keys()].some((id) => !menu.byId.get(id)?.goesToKitchen);
   }
 
-  /** Lignes envoyées au serveur : identifiants et quantités, aucun prix. */
+  /** Lignes envoyées au serveur : identifiants, quantités et verres rapportés, aucun prix. */
   payloadLines() {
-    return [...this.quantities].map(([productId, quantity]) => ({ productId, quantity }));
+    return [...this.quantities].map(([productId, quantity]) => {
+      const glassesBrought = this.glassesFor(productId);
+      return glassesBrought > 0 ? { productId, quantity, glassesBrought } : { productId, quantity };
+    });
   }
 
   /**

@@ -103,13 +103,16 @@ class OrderPlacement
         $offline = true === ($payload['offline'] ?? false);
         $rawTable = $payload['tableNumber'] ?? null;
         $table = self::readTable($rawTable, $offline);
+        $glasses = self::readGlasses($payload['lines'], $quantities, $offline);
 
         $order = new Order($uuid, $event, $letter, $number, $method);
         $order->setDevice($device);
         $order->setSentOffline($offline);
         $order->setCreatedAt($this->readCreatedAt($payload['createdAt'] ?? null));
 
+        $deposit = $event->getDepositCents();
         $depositCount = 0;
+        $glassesBrought = 0;
         $kitchen = false;
         /** @var list<Product> $notSoldHere articles d'une catégorie que cette caisse n'affiche pas */
         $notSoldHere = [];
@@ -124,8 +127,11 @@ class OrderPlacement
             OrderLine::article($order, $product, $quantity);
             // Événement sans cuisine : tout est servi au comptoir, quel que soit l'article
             $kitchen = $kitchen || ($event->hasKitchen() && $product->goesToKitchen());
-            if ($product->hasDeposit()) {
-                $depositCount += $quantity;
+            // Verre rapporté : pas de consigne pour cette boisson. Sans consigne, rien à déduire.
+            if ($product->hasDeposit() && $deposit > 0) {
+                $brought = $glasses[$productId] ?? 0;
+                $depositCount += $quantity - $brought;
+                $glassesBrought += $brought;
             }
         }
 
@@ -133,8 +139,8 @@ class OrderPlacement
             $this->checkCategories($order, $device, $notSoldHere, $offline);
         }
 
-        $deposit = $event->getDepositCents();
-        if ($deposit > 0 && $depositCount > 0) {
+        $order->setGlassesBrought($glassesBrought);
+        if ($depositCount > 0) {
             OrderLine::deposit($order, $deposit, $depositCount);
         }
         if ($returns > 0) {
@@ -240,6 +246,36 @@ class OrderPlacement
         }
 
         return $quantities;
+    }
+
+    /**
+     * Verres rapportés par article (« glassesBrought » de chaque ligne, facultatif) : de 0 à la quantité.
+     * Hors ligne, une valeur invalide est ramenée dans ces bornes plutôt que de perdre la commande :
+     * la consigne facturée en plus apparaît comme un écart de caisse.
+     *
+     * @param list<array<string, mixed>> $lines      lignes déjà vérifiées par readLines
+     * @param array<int, int>            $quantities
+     *
+     * @return array<int, int> nombre par identifiant d'article
+     */
+    private static function readGlasses(array $lines, array $quantities, bool $offline): array
+    {
+        $glasses = [];
+        foreach ($lines as $line) {
+            $productId = $line['productId'];
+            $value = $line['glassesBrought'] ?? 0;
+            if (!\is_int($value) || $value < 0 || $value > $quantities[$productId]) {
+                if (!$offline) {
+                    throw new OrderRejectedException('Nombre de verres rapportés invalide : au plus un par boisson.');
+                }
+                $value = \is_int($value) ? max(0, min($value, $quantities[$productId])) : 0;
+            }
+            if ($value > 0) {
+                $glasses[$productId] = $value;
+            }
+        }
+
+        return $glasses;
     }
 
     /**
