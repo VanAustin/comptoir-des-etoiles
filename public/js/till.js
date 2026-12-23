@@ -322,9 +322,9 @@ function showLine(id) {
   }
 }
 
-function stepper(label, quantity, { onLess, onMore, canMore = true }) {
+function stepper(label, quantity, { onLess, onMore, canMore = true, canLess = true }) {
   return el("span", { class: "q" }, [
-    el("button", { text: "−", attrs: { type: "button", "aria-label": `Retirer un ${label}` }, on: { click: onLess } }),
+    el("button", { text: "−", attrs: { type: "button", "aria-label": `Retirer un ${label}`, disabled: !canLess }, on: { click: onLess } }),
     el("b", { class: "num", text: String(quantity) }),
     el("button", { text: "+", attrs: { type: "button", "aria-label": `Ajouter un ${label}`, disabled: !canMore }, on: { click: onMore } }),
   ]);
@@ -377,21 +377,29 @@ function renderCart() {
 }
 
 /**
- * Boisson avec consigne : écocup (consigne facturée) ou verre rapporté (non facturée).
- * Une boisson : choix de l'un ou l'autre. Plusieurs : chaque appui fait passer une boisson de l'autre côté.
+ * Boisson avec consigne : verres rapportés par les clients (consigne non facturée), les autres en écocup.
+ * Plus de verres que de boissons (3 verres pour 1 bière) : les verres en trop sont des retours de consigne.
  */
 function glassChoice(line) {
   const cups = line.quantity - line.glasses;
-  const count = (n) => (line.quantity > 1 && n > 0 ? ` × ${n}` : "");
-  const choice = (text, pressed, action, enabled) => el("button", {
-    class: "btn btn-small",
-    text,
-    attrs: { type: "button", "aria-pressed": String(pressed), ...(enabled ? {} : { disabled: "" }) },
-    on: { click: () => { action(line.productId); render(); } },
-  });
-  return el("div", { class: "glass-choice", attrs: { role: "group", "aria-label": `Consigne : ${line.label}` } }, [
-    choice(`Écocup${count(cups)} + ${formatEuros(menu.depositCents * Math.max(cups, 1))}`, cups > 0, (id) => cart.takeCup(id), line.glasses > 0),
-    choice(`Verre rapporté${count(line.glasses)}`, line.glasses > 0, (id) => cart.bringGlass(id), cups > 0),
+  return el("div", { class: "glass-row" }, [
+    el("span", { class: "glass-label" }, [
+      el("span", { text: "Verres rapportés" }),
+      el("small", { text: cups > 0 ? `${cups} écocup${cups > 1 ? "s" : ""} + ${formatEuros(cups * menu.depositCents)}` : "pas de consigne" }),
+    ]),
+    stepper("verre rapporté", line.glasses, {
+      onLess: () => { cart.takeCup(line.productId); render(); },
+      onMore: () => {
+        if (line.glasses < line.quantity) {
+          cart.bringGlass(line.productId);
+        } else {
+          cart.changeReturns(1);
+        }
+        render();
+      },
+      canLess: line.glasses > 0,
+      canMore: cart.depositReturns < MAX_QUANTITY,
+    }),
   ]);
 }
 
