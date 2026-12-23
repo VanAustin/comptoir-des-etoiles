@@ -287,6 +287,10 @@ main.till { padding-block: 8px; }
 .track-time { color: var(--encre-douce); font-weight: 700; }
 .track-late { color: var(--erreur); font-weight: 700; }
 .track-row .tag { margin-right: auto; }
+.track-toggle { margin-left: auto; }
+.track-detail { flex-basis: 100%; padding-top: 8px; border-top: 1px dashed var(--kraft); }
+.track-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.track-note { margin: 6px 0 0; color: var(--encre-douce); }
 
 /* Commandes enregistrées sur la tablette (sans réseau) */
 .till-offline { margin: 0 0 16px; }

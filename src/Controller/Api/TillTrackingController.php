@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Device;
 use App\Entity\Order;
 use App\Entity\OrderLine;
+use App\Enum\LineKind;
 use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
 use App\Service\AuditLogger;
@@ -21,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Suivi des commandes à la caisse : où en est la commande d'un client, et ce que cette caisse
  * doit encore remettre au comptoir. La caisse ne change jamais l'état d'une commande, seule la passe
  * (tablette cuisine) le fait : « Donné » est un champ à part. Jamais de montant ; des articles,
- * seulement ceux à remettre par cette caisse.
+ * seulement pour les commandes de cette caisse.
  */
 #[IsGranted('ROLE_TILL')]
 class TillTrackingController extends AbstractController
@@ -38,13 +39,16 @@ class TillTrackingController extends AbstractController
         return $poll->create($request, $event, false, static fn (): array => [
             // Toutes les caisses, commandes en cours : résumé de l'en-tête et commandes avant la nouvelle
             'orders' => array_map(static fn (Order $o): array => self::describe($o, $device), $orders->findOpen($event)),
-            // Cette caisse seulement, toutes étapes : « où en est ma B12 ? »
+            // Cette caisse seulement, toutes étapes : « où en est ma B12 ? », avec son détail, sans montant
             'mine' => array_map(static fn (Order $o): array => [
+                'uuid' => $o->getUuid(),
                 'displayNumber' => $o->getDisplayNumber(),
                 'status' => $o->getStatus()->value,
                 'tableNumber' => $o->getTableNumber(),
                 'createdAt' => $o->getCreatedAt()->format(\DATE_ATOM),
                 'updatedAt' => $o->getUpdatedAt()->format(\DATE_ATOM),
+                'note' => $o->getNote(),
+                'lines' => self::articles($o),
             ], null === $device->getTillLetter() ? [] : $orders->findAllStepsForEvent($event, $device->getTillLetter())),
             // Colonne « À remettre au comptoir » ; sans cuisine, tout est remis à l'encaissement
             'toHandOver' => null === $device->getTillLetter() || !$event->hasKitchen() ? [] : array_map(static fn (Order $o): array => [
@@ -87,6 +91,24 @@ class TillTrackingController extends AbstractController
             'status' => $order->getStatus()->value,
             'givenAt' => $order->getCounterGivenAt()?->format(\DATE_ATOM),
         ]);
+    }
+
+    /**
+     * Articles de la commande, sans prix. « kitchen » : parti à la passe (sinon remis par la caisse).
+     *
+     * @return list<array{label: string, quantity: int, kitchen: bool}>
+     */
+    private static function articles(Order $order): array
+    {
+        $kitchen = $order->getEvent()->hasKitchen();
+        $articles = [];
+        foreach ($order->getLines() as $line) {
+            if (LineKind::Article === $line->getKind()) {
+                $articles[] = ['label' => $line->getLabel(), 'quantity' => $line->getQuantity(), 'kitchen' => $kitchen && $line->goesToKitchen()];
+            }
+        }
+
+        return $articles;
     }
 
     /** @return array<string, mixed> */
