@@ -1,0 +1,50 @@
+# Essai avant le Carnaval
+
+À faire la semaine du **8 février 2027**, avant le gel des modifications du 13 février. On vérifie les nouveautés de la saison : participation et offert des membres de l'APE, espèces + carte, verres rapportés, moyens de paiement par caisse, « À remettre au comptoir », et une coupure réseau. Ce qui coince doit être signalé **avant le 13 février** : après, plus aucune modification jusqu'au Carnaval.
+
+Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même si tout se passe bien. Prévoyez environ une heure et demie. Les coupures réseau du stand de Noël sont décrites dans la fiche [Essai maison](essai-maison.md) : refaites ses scénarios 1 à 3 si vous avez le temps.
+
+## Préparation
+
+- [ ] Le téléphone partage sa connexion. Les tablettes y sont connectées.
+- [ ] Dans l'administration, un événement **« Essai Carnaval »** est créé et activé (confirmé dans la page), **avec cuisine**, consigne **1 €**, **Participation APE par personne : 5 €**. Service à table seulement si vous l'avez décidé pour le Carnaval.
+- [ ] Le menu du Carnaval est repris dans cet événement (Menu, « Reprendre le menu d'un autre événement »), avec au moins : un plat qui passe par la passe, une boisson **avec consigne**, une boisson sans consigne, et un article avec un stock de départ.
+- [ ] Trois tablettes (ou deux, et la troisième sur un téléphone) appairées à cet événement, avec ces **Réglages** :
+  - **Caisse entrée** : « Encaisse les participations APE » coché.
+  - **Caisse buvette** : « Offert · membre APE » coché en plus d'Espèces, Carte, Espèces + carte.
+  - **Caisse 2** : **Espèces** seulement, « Offert · membre APE » coché.
+- [ ] Une tablette ou un téléphone **Cuisine** (la passe), appairé.
+- [ ] Noté avant de commencer, dans le **Carnet de bord** d'« Essai Carnaval » : ______ commandes, ______ € de chiffre d'affaires.
+
+## Scénarios
+
+| Fait | Scénario | Résultat attendu | Ce que j'observe |
+| --- | --- | --- | --- |
+| [ ] | **1. Participation d'une famille de 3.** Caisse entrée : touchez « Participation APE », puis « + » deux fois. Encaissez en espèces avec un billet de 20 €. | Ligne « Participation APE » × 3, 15,00 €. À rendre : 5,00 €. Le numéro s'affiche, rien ne part en cuisine. | |
+| [ ] | **2. Participation seulement à l'entrée, jamais offerte.** Caisse buvette : cherchez le bouton « Participation APE » dans le panier. Caisse entrée : 1 participation, « Encaisser ». | Buvette : **pas de bouton** « Participation APE ». Entrée : pas de choix « Offert » au paiement. | |
+| [ ] | **3. Offert à un membre.** Caisse buvette : un plat et une boisson avec consigne, « Encaisser », « Offert · membre APE ». | Le total affiche « Offert », avec « Vérifiez le tampon » et la valeur. « Valider · offert » : numéro donné, **pas de consigne**, le plat arrive à la passe, le stock de l'article baisse. | |
+| [ ] | **4. Pas de remboursement de consigne avec un tampon.** Caisse buvette : une boisson et « Retour de consigne », « Encaisser ». | « Offert » est grisé, avec l'explication. Encaissez normalement en espèces. | |
+| [ ] | **5. Caisse espèces seulement.** Caisse 2 : regardez l'en-tête, puis encaissez une boisson. | Étiquette « Espèces seulement » en haut. Au paiement : Espèces et « Offert · membre APE », **ni carte ni espèces + carte**. | |
+| [ ] | **6. Espèces + carte.** Caisse buvette : une commande d'au moins 12 €. « Espèces + carte », touchez un billet de 10 €. | « À passer en carte » affiche le reste. Validez : commande enregistrée sans monnaie à rendre. | |
+| [ ] | **7. Verres rapportés.** Caisse buvette : 3 boissons avec consigne, « + » deux fois sur « Verres rapportés ». Puis une autre commande : 1 boisson, « + » trois fois. | 1re commande : 1 seule consigne facturée. 2e : pas de consigne, et 2 « Retour de consigne » (2 € rendus). | |
+| [ ] | **8. À remettre au comptoir et suivi.** Après une commande avec boissons et plat : colonne « À remettre au comptoir », touchez « Donné ». Puis « Mes commandes », « Détail » sur cette commande. | La boisson disparaît de la colonne après 5 secondes (« Annuler » possible avant). Le détail montre le plat « cuisine », la boisson « à remettre », sans aucun prix. | |
+| [ ] | **9. Coupure pendant le service.** Coupez le réseau de la caisse buvette (mode avion). Encaissez une commande offerte, puis une commande en espèces + carte. Rétablissez le réseau. | Numéros donnés tout de suite, « Hors ligne · 2 en attente d'envoi ». Moins d'une minute après le retour du réseau : plus rien en attente, chaque commande **une seule fois** à la passe et dans le Carnet de bord. | |
+| [ ] | **10. La passe.** À la passe, faites avancer les commandes : « Annoncée », puis « Remise au client ». Essayez « Annuler » juste après un appui. | Chaque appui agit tout de suite ; « Annuler » remet la commande à l'étape d'avant. | |
+| [ ] | **11. Carnet de bord.** Ouvrez le Carnet de bord d'« Essai Carnaval ». | **Participations APE** : 3 personnes au moins, comprises dans le chiffre d'affaires. **Offert · membres APE** : la valeur des commandes offertes, hors chiffre d'affaires. Espèces et carte séparées (la commande espèces + carte compte des deux côtés). Consignes et verres rapportés. **Par caisse** : espèces attendues par caisse. **Par catégorie** : une ligne « Participation APE », et la somme des catégories égale le chiffre d'affaires. | |
+| [ ] | **12. Export pour Excel.** « Exporter pour Excel », fichier des commandes, ouvert dans Excel. | Colonnes « Valeur offerte (€) », « Participations (personnes) », « Part espèces (€) », « Part carte (€) », « Verres rapportés ». Accents lisibles. | |
+
+## Après l'essai
+
+- [ ] Plus aucune commande en attente ni « À vérifier » sur aucune caisse.
+- [ ] Les commandes de l'essai sont remises à la passe, ou annulées dans le Carnet de bord.
+- [ ] Ce qui a coincé est noté ci-dessous et signalé **avant le 13 février**.
+- [ ] Le jour du Carnaval, l'événement « Carnaval » est activé et ses tablettes sont **recréées** : les fiches de l'essai restent rattachées à « Essai Carnaval » (fiche [Jour J](jour-j.md), étape 4). Refaire les réglages : participations à l'entrée, Offert à la buvette, Espèces seulement sur la caisse sans terminal.
+- [ ] Matériel prêt : feuille Participations, tampon et encre lavable pour la peau, fiche [Membres APE](membres.md) imprimée.
+
+Remarques :
+
+&nbsp;
+
+&nbsp;
+
+&nbsp;
