@@ -158,7 +158,7 @@ Retour à la passe (`POST /api/orders/{uuid}/return`) : `served` → `announced`
 
 Le numéro donné au client est la **lettre de la caisse suivie d'un numéro** : A12, B07. Chaque caisse peut ainsi numéroter seule, même hors ligne, sans risque de doublon avec une autre caisse.
 
-- La lettre est attribuée par le **serveur** lors du jumelage d'une tablette `caisse`, unique par événement. Les lettres I et O ne sont pas utilisées (confusion avec 1 et 0). Une lettre n'est jamais réattribuée au cours d'un même événement, même après révocation de la tablette.
+- La lettre est attribuée par le **serveur** lors du jumelage d'une tablette `caisse`, unique par événement. Deux caisses jumelées au même instant passent l'une après l'autre (verrou nommé MySQL dans `DevicePairing`, jamais un verrou sur la ligne `event`, que chaque commande modifie). Les lettres I et O ne sont pas utilisées (confusion avec 1 et 0). Une lettre n'est jamais réattribuée au cours d'un même événement, même après révocation de la tablette.
 - La numérotation de chaque lettre **repart à 1 à chaque événement**.
 - La tablette attribue le numéro suivant au moment de l'encaissement. Le serveur prend la lettre dans le jeton de la tablette (jamais dans la requête) et vérifie que le couple (lettre, numéro) n'existe pas déjà pour l'événement (contrainte d'unicité en base). En cas de conflit, il répond 409 avec le prochain numéro libre (`nextNumber`), que la caisse reprend. `GET /api/menu` indique le dernier numéro utilisé (`lastNumber`), pour qu'une caisse réinstallée reprenne au bon endroit.
 

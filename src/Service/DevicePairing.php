@@ -25,6 +25,9 @@ class DevicePairing
     /** Lettres de caisse, sans I ni O (confusion avec 1 et 0). */
     public const TILL_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+    /** Le nom d'un verrou vaut pour tout le serveur MySQL : celui de la base en fait partie. */
+    private const LETTER_LOCK = "CONCAT('lettre_', MD5(DATABASE()), '_', ?)";
+
     private const TOKEN_BYTES = 32;
     private const TOKEN_PATTERN = '/^[A-Za-z0-9_-]{43}$/';
 
@@ -97,23 +100,34 @@ class DevicePairing
             throw new PairingException('Cet événement est terminé : une tablette ne peut plus y être jumelée.');
         }
 
-        if (DeviceRole::Till === $device->getRole()) {
-            $device->setTillLetter($this->nextTillLetter($event));
+        // Deux caisses jumelées au même instant liraient les mêmes lettres : l'une après l'autre
+        $isTill = DeviceRole::Till === $device->getRole();
+        if ($isTill) {
+            $this->lockTillLetters($event);
         }
+        try {
+            if ($isTill) {
+                $device->setTillLetter($this->nextTillLetter($event));
+            }
 
-        $token = rtrim(strtr(base64_encode(random_bytes(self::TOKEN_BYTES)), '+/', '-_'), '=');
-        $device->setTokenHash(self::hash($token));
-        $device->setExpiresAt($expiresAt);
-        // Code à usage unique
-        $device->setPairingCodeHash(null);
-        $device->setPairingCodeExpiresAt(null);
+            $token = rtrim(strtr(base64_encode(random_bytes(self::TOKEN_BYTES)), '+/', '-_'), '=');
+            $device->setTokenHash(self::hash($token));
+            $device->setExpiresAt($expiresAt);
+            // Code à usage unique
+            $device->setPairingCodeHash(null);
+            $device->setPairingCodeExpiresAt(null);
 
-        $this->auditLogger->log('device.pair', 'device:'.$device->getId().' '.$device->getName(), after: [
-            'role' => $device->getRole()->value,
-            'till_letter' => $device->getTillLetter(),
-            'expires_at' => $expiresAt->format(\DATE_ATOM),
-        ], actor: $device);
-        $this->entityManager->flush();
+            $this->auditLogger->log('device.pair', 'device:'.$device->getId().' '.$device->getName(), after: [
+                'role' => $device->getRole()->value,
+                'till_letter' => $device->getTillLetter(),
+                'expires_at' => $expiresAt->format(\DATE_ATOM),
+            ], actor: $device);
+            $this->entityManager->flush();
+        } finally {
+            if ($isTill) {
+                $this->unlockTillLetters($event);
+            }
+        }
 
         return [$device, $token];
     }
@@ -152,6 +166,21 @@ class DevicePairing
         }
 
         throw new PairingException('Toutes les lettres de caisse sont déjà utilisées pour cet événement.');
+    }
+
+    /**
+     * Verrou nommé de MySQL, et non la ligne de l'événement : chaque commande encaissée modifie cette
+     * ligne, un jumelage en plein service pourrait la bloquer. Au bout de 5 s d'attente, on continue
+     * sans verrou : la contrainte d'unicité empêche toujours une lettre en double.
+     */
+    private function lockTillLetters(Event $event): void
+    {
+        $this->entityManager->getConnection()->fetchOne('SELECT GET_LOCK('.self::LETTER_LOCK.', 5)', [$event->getId()]);
+    }
+
+    private function unlockTillLetters(Event $event): void
+    {
+        $this->entityManager->getConnection()->fetchOne('SELECT RELEASE_LOCK('.self::LETTER_LOCK.')', [$event->getId()]);
     }
 
     private static function normalizeCode(string $rawCode): ?string
