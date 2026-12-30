@@ -47,14 +47,15 @@ export class TillGrid {
 
   button(menu, product, color) {
     const inCart = this.cart.quantities.get(product.id) ?? 0;
-    const stock = stockLabel(this.cart.remainingStock(menu, product));
+    const soldOut = product.soldOut === true;
+    const stock = soldOut ? "Épuisé" : stockLabel(this.cart.remainingStock(menu, product));
     const price = formatEuros(product.priceCents);
     const label = [product.name, price, stock, inCart ? `${inCart} dans la commande` : null].filter(Boolean).join(", ");
 
     return el("button", {
       // Clé de couleur validée par le serveur (App\Menu\Categories::COLORS)
-      class: color ? `item cat-${color}` : "item",
-      attrs: { type: "button", "aria-label": label },
+      class: `item${soldOut ? " soldout" : color ? ` cat-${color}` : ""}`,
+      attrs: { type: "button", "aria-label": label, disabled: soldOut },
       on: { click: () => this.onAdd(product.id) },
     }, [
       el("span", { class: "nm", text: product.name }),

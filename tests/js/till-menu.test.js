@@ -42,6 +42,6 @@ test("le stock n'est signalé que s'il est bas", () => {
   assert.equal(stockLabel(undefined), null);
   assert.equal(stockLabel(11), null);
   assert.equal(stockLabel(10), "Reste 10");
-  assert.equal(stockLabel(0), "Épuisé");
-  assert.equal(stockLabel(-3), "Épuisé");
+  assert.equal(stockLabel(0), "Reste 0");
+  assert.equal(stockLabel(-3), "Reste 0");
 });

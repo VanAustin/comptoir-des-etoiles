@@ -13,6 +13,7 @@
 
 {% block nav %}
     <span class="who" id="kitchen-who"></span>
+    <button type="button" class="btn btn-small" id="kitchen-soldout" aria-controls="kitchen-soldout-panel" aria-expanded="false" hidden>Épuisés</button>
     <button type="button" class="btn btn-small" id="kitchen-sound" aria-pressed="true" hidden>Son activé</button>
     {{ include('_tablet_settings.html.twig') }}
 {% endblock %}
@@ -42,6 +43,17 @@
         </div>
         <p id="kitchen-sound-hint" class="alert alert-info" hidden>Touchez l'écran une fois pour activer le signal sonore des nouvelles commandes.</p>
         <p id="kitchen-offline" class="alert alert-error" role="status" hidden></p>
+
+        {# Au-dessus des tickets, qui restent visibles plus bas : une nouvelle commande n'est jamais cachée #}
+        <section class="card soldout" id="kitchen-soldout-panel" aria-labelledby="soldout-title" hidden>
+            <div class="track-head">
+                <h2 id="soldout-title">Articles épuisés</h2>
+                <button type="button" class="btn" id="soldout-close">Fermer</button>
+            </div>
+            <p class="lede">Touchez un article pour le marquer épuisé : les caisses ne le vendent plus d'ici 30 secondes. Touchez-le encore pour le remettre en vente. Une formule suit ses articles.</p>
+            <p id="soldout-error" class="alert alert-error" role="alert" hidden></p>
+            <div id="soldout-list" class="soldout-list"></div>
+        </section>
 
         <div class="kitchen-columns">
             <section class="kitchen-col kitchen-todo" aria-labelledby="kitchen-todo-title">

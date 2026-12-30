@@ -41,6 +41,14 @@ Chaque appui agit **tout de suite** : la commande change de colonne. En bas de l
 - Une fois annoncée, elle rejoint la première sur un seul ticket. Attendez que tout soit prêt, donnez l'ensemble au livreur, puis touchez **« Partie · 2 commandes »**.
 - Dans « Parties récemment », chaque commande garde sa ligne : si un seul plateau revient, touchez « Revenu à la passe » sur ce numéro seulement.
 
+## Un plat est épuisé
+
+1. En haut de l'écran, touchez **« Épuisés »**, puis l'article : il devient rouge, « Épuisé ». Les caisses ne le vendent plus d'ici 30 secondes environ.
+2. Marquez l'**ingrédient** qui manque (saucisse…), pas la formule : elle s'arrête toute seule.
+3. Il en reste finalement ? Touchez-le encore : il est remis en vente.
+
+Une commande encaissée juste avant peut encore arriver : le client a payé, voyez avec le ou la responsable. Message « pas de connexion » : prévenez les caisses de vive voix.
+
 ## Plateau revenu
 
 Le livreur ne trouve pas la table, ou le client n'est plus là : il rapporte le plateau à la passe.

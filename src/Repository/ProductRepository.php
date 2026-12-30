@@ -24,6 +24,12 @@ class ProductRepository extends ServiceEntityRepository
         return $this->findBy(['event' => $event, 'archivedAt' => null], ['position' => 'ASC', 'id' => 'ASC']);
     }
 
+    /** Article du menu de cet événement ; null s'il est retiré, inconnu, ou d'un autre événement. */
+    public function findOneInEvent(Event $event, int $id): ?Product
+    {
+        return $this->findOneBy(['event' => $event, 'id' => $id, 'archivedAt' => null]);
+    }
+
     /**
      * Menu et articles retirés : pour accepter une commande encaissée hors ligne
      * avant un retrait, et nommer les composants des commandes passées.

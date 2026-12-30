@@ -1,0 +1,30 @@
+meta {
+  name: 7. Remettre en vente
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/products/{{kitchenProductId}}/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+body:json {
+  { "soldOut": false }
+}
+
+tests {
+  test("remis en vente (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.soldOutIds).to.not.include(bru.getVar("kitchenProductId"));
+  });
+}
+
+docs {
+  La passe remet en vente l'article marqué par la caisse.
+}

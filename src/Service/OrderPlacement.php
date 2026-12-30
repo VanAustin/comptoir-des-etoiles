@@ -134,6 +134,8 @@ class OrderPlacement
         $kitchen = false;
         /** @var list<Product> $notSoldHere articles d'une catégorie que cette caisse n'affiche pas */
         $notSoldHere = [];
+        /** @var list<string> $soldOut articles marqués « Épuisé » avant l'arrivée de la commande */
+        $soldOut = [];
         foreach ($quantities as $productId => $quantity) {
             $product = $catalog[$productId] ?? null;
             if (!$product instanceof Product) {
@@ -141,6 +143,9 @@ class OrderPlacement
             }
             if (!$device->sells($product)) {
                 $notSoldHere[] = $product;
+            }
+            if ($product->isSoldOut()) {
+                $soldOut[] = $product->getName();
             }
             OrderLine::article($order, $product, $quantity, $offered);
             $offeredValue += $offered ? $product->getPriceCents() * $quantity : 0;
@@ -152,6 +157,11 @@ class OrderPlacement
                 $depositCount += $quantity - $brought;
                 $glassesBrought += $brought;
             }
+        }
+
+        if ([] !== $soldOut) {
+            // Jamais refusée, même en ligne : la carte est déjà passée au terminal quand le serveur répond
+            $this->auditLogger->log('order.sold_out', 'order:'.$uuid.' '.$order->getDisplayNumber(), after: ['articles' => $soldOut, 'offline' => $offline], actor: $device);
         }
 
         if ([] !== $notSoldHere) {

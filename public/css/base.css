@@ -338,6 +338,19 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
    la colonne flexible le remonte en tête (order). */
 body:has(> .update-banner) { display: flex; flex-direction: column; }
 body:has(> .update-banner) > * { flex-shrink: 0; width: 100%; }
+/* « Épuisés » (caisse et passe) : un article par case, état toujours écrit */
+.soldout .track-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.soldout-title { margin: 14px 0 6px; font: 700 15px/1.2 var(--f-texte); color: var(--encre-douce); }
+.soldout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.soldout-item {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 60px; padding: 8px 12px;
+  text-align: left; cursor: pointer; border: 1px solid var(--kraft); border-radius: var(--rayon-bouton); background: var(--surface); color: var(--encre);
+}
+.soldout-item .nm { font-weight: 700; font-size: 16px; line-height: 1.2; }
+.soldout-item .state { font-size: 14px; color: var(--encre-douce); }
+.soldout-item[aria-pressed="true"] { background: var(--erreur-fond); border-color: var(--erreur); }
+.soldout-item[aria-pressed="true"] .state { color: var(--erreur); font-weight: 700; }
+
 /* Message bref après le jumelage : au-dessus de l'écran, sans jamais prendre un appui */
 .welcome {
   position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30;

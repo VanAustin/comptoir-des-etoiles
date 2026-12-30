@@ -78,6 +78,13 @@ class Product
     private ?\DateTimeImmutable $archivedAt = null;
 
     /**
+     * Marqué « Épuisé » par la passe ou une caisse, à cette heure ; null : en vente. Décision des
+     * bénévoles, sans rapport avec le stock calculé. Jamais posé sur une formule : voir isSoldOut().
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $soldOutAt = null;
+
+    /**
      * Composants d'une formule et leurs quantités : vendre la formule décompte
      * le stock de chacun d'eux. Vide pour un article simple.
      *
@@ -281,6 +288,28 @@ class Product
         if ($quantity > 0) {
             $this->components->add(new ProductComponent($this, $component, $quantity));
         }
+
+        return $this;
+    }
+
+    /** Épuisé : marqué comme tel, ou formule dont un composant l'est (déduit, jamais enregistré). */
+    public function isSoldOut(): bool
+    {
+        if (!$this->isFormula()) {
+            return null !== $this->soldOutAt;
+        }
+
+        return $this->components->exists(static fn (int $key, ProductComponent $c): bool => $c->getComponent()->isSoldOut());
+    }
+
+    public function getSoldOutAt(): ?\DateTimeImmutable
+    {
+        return $this->soldOutAt;
+    }
+
+    public function setSoldOut(bool $soldOut): static
+    {
+        $this->soldOutAt = $soldOut ? $this->soldOutAt ?? new \DateTimeImmutable() : null;
 
         return $this;
     }

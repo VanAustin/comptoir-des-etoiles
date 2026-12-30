@@ -147,6 +147,7 @@
                                         <td data-label="Ordre">{{ _self.move_buttons(product, loop.first, loop.last) }}</td>
                                         <td class="stack-title">
                                             <span class="product-name"><span class="{{ icon_class(product.icon) }}" aria-hidden="true"></span> {{ product.name }}</span>
+                                            {% if product.soldOut %}<span class="pill pill-revoked">Épuisé</span>{% endif %}
                                             {% if product.formula %}<span class="seen">Formule : {{ product.describeComposition }}</span>{% endif %}
                                         </td>
                                         {{ _self.row_inputs(product, row_values[product.id], e, event.hasKitchen, category == components_category) }}

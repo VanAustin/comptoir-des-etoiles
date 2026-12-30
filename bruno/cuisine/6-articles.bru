@@ -1,0 +1,34 @@
+meta {
+  name: 6. Articles à marquer épuisés
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/products
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+tests {
+  test("les articles du menu, sans les formules (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.products).to.be.an("array").that.is.not.empty;
+    res.body.products.forEach(function (p) {
+      expect(p).to.have.all.keys("id", "name", "category", "soldOut");
+    });
+  });
+
+  test("celui que la caisse vient de marquer est épuisé", function () {
+    const product = res.body.products.find(function (p) { return p.id === bru.getVar("kitchenProductId"); });
+    expect(product.soldOut).to.equal(true);
+  });
+}
+
+docs {
+  Liste du bouton « Épuisés » de la passe. Jamais de prix. Juste après « Caisse / 15. Épuisé ».
+}
