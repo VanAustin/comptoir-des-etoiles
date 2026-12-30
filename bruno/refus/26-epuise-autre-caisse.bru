@@ -1,0 +1,29 @@
+meta {
+  name: 26. Épuisé par une caisse qui ne le vend pas
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{baseUrl}}/api/products/{{kitchenProductId}}/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse_boissons}}
+}
+
+body:json {
+  { "soldOut": true }
+}
+
+tests {
+  test("refusé (404)", function () {
+    expect(res.status).to.equal(404);
+  });
+}
+
+docs {
+  La caisse Boissons ne marque que ce qu'elle vend.
+}

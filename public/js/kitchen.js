@@ -17,6 +17,8 @@ import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextS
 import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn, Sound } from "./screen.js";
+import { SoldOutPanel } from "./sold-out-panel.js";
+import { applySoldOut, buttonLabel } from "./sold-out-rules.js";
 import { counterTitle, zoneBadge } from "./table-rules.js";
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +59,62 @@ const poller = new Poller("/api/orders", {
   },
   onError: (error) => setOffline(error),
   onFatal: refuse,
+});
+
+// --- Articles épuisés ---
+
+let products = [];
+const soldOutPanel = new SoldOutPanel({
+  list: $("soldout-list"),
+  error: $("soldout-error"),
+  products: () => products,
+  onChange: (ids) => {
+    applySoldOut(products, ids);
+    renderSoldOutButton(products.filter((product) => product.soldOut).length);
+  },
+  onFatal: refuse,
+});
+
+function renderSoldOutButton(count) {
+  $("kitchen-soldout").textContent = buttonLabel(count);
+}
+
+function toggleSoldOutPanel(open) {
+  $("kitchen-soldout-panel").hidden = !open;
+  $("kitchen-soldout").setAttribute("aria-expanded", String(open));
+}
+
+async function openSoldOutPanel() {
+  toggleSoldOutPanel(true);
+  window.scrollTo(0, 0);
+  soldOutPanel.showError("");
+  await loadSoldOut();
+}
+
+/** Relue à chaque ouverture : une caisse a pu marquer un article. */
+async function loadSoldOut() {
+  try {
+    ({ products } = await apiFetch("/api/products", { timeout: REQUEST_TIMEOUT_MS }));
+    soldOutPanel.render();
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      refuse(error);
+      return;
+    }
+    soldOutPanel.showError("La liste des articles n'a pas pu être lue. Prévenez les caisses de vive voix, puis rouvrez cette liste.");
+  }
+}
+
+$("kitchen-soldout").addEventListener("click", () => {
+  if ($("kitchen-soldout-panel").hidden) {
+    openSoldOutPanel();
+  } else {
+    toggleSoldOutPanel(false);
+  }
+});
+$("soldout-close").addEventListener("click", () => {
+  toggleSoldOutPanel(false);
+  $("kitchen-soldout").focus();
 });
 
 const serverNow = () => Date.now() + clockOffset;
@@ -100,6 +158,7 @@ async function start() {
   $("kitchen-who").textContent = [pairing.device.name, pairing.device.event?.name].filter(Boolean).join(" · ");
   renderSoundButton(await sound.load());
   $("kitchen-sound").hidden = false;
+  $("kitchen-soldout").hidden = false;
   keepScreenOn();
   $("kitchen-status").hidden = true;
   $("kitchen-main").hidden = false;
@@ -148,6 +207,11 @@ function receive(data) {
 
   orders = data.orders;
   recent = data.recent ?? [];
+  renderSoldOutButton(data.soldOutCount ?? 0);
+  // Liste ouverte alors qu'une caisse vient de marquer un article : relue
+  if (!$("kitchen-soldout-panel").hidden && soldOutPanel.pending === null && data.soldOutCount !== products.filter((product) => product.soldOut).length) {
+    loadSoldOut();
+  }
   // Un appui en attente sur une commande qui n'est plus à l'écran (annulée…) est abandonné
   const present = new Set([...orders, ...recent].map((order) => order.uuid));
   for (const uuid of queues.keys()) {

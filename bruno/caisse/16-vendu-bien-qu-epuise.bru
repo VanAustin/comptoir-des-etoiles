@@ -1,0 +1,41 @@
+meta {
+  name: 16. Vendu bien qu'épuisé
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+body:json {
+  {
+    "uuid": "{{soldOutUuid}}",
+    "number": {{soldOutNumber}},
+    "paymentMethod": "card",
+    "lines": [{ "productId": {{kitchenProductId}}, "quantity": 1 }],
+    "offline": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("soldOutUuid", "6b7c8d9e-0f1a-4b2c-9d3e-" + Date.now().toString(16).padStart(12, "0").slice(-12));
+  bru.setVar("soldOutNumber", 9001 + Math.floor(Math.random() * 900));
+}
+
+tests {
+  test("acceptée (201) : aucune commande payée n'est perdue", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.uuid).to.equal(bru.getVar("soldOutUuid"));
+  });
+}
+
+docs {
+  Commande encaissée avant que la caisse sache que l'article est épuisé : toujours acceptée, en ligne comme hors ligne, et notée dans le journal (`order.sold_out`).
+}

@@ -34,10 +34,13 @@ export function tabs(menu) {
   return [ALL, ...sections(menu).map((group) => group.name)];
 }
 
-/** « Reste 4 », « Épuisé », ou null s'il n'y a rien à signaler. Jamais une limite : l'article reste vendable. */
+/**
+ * « Reste 4 », ou null s'il n'y a rien à signaler. Jamais une limite : l'article reste vendable, même
+ * à 0 (stock de départ approximatif). « Épuisé » est réservé au bouton du même nom (sold-out-rules.js).
+ */
 export function stockLabel(stock) {
   if (stock === null || stock === undefined || stock > LOW_STOCK) {
     return null;
   }
-  return stock <= 0 ? "Épuisé" : `Reste ${stock}`;
+  return `Reste ${Math.max(0, stock)}`;
 }

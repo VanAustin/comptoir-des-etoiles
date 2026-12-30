@@ -1,0 +1,29 @@
+meta {
+  name: 25. Épuisé depuis Arrivées
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/api/products/{{kitchenProductId}}/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_affichage}}
+}
+
+body:json {
+  { "soldOut": true }
+}
+
+tests {
+  test("refusé (403)", function () {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  Seules la passe et les caisses marquent un article épuisé.
+}

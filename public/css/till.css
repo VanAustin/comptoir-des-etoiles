@@ -62,7 +62,12 @@ main.till { padding-block: 8px; }
 .item .nm { padding-right: 9px; font-size: 15px; font-weight: 700; line-height: 1.15; overflow-wrap: break-word; }
 .item .foot { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; }
 .item .pr { font-weight: 700; font-size: 15px; white-space: nowrap; }
-/* Stock bas ou épuisé : information seulement, l'article reste vendable */
+/* Marqué « Épuisé » : grisé, bordure en tirets, ne s'ajoute plus au panier */
+.item.soldout { background: var(--nuage); border-style: dashed; color: var(--encre-douce); cursor: default; }
+.item.soldout .nm { text-decoration: line-through; }
+.item.soldout:active { transform: none; }
+.line-soldout { margin-left: 6px; }
+/* Stock bas : information seulement, l'article reste vendable, même à 0 */
 .item .stk { font-size: 13px; font-weight: 700; white-space: nowrap; }
 .item .qty {
   position: absolute; top: -7px; right: -7px; min-width: 26px; height: 26px; padding: 0 5px;
@@ -241,6 +246,8 @@ main.till { padding-block: 8px; }
   body:has(main.till) .site-header .brand { display: none; }
   body:has(main.till) .site-header .bar { padding-block: 6px; }
   body:has(main.till) .site-header nav > .btn { flex: none; }
+  /* « Espèces seulement » à côté du nom de la caisse : les boutons gardent leur ligne */
+  body:has(main.till) .site-header nav:has(> .till-methods:not([hidden])) > .who { flex: 1 1 calc(100% - 190px); }
   body:has(main.till) .site-header nav > .track-summary,
   body:has(main.till) .site-header nav > .outbox-badge { flex: 1 1 0; min-width: 0; padding-inline: 8px; font-size: 14px; line-height: 1.15; white-space: normal; }
   /* Avec « À remettre », trois boutons ne tiennent plus : l'envoi en attente prend sa ligne */
@@ -272,6 +279,7 @@ main.till { padding-block: 8px; }
 /* Suivi des commandes */
 .track-summary.late { border-color: var(--erreur); color: var(--erreur); }
 .panel.track { max-width: 720px; }
+.panel.soldout { max-width: 1040px; }
 .track-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .track .empty { margin: 0; }
 .track-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

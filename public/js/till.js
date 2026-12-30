@@ -18,6 +18,8 @@ import { renderOutboxPanel } from "./till-outbox-panel.js";
 import { PaymentPanel } from "./till-payment.js";
 import { TablePad } from "./till-table-pad.js";
 import { TillTracking } from "./till-tracking.js";
+import { SoldOutPanel } from "./sold-out-panel.js";
+import { applySoldOut, buttonLabel, markable } from "./sold-out-rules.js";
 import { tableForOrder, tableMessage } from "./table-rules.js";
 import { showWelcome } from "./welcome.js";
 
@@ -31,7 +33,7 @@ const PHONE = window.matchMedia("(max-width: 640px)");
 
 const $ = (id) => document.getElementById(id);
 /** Pages entières, et étapes de la commande dans le panneau à côté de la grille (vue « main »). */
-const views = { status: $("till-status"), main: $("till-main"), track: $("till-track-view"), outbox: $("till-outbox-view") };
+const views = { status: $("till-status"), main: $("till-main"), track: $("till-track-view"), outbox: $("till-outbox-view"), soldout: $("till-soldout-view") };
 const stages = { cart: $("till-cart"), pay: $("till-pay"), table: $("till-table-view"), done: $("till-done") };
 /** Page ou étape affichée. */
 let current = "status";
@@ -54,7 +56,9 @@ let menuRefused = false;
 /** Message du serveur quand la tablette n'est plus jumelée ; on quitte la caisse dès que c'est possible. */
 let refusal = null;
 /** Pages que l'on peut quitter sans perdre une commande payée ni le numéro à donner. */
-const LEAVE_FROM = ["status", "cart", "track", "outbox"];
+const LEAVE_FROM = ["status", "cart", "track", "outbox", "soldout"];
+/** Pages ouvertes par-dessus la commande, avec un retour. */
+const PANELS = ["track", "outbox", "soldout"];
 /** Menu lu dans la tablette faute de réseau au démarrage. */
 let menuFromCache = false;
 /** Caisse qui encaisse : une commande en attente n'est envoyée qu'avec le même jumelage. */
@@ -103,7 +107,7 @@ function openPanel(name) {
   if (current === name || sending) {
     return false;
   }
-  if (current !== "track" && current !== "outbox") {
+  if (!PANELS.includes(current)) {
     returnTo = current;
   }
   show(name);
@@ -321,6 +325,7 @@ async function applyMenu(data, { fromCache }) {
   nextNumber = Math.max(local, menu.lastNumber + 1);
 
   render();
+  renderSoldOutButton();
   renderOutbox();
 }
 
@@ -337,7 +342,7 @@ function render() {
 }
 
 function addProduct(id) {
-  if (!cartIsOpen()) {
+  if (!cartIsOpen() || menu.byId.get(id).soldOut) {
     return;
   }
   handover.close();
@@ -375,11 +380,13 @@ function renderCart() {
   const lines = cart.lines(menu);
   const rows = lines.map((line) => {
     let quantity;
+    // Marqué épuisé alors qu'il était déjà au panier : signalé, encore encaissable (le dernier, peut-être)
+    const soldOut = line.kind === "article" && menu.byId.get(line.productId).soldOut === true;
     if (line.kind === "article") {
       quantity = stepper(line.label, line.quantity, {
         onLess: () => { cart.remove(line.productId); render(); },
         onMore: () => addProduct(line.productId),
-        canMore: line.quantity < MAX_QUANTITY,
+        canMore: line.quantity < MAX_QUANTITY && !soldOut,
       });
     } else if (line.kind === "participation") {
       quantity = stepper("participant", line.quantity, {
@@ -403,7 +410,7 @@ function renderCart() {
       ? el("span", { class: kitchen ? "dest" : "dest dest-counter", text: kitchen ? "cuisine" : "à remettre" })
       : null;
     return el("div", { class: `line line-${line.kind}`, attrs: { "data-product": line.productId } }, [
-      el("span", { text: line.label }),
+      el("span", {}, [line.label, soldOut ? el("span", { class: "pill st-cancelled line-soldout", text: "Épuisé" }) : null]),
       quantity,
       el("span", { class: "price" }, [el("span", { class: "num", text: formatEuros(line.totalCents) }), destination]),
       line.deposit ? glassChoice(line) : null,
@@ -688,6 +695,35 @@ $("till-outbox").addEventListener("click", () => {
     renderOutboxPanel(outbox);
   }
 });
+// --- Articles épuisés ---
+
+const soldOutPanel = new SoldOutPanel({
+  list: $("soldout-list"),
+  error: $("soldout-error"),
+  products: () => markable(menu),
+  // Affiché ici tout de suite ; les autres caisses le voient en relisant le menu
+  onChange: (ids) => {
+    applySoldOut(menu.products, ids);
+    renderSoldOutButton();
+    menuPoller.poll(); // Relu dès le retour sur la grille : une lecture partie avant l'appui serait périmée
+  },
+  onFatal: refuse,
+});
+
+function renderSoldOutButton() {
+  const products = markable(menu);
+  $("till-soldout").hidden = products.length === 0;
+  $("till-soldout").textContent = buttonLabel(products.filter((product) => product.soldOut).length);
+}
+
+$("till-soldout").addEventListener("click", () => {
+  if (openPanel("soldout")) {
+    soldOutPanel.showError("");
+    soldOutPanel.render();
+  }
+});
+$("soldout-close").addEventListener("click", closePanel);
+
 $("outbox-close").addEventListener("click", closePanel);
 $("outbox-send").addEventListener("click", () => outbox.flush());
 

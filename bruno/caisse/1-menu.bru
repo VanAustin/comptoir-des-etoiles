@@ -26,6 +26,9 @@ script:post-response {
   const kitchenProduct = res.status === 200 ? res.body.products.find(function (p) { return p.goesToKitchen; }) : null;
   bru.setVar("kitchenProductId", kitchenProduct ? kitchenProduct.id : null);
   // Pour « 2. Créer une commande » : un article remis au comptoir
+  const formula = res.status === 200 ? res.body.products.find(function (p) { return p.components.length > 0; }) : null;
+  bru.setVar("formulaId", formula ? formula.id : null);
+
   const counterProduct = res.status === 200 ? res.body.products.find(function (p) { return !p.goesToKitchen && p.soldHere; }) : null;
   bru.setVar("counterProductId", counterProduct ? counterProduct.id : null);
   // Pour « 11. Verre rapporté » : un article avec consigne

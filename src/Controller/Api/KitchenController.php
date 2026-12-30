@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Device;
 use App\Entity\Order;
 use App\Entity\OrderLine;
+use App\Entity\Product;
 use App\Enum\LineKind;
 use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
@@ -39,12 +40,15 @@ class KitchenController extends AbstractController
 
         // Noms des articles dans les formules : dépend aussi du menu
         return $poll->create($request, $event, true, static function () use ($event, $orders, $products): array {
-            $names = self::productNames($products->findAllForEvent($event));
+            $list = $products->findAllForEvent($event);
+            $names = self::productNames($list);
 
             // Parties récemment : la tablette masque elle-même celles qui dépassent le délai (une 304 ne renvoie rien)
             $since = new \DateTimeImmutable(\sprintf('-%d minutes', OrderStatus::RETURN_MINUTES));
 
             return [
+                // Bouton « Épuisés (2) » ; la liste vient de /api/products
+                'soldOutCount' => \count(array_filter($list, static fn (Product $p): bool => !$p->isArchived() && !$p->isFormula() && $p->isSoldOut())),
                 'orders' => array_map(static fn (Order $o): array => self::describe($o, $names), $orders->findOpen($event)),
                 'recent' => array_map(static fn (Order $o): array => self::describe($o, $names), $orders->findRecentlyServedFromKitchen($event, $since)),
             ];

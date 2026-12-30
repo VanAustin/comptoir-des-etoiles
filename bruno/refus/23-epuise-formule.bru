@@ -1,0 +1,29 @@
+meta {
+  name: 23. Formule marquée épuisée
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/products/{{formulaId}}/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+body:json {
+  { "soldOut": true }
+}
+
+tests {
+  test("refusé (422)", function () {
+    expect(res.status).to.equal(422);
+  });
+}
+
+docs {
+  Une formule est épuisée quand un de ses articles l'est : elle ne se marque pas elle-même.
+}

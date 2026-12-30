@@ -1,0 +1,29 @@
+meta {
+  name: 24. Épuisé, article inconnu
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/api/products/999999999/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_cuisine}}
+}
+
+body:json {
+  { "soldOut": true }
+}
+
+tests {
+  test("refusé (404)", function () {
+    expect(res.status).to.equal(404);
+  });
+}
+
+docs {
+  Article inconnu, retiré, ou d'un autre événement : 404.
+}

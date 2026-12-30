@@ -18,6 +18,7 @@
     <button type="button" class="btn btn-small outbox-badge" id="till-outbox" hidden></button>
     {# Écran étroit : ouvre la colonne « À remettre au comptoir » par-dessus le panier #}
     <button type="button" class="btn btn-small handover-toggle" id="handover-toggle" aria-controls="till-handover" aria-expanded="false" hidden></button>
+    <button type="button" class="btn btn-small soldout-toggle" id="till-soldout" hidden>Épuisés</button>
     <button type="button" class="btn btn-small track-summary" id="till-track" hidden>Mes commandes</button>
     {{ include('_tablet_settings.html.twig') }}
 {% endblock %}
@@ -199,6 +200,16 @@
         {# Une ligne par commande de cette caisse : en cours d'abord, puis les terminées #}
         <ul class="track-list" id="track-list"></ul>
         <p class="empty" id="track-none">Aucune commande en cours.</p>
+    </section>
+
+    <section id="till-soldout-view" class="card panel soldout" aria-labelledby="soldout-title" hidden>
+        <div class="track-head">
+            <h2 id="soldout-title">Articles épuisés</h2>
+            <button type="button" class="btn" id="soldout-close">Revenir à la caisse</button>
+        </div>
+        <p class="lede">Touchez un article pour le marquer épuisé : il se grise sur toutes les caisses en 30 secondes environ. Touchez-le encore pour le remettre en vente. Une formule suit ses articles.</p>
+        <p id="soldout-error" class="alert alert-error" role="alert" hidden></p>
+        <div id="soldout-list" class="soldout-list"></div>
     </section>
 
     {# Commandes encaissées sans réseau : jamais effacées sans accord explicite #}

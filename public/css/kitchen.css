@@ -22,6 +22,8 @@ main.kitchen { padding-block: 20px; }
 
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 
+#kitchen-soldout-panel { margin-bottom: 24px; }
+
 /* Deux colonnes : à annoncer, annoncées ; l'une sous l'autre sur un écran étroit */
 .kitchen-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .kitchen-col h2 { margin-bottom: 14px; }

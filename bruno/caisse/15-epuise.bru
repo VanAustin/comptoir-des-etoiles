@@ -1,0 +1,30 @@
+meta {
+  name: 15. Épuisé
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/products/{{kitchenProductId}}/sold-out
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_caisse}}
+}
+
+body:json {
+  { "soldOut": true }
+}
+
+tests {
+  test("marqué épuisé (200)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.soldOutIds).to.include(bru.getVar("kitchenProductId"));
+  });
+}
+
+docs {
+  Bouton « Épuisés » de la caisse : l'article se grise sur toutes les caisses à leur prochaine lecture du menu. La réponse donne tous les articles épuisés, formules comprises. Lancez d'abord « Caisse / 1. Menu ».
+}

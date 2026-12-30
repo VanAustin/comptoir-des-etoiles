@@ -156,7 +156,7 @@ export class Cart {
 
   /**
    * Stock restant affiché, panier en cours déduit (information seulement :
-   * un article épuisé reste vendable). null = non compté.
+   * un article à 0 reste vendable). null = non compté.
    * Composants d'une formule : [{productId, quantity}].
    */
   remainingStock(menu, product) {

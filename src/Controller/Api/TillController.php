@@ -86,6 +86,8 @@ class TillController extends AbstractController
                     'productId' => $c->getComponent()->getId(),
                     'quantity' => $c->getQuantity(),
                 ], $p->getComponents()->toArray())),
+                // Marqué « Épuisé », ou formule dont un article l'est : grisé, ne s'ajoute plus au panier
+                'soldOut' => $p->isSoldOut(),
                 // Information seulement : un stock épuisé ne bloque pas la vente
                 'remainingStock' => $remaining[$p->getId()] ?? null,
             ], $list),
