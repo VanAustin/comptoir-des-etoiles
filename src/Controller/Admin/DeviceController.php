@@ -73,8 +73,8 @@ class DeviceController extends AbstractController
     }
 
     /**
-     * Suppression, confirmée dans la page. Seulement une tablette sans commande, jamais appairée,
-     * ou cuisine ou Arrivées : une caisse appairée peut garder des commandes hors ligne pas encore
+     * Suppression, confirmée dans la page. Seulement une tablette sans commande, jamais jumelée,
+     * ou cuisine ou Arrivées : une caisse jumelée peut garder des commandes hors ligne pas encore
      * envoyées, et sa lettre ne doit jamais être réattribuée pendant l'événement (on la révoque).
      */
     #[Route('/{id<\d+>}/supprimer', name: 'admin_device_delete', methods: ['GET', 'POST'])]
@@ -115,7 +115,7 @@ class DeviceController extends AbstractController
     private static function whyNotDeletable(Device $device): string
     {
         return DeviceRole::Till === $device->getRole() && $device->isPaired()
-            ? 'une caisse appairée se révoque, elle ne se supprime pas (commandes peut-être encore dans la tablette, lettre à ne jamais réattribuer). Révoquée, elle disparaît de la liste.'
+            ? 'une caisse jumelée se révoque, elle ne se supprime pas (commandes peut-être encore dans la tablette, lettre à ne jamais réattribuer). Révoquée, elle disparaît de la liste.'
             : 'elle a encaissé des commandes, que le Carnet de bord rattache à elle.';
     }
 
@@ -252,7 +252,7 @@ class DeviceController extends AbstractController
         $this->denyUnlessCsrfValid($request, 'device-regenerate-'.$device->getId());
 
         if ($device->isPaired() || $device->isRevoked() || !$device->getEvent()->isActive()) {
-            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour une tablette en attente d\'appairage de l\'événement actif.');
+            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour une tablette en attente de jumelage de l\'événement actif.');
 
             return $this->redirectToRoute('admin_device_index');
         }
@@ -282,7 +282,7 @@ class DeviceController extends AbstractController
     }
 
     /**
-     * Catégories du menu qu'aucune caisse en service (appairée ou en attente) ne vend.
+     * Catégories du menu qu'aucune caisse en service (jumelée ou en attente) ne vend.
      * Aucune caisse : rien à signaler, l'installation n'est pas commencée.
      *
      * @param list<Device> $devices

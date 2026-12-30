@@ -9,17 +9,18 @@ Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même s
 - [ ] Le téléphone partage sa connexion. Les tablettes y sont connectées.
 - [ ] Dans l'administration, un événement **« Essai Carnaval »** est créé et activé (confirmé dans la page), **avec cuisine**, consigne **1 €**, **Participation APE par personne : 5 €**. Service à table seulement si vous l'avez décidé pour le Carnaval.
 - [ ] Le menu du Carnaval est repris dans cet événement (Menu, « Reprendre le menu d'un autre événement »), avec au moins : un plat qui passe par la passe, une boisson **avec consigne**, une boisson sans consigne, et un article avec un stock de départ.
-- [ ] Trois tablettes (ou deux, et la troisième sur un téléphone) appairées à cet événement, avec ces **Réglages** :
+- [ ] Trois tablettes (ou deux, et la troisième sur un téléphone) jumelées à cet événement, avec ces **Réglages** :
   - **Caisse entrée** : « Encaisse les participations APE » coché.
   - **Caisse buvette** : « Offert · membre APE » coché en plus d'Espèces, Carte, Espèces + carte.
   - **Caisse 2** : **Espèces** seulement, « Offert · membre APE » coché.
-- [ ] Une tablette ou un téléphone **Cuisine** (la passe), appairé.
+- [ ] Une tablette ou un téléphone **Cuisine** (la passe), jumelé.
 - [ ] Noté avant de commencer, dans le **Carnet de bord** d'« Essai Carnaval » : ______ commandes, ______ € de chiffre d'affaires.
 
 ## Scénarios
 
 | Fait | Scénario | Résultat attendu | Ce que j'observe |
 | --- | --- | --- | --- |
+| [ ] | **0. Jumelage et ouverture.** Jumelez chaque tablette par QR code, fermez l'application, rouvrez l'icône « Comptoir ». Recommencez une fois en mode avion. Si un iPhone sert de caisse : tapez le code dans l'icône « Comptoir ». | L'écran du poste s'ouvre directement, avec « Tablette jumelée : » et le nom la première fois. En mode avion, la caisse s'ouvre aussi, avec son menu. | |
 | [ ] | **1. Participation d'une famille de 3.** Caisse entrée : touchez « Participation APE », puis « + » deux fois. Encaissez en espèces avec un billet de 20 €. | Ligne « Participation APE » × 3, 15,00 €. À rendre : 5,00 €. Le numéro s'affiche, rien ne part en cuisine. | |
 | [ ] | **2. Participation seulement à l'entrée, jamais offerte.** Caisse buvette : cherchez le bouton « Participation APE » dans le panier. Caisse entrée : 1 participation, « Encaisser ». | Buvette : **pas de bouton** « Participation APE ». Entrée : pas de choix « Offert » au paiement. | |
 | [ ] | **3. Offert à un membre.** Caisse buvette : un plat et une boisson avec consigne, « Encaisser », « Offert · membre APE ». | Le total affiche « Offert », avec « Vérifiez le tampon » et la valeur. « Valider · offert » : numéro donné, **pas de consigne**, le plat arrive à la passe, le stock de l'article baisse. | |

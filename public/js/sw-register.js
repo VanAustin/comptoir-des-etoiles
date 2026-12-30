@@ -22,5 +22,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// Appairage et commandes en attente : Chrome ne doit pas les effacer pour libérer de la place
+// Jumelage et commandes en attente : Chrome ne doit pas les effacer pour libérer de la place
 navigator.storage?.persist?.().catch(() => {});

@@ -140,10 +140,6 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 }
 
 /* Accueil et tableau de bord */
-.home { text-align: center; }
-.home .logo { width: 160px; height: 160px; object-fit: contain; }
-.home h1 { margin-top: 12px; }
-.home .tiles { grid-template-columns: repeat(auto-fit, minmax(220px, 320px)); justify-content: center; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
 .tile { display: block; padding: 18px; text-decoration: none; color: var(--encre); }
 .tile strong { display: block; font: 800 19px var(--f-titre); color: var(--renard-texte); }
@@ -195,7 +191,7 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
 .choice input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--renard); }
 .choice strong { display: block; }
 
-/* Code d'appairage */
+/* Code de jumelage */
 .pairing { text-align: center; }
 .pairing-code { font-size: 56px; font-weight: 700; letter-spacing: .08em; margin: 16px 0 8px; color: var(--encre); }
 .pairing-url { font-size: 18px; color: var(--renard-texte); word-break: break-all; }
@@ -206,9 +202,14 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
 .pairing-remaining { color: var(--encre-douce); }
 .pairing-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
 
-/* Page d'appairage de la tablette */
+/* Page de jumelage de la tablette */
 .pair .code-input { font-size: 32px; letter-spacing: .08em; text-align: center; text-transform: uppercase; min-height: 64px; }
 .pair .btn-primary { width: 100%; }
+.pair-retry, #ios-here { width: 100%; margin-top: 12px; }
+#ios-code { font-size: 40px; text-align: center; }
+/* Lien discret vers l'administration, mais facile à toucher */
+.pair-admin { margin: 20px 0 0; text-align: center; font-size: 14px; }
+.pair-admin a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--encre-douce); }
 .device-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 16px 0; text-align: left; }
 .device-info dt { color: var(--encre-douce); font-weight: 700; }
 .device-info dd { margin: 0; font-weight: 700; }
@@ -337,6 +338,13 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
    la colonne flexible le remonte en tête (order). */
 body:has(> .update-banner) { display: flex; flex-direction: column; }
 body:has(> .update-banner) > * { flex-shrink: 0; width: 100%; }
+/* Message bref après le jumelage : au-dessus de l'écran, sans jamais prendre un appui */
+.welcome {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30;
+  max-width: calc(100vw - 32px); margin: 0; padding: 12px 20px; pointer-events: none;
+  border: 1px solid var(--sauge-texte); border-radius: var(--rayon); background: var(--sauge-fond); color: var(--encre); font-weight: 700;
+}
+.welcome:empty { visibility: hidden; }
 .update-banner {
   order: -1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
   padding: 8px var(--gouttiere); background: var(--surface); border-bottom: 2px solid var(--renard); font-weight: 700;

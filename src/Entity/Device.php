@@ -10,8 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Tablette appairée. Le serveur ne garde que les empreintes SHA-256 du jeton
- * et du code d'appairage, jamais leur valeur.
+ * Tablette jumelée. Le serveur ne garde que les empreintes SHA-256 du jeton
+ * et du code de jumelage, jamais leur valeur.
  *
  * C'est aussi l'« utilisateur » Symfony des requêtes de l'API (pare-feu api).
  */
@@ -41,7 +41,7 @@ class Device implements UserInterface
     private DeviceRole $role;
 
     /**
-     * Lettre de caisse (A, B…) attribuée par le serveur à l'appairage,
+     * Lettre de caisse (A, B…) attribuée par le serveur au jumelage,
      * unique par événement. Null pour les tablettes cuisine et affichage.
      */
     #[ORM\Column(length: 1, nullable: true)]

@@ -18,7 +18,7 @@ function load({ network, stored = {}, fastTimers = false }) {
     put: async (key, response) => { store.set(key, response); },
   };
   const listeners = {};
-  vm.runInNewContext(`const VERSION = "test"; const PRECACHE = ["/caisse", "/js/till.js"];\n${SOURCE}`, {
+  vm.runInNewContext(`const VERSION = "test"; const PRECACHE = ["/", "/demarrer", "/caisse", "/js/till.js"];\n${SOURCE}`, {
     URL, Request, Response, Error, Promise,
     setTimeout: (callback, ms) => setTimeout(callback, fastTimers ? 1 : ms),
     clearTimeout,
@@ -87,4 +87,10 @@ test("l'API, l'administration et les envois ne passent jamais par la copie", () 
     assert.equal(worker.open(path), undefined, path);
   }
   assert.equal(worker.open("/caisse", { method: "POST" }), undefined);
+});
+
+test("accueil et /demarrer : la copie tout de suite, sans attendre le réseau", async () => {
+  const worker = load({ network: () => new Promise(() => {}), stored: { "/": "entrée", "/demarrer": "entrée" } });
+  assert.equal(await (await worker.open("/")).text(), "entrée");
+  assert.equal(await (await worker.open("/demarrer")).text(), "entrée");
 });

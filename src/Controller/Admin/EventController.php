@@ -174,7 +174,7 @@ class EventController extends AbstractController
         return $this->redirectToRoute('admin_event_index');
     }
 
-    /** Tablettes qui fonctionnent en ce moment : appairées, ni révoquées ni expirées. */
+    /** Tablettes qui fonctionnent en ce moment : jumelées, ni révoquées ni expirées. */
     private function pairedDeviceCount(Event $event): int
     {
         $now = new \DateTimeImmutable();
@@ -271,7 +271,7 @@ class EventController extends AbstractController
     }
 
     /**
-     * Tablettes cuisine et affichage encore utilisables (appairées ou en attente de leur code),
+     * Tablettes cuisine et affichage encore utilisables (jumelées ou en attente de leur code),
      * qui ne fonctionnent pas lors d'un événement sans cuisine.
      *
      * @return list<Device>

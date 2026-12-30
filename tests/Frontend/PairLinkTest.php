@@ -6,7 +6,7 @@ use App\Service\DevicePairing;
 use PHPUnit\Framework\TestCase;
 
 /**
- * La tablette vérifie le code d'un lien d'appairage avant de l'envoyer (public/js/pair-link.js) :
+ * La tablette vérifie le code d'un lien de jumelage avant de l'envoyer (public/js/pair-link.js) :
  * même alphabet et même longueur que les codes créés par le serveur. Les décisions elles-mêmes
  * sont testées par node --test (tests/js/pair-link.test.js).
  */

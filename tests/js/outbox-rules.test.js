@@ -44,13 +44,13 @@ test("numéro déjà pris sur le serveur : message pour ressaisir et redonner un
   assert.equal(refusalMessage(entry, { status: 409, message: "Autre conflit", data: {} }), "Autre conflit");
 });
 
-test("une commande ne part qu'avec l'appairage qui l'a encaissée", () => {
+test("une commande ne part qu'avec le jumelage qui l'a encaissée", () => {
   const owner = { tillLetter: "A", event: "Loto" };
   assert.equal(sameOwner(owner, { tillLetter: "A", event: "Loto" }), true);
   assert.equal(sameOwner(owner, { tillLetter: "B", event: "Loto" }), false);
   assert.equal(sameOwner(owner, { tillLetter: "A", event: "Carnaval" }), false);
   assert.equal(sameOwner(null, owner), false);
-  assert.match(otherOwnerMessage({ owner }), /caisse A avant un nouvel appairage/);
+  assert.match(otherOwnerMessage({ owner }), /caisse A avant un nouveau jumelage/);
   assert.match(otherOwnerMessage({}), /caisse \? /);
 });
 

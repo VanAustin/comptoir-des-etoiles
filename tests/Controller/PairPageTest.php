@@ -23,7 +23,7 @@ class PairPageTest extends WebTestCase
         $client = self::createClient();
         $crawler = $client->request('GET', '/appairer');
 
-        // Confirmation dans la page (jamais confirm()), masquée tant qu'on n'a pas touché « Désappairer »
+        // Confirmation dans la page (jamais confirm()), masquée tant qu'on n'a pas touché « Annuler le jumelage »
         $confirm = $crawler->filterXPath('//div[@id="unpair-confirm"]');
         self::assertCount(1, $confirm);
         self::assertSame('', $confirm->attr('hidden'));
@@ -31,11 +31,18 @@ class PairPageTest extends WebTestCase
         self::assertCount(1, $confirm->filterXPath('.//button[@id="unpair-cancel"]'));
     }
 
-    public function testHomeLinksToPairPage(): void
+    public function testUnpairedTabletSeesOneScreenWithADiscreetAdministrationLink(): void
     {
         $client = self::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/appairer');
 
-        self::assertCount(1, $crawler->filterXPath('//a[@href="/appairer"]'));
+        $form = $crawler->filterXPath('//div[@id="pair-form-section"]');
+        self::assertStringContainsString('QR code', $form->text());
+        self::assertCount(1, $form->filterXPath('.//p[@class="pair-admin"]/a[@href="/admin"]'));
+        // Raison du refus et commandes gardées : masquées tant que le script ne les remplit pas
+        self::assertCount(1, $form->filterXPath('.//p[@id="pair-reason" and @hidden]'));
+        self::assertCount(1, $form->filterXPath('.//p[@id="pair-kept" and @hidden]'));
+        // iPhone : le code du lien n'est pas consommé sans demander
+        self::assertCount(1, $crawler->filterXPath('//div[@id="ios-section" and @hidden]//button[@id="ios-here"]'));
     }
 }

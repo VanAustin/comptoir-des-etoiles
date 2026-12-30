@@ -1,6 +1,6 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}Code d'appairage · Administration{% endblock %}
+{% block title %}Code de jumelage · Administration{% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
@@ -13,15 +13,15 @@
     <p><a href="{{ path('admin_device_index') }}">← Retour aux tablettes</a></p>
 
     <section class="card form-card pairing">
-        <h1>Appairer « {{ device.name }} »</h1>
+        <h1>Jumeler « {{ device.name }} »</h1>
 
         {% if code and remaining_seconds > 0 %}
             <div data-pairing-panel data-remaining-seconds="{{ remaining_seconds }}">
-                <p class="lede">Scannez ce QR code avec l'appareil photo de la tablette : le lien s'ouvre dans Chrome et appaire la tablette. Ou ouvrez l'adresse ci-dessous dans Chrome et saisissez le code.</p>
+                <p class="lede">Scannez ce QR code avec l'appareil photo de la tablette : le lien s'ouvre dans Chrome et jumelle la tablette. Ou ouvrez l'adresse ci-dessous dans Chrome et saisissez le code.</p>
                 <div class="pairing-grid">
-                    <canvas class="pairing-qr" data-pair-url="{{ pair_url }}" role="img" aria-label="QR code du lien d'appairage de « {{ device.name }} »" hidden></canvas>
+                    <canvas class="pairing-qr" data-pair-url="{{ pair_url }}" role="img" aria-label="QR code du lien de jumelage de « {{ device.name }} »" hidden></canvas>
                     <div>
-                        <p class="pairing-code num" aria-label="Code d'appairage">{{ code }}</p>
+                        <p class="pairing-code num" aria-label="Code de jumelage">{{ code }}</p>
                         <p class="pairing-url num">{{ url('app_pair') }}</p>
                         <p class="pairing-remaining">Valable encore <strong class="num" data-countdown>{{ (remaining_seconds // 60) }} min {{ '%02d'|format(remaining_seconds % 60) }} s</strong>, jusqu'à {{ device.pairingCodeExpiresAt|date('H\\hi') }}. Il ne sert qu'une fois et ne sera plus affiché ensuite.</p>
                     </div>
@@ -31,7 +31,7 @@
         {% elseif code %}
             <p class="alert alert-info">Ce code a expiré : il ne fonctionne plus. Créez-en un nouveau.</p>
         {% else %}
-            <p class="alert alert-info">Ce code n'est plus affiché, pour qu'il ne reste pas visible à l'écran. Si la tablette n'est pas encore appairée, créez un nouveau code.</p>
+            <p class="alert alert-info">Ce code n'est plus affiché, pour qu'il ne reste pas visible à l'écran. Si la tablette n'est pas encore jumelée, créez un nouveau code.</p>
         {% endif %}
 
         <div class="pairing-actions">

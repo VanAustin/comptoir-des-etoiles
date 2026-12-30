@@ -48,7 +48,8 @@ security:
             # Déconnexion par formulaire POST avec jeton CSRF
             logout:
                 path: app_logout
-                target: app_home
+                # Pas l'accueil : c'est la page de jumelage des tablettes
+                target: app_login
                 enable_csrf: true
 
             # 5 tentatives par tranche de 15 minutes, par identifiant et par IP

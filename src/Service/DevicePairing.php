@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Codes d'appairage, jetons des tablettes et lettres de caisse.
+ * Codes de jumelage, jetons des tablettes et lettres de caisse.
  *
  * Le serveur ne garde que des empreintes SHA-256 : ni le code ni le jeton
  * ne sont jamais enregistrés en clair.
@@ -38,13 +38,13 @@ class DevicePairing
     }
 
     /**
-     * Crée un nouveau code pour une tablette pas encore appairée et le renvoie en clair,
+     * Crée un nouveau code pour une tablette pas encore jumelée et le renvoie en clair,
      * pour un affichage unique. Le code précédent ne fonctionne plus.
      */
     public function generateCode(Device $device): string
     {
         if ($device->isPaired() || $device->isRevoked()) {
-            throw new \LogicException('Un code ne peut être généré que pour une tablette en attente d\'appairage.');
+            throw new \LogicException('Un code ne peut être généré que pour une tablette en attente de jumelage.');
         }
 
         $code = '';
@@ -90,11 +90,11 @@ class DevicePairing
             throw new PairingException('L\'événement de cette tablette n\'est plus l\'événement actif. Activez-le, ou ajoutez la tablette au nouvel événement.');
         }
         if (!$device->isRoleAvailable()) {
-            throw new PairingException('Cet événement est sans cuisine : seules les tablettes caisse peuvent être appairées.');
+            throw new PairingException('Cet événement est sans cuisine : seules les tablettes caisse peuvent être jumelées.');
         }
         $expiresAt = $this->tokenExpiry($event);
         if ($expiresAt <= $now) {
-            throw new PairingException('Cet événement est terminé : une tablette ne peut plus y être appairée.');
+            throw new PairingException('Cet événement est terminé : une tablette ne peut plus y être jumelée.');
         }
 
         if (DeviceRole::Till === $device->getRole()) {

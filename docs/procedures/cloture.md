@@ -8,12 +8,12 @@
 
 Sur **chaque caisse**, l'en-tête ne doit plus afficher « en attente d'envoi » ni de commande « À vérifier ». Sinon, gardez la tablette allumée et connectée jusqu'à l'envoi, ou traitez les commandes « À vérifier » (voir [Coupure réseau](coupure-reseau.md)).
 
-Une commande en attente ne part qu'avec l'appairage de la caisse qui l'a encaissée, et seulement :
+Une commande en attente ne part qu'avec le jumelage de la caisse qui l'a encaissée, et seulement :
 
 - **avant 6 h le lendemain de l'événement** : à cette heure-là, le jeton de la tablette expire ;
 - **tant que l'événement reste l'événement actif** : dès qu'un autre est activé, les tablettes de celui-ci sont refusées.
 
-Passé ce délai, ou après l'activation d'un autre événement, la commande passe « À vérifier » et ne peut plus être envoyée : un nouvel appairage donne une autre lettre, et ce serait de toute façon un autre événement. Une caisse éteinte avec des commandes en attente doit donc être rallumée et reconnectée **le soir même**, jusqu'à ce que son en-tête n'affiche plus rien en attente.
+Passé ce délai, ou après l'activation d'un autre événement, la commande passe « À vérifier » et ne peut plus être envoyée : un nouveau jumelage donne une autre lettre, et ce serait de toute façon un autre événement. Une caisse éteinte avec des commandes en attente doit donc être rallumée et reconnectée **le soir même**, jusqu'à ce que son en-tête n'affiche plus rien en attente.
 
 ## 2. Compter les caisses
 

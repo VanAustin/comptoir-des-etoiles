@@ -26,7 +26,7 @@ class PairingControllerTest extends WebTestCase
 
     public function testPairingReturnsTokenAndStoresOnlyItsHash(): void
     {
-        // Date lointaine : une tablette ne s'appaire plus à un événement passé
+        // Date lointaine : une tablette ne se jumelle plus à un événement passé
         $event = self::createEvent(date: '2099-12-18');
         [$device, $code] = self::createDeviceWithCode($event);
 
@@ -58,7 +58,7 @@ class PairingControllerTest extends WebTestCase
         $this->pair($code);
         self::assertResponseStatusCodeSame(201);
 
-        // Message clair pour la tablette qui rouvre un lien d'appairage déjà utilisé
+        // Message clair pour la tablette qui rouvre un lien de jumelage déjà utilisé
         $response = $this->pair($code);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('déjà servi', $response['error']);

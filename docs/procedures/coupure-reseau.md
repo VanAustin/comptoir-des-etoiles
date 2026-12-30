@@ -19,7 +19,7 @@ Sans réseau, **les caisses continuent d'encaisser** : chaque commande est gard�
 3. Si elle affiche **« À servir directement au comptoir »**, servez tout de suite : rien ne passe en cuisine. « À remettre au comptoir » et « Donné » marchent aussi sans réseau.
 4. **Ne jamais** :
    - effacer les données de Chrome ou désinstaller l'application : les commandes en attente seraient perdues ;
-   - désappairer la tablette (l'application le refuse tant qu'il reste des commandes à envoyer) ;
+   - annuler le jumelage de la tablette (l'application le refuse tant qu'il reste des commandes à envoyer) ;
    - changer de tablette pour cette caisse.
 
    Recharger la page ou fermer l'application ne fait rien perdre.

@@ -42,13 +42,13 @@ export function refusalMessage(entry, error) {
   return error.message;
 }
 
-/** La commande n'est envoyée qu'avec l'appairage qui l'a encaissée : la lettre du numéro ne doit pas changer. */
+/** La commande n'est envoyée qu'avec le jumelage qui l'a encaissée : la lettre du numéro ne doit pas changer. */
 export function sameOwner(a, b) {
   return Boolean(a && b) && a.tillLetter === b.tillLetter && a.event === b.event;
 }
 
 export function otherOwnerMessage(entry) {
-  return `Encaissée par la caisse ${entry.owner?.tillLetter ?? "?"} avant un nouvel appairage : à ressaisir.`;
+  return `Encaissée par la caisse ${entry.owner?.tillLetter ?? "?"} avant un nouveau jumelage : à ressaisir.`;
 }
 
 /** Le dernier envoi a échoué il y a peu : inutile de faire attendre le caissier. */

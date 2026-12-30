@@ -51,7 +51,7 @@ Pour lancer les tests (ils utilisent une base à part, `comptoir_test`, vidée �
 docker compose exec php bin/phpunit
 ```
 
-Pour lancer les tests de la logique JavaScript (appairage par lien…), sans rien installer sur l'ordinateur : ils tournent dans un conteneur Node, avec le lanceur de tests intégré, sans aucune dépendance.
+Pour lancer les tests de la logique JavaScript (jumelage par lien…), sans rien installer sur l'ordinateur : ils tournent dans un conteneur Node, avec le lanceur de tests intégré, sans aucune dépendance.
 
 ```
 docker compose run --rm jstest
@@ -63,7 +63,7 @@ Pour essayer les écrans avec des tablettes sans passer par l'administration (d�
 docker compose exec php bin/console app:dev:test-devices
 ```
 
-La commande affiche l'événement actif et demande confirmation (tapez « oui ») ; elle crée alors pour cet événement une caisse, une cuisine et un écran Arrivées (la caisse seule pour un événement sans cuisine) et affiche pour chacune une adresse `http://localhost:8080/appairer#code=…`. Ouvrez-la dans Chrome : la tablette s'appaire toute seule. Chrome ne garde qu'un appairage par adresse de site : pour avoir les trois sur le même ordinateur, utilisez un profil Chrome par tablette, ou une fenêtre normale, une fenêtre de navigation privée, et `127.0.0.1` à la place de `localhost` pour la troisième. Les codes sont valables 10 minutes.
+La commande affiche l'événement actif et demande confirmation (tapez « oui ») ; elle crée alors pour cet événement une caisse, une cuisine et un écran Arrivées (la caisse seule pour un événement sans cuisine) et affiche pour chacune une adresse `http://localhost:8080/appairer#code=…`. Ouvrez-la dans Chrome : la tablette se jumelle toute seule. Chrome ne garde qu'un jumelage par adresse de site : pour avoir les trois sur le même ordinateur, utilisez un profil Chrome par tablette, ou une fenêtre normale, une fenêtre de navigation privée, et `127.0.0.1` à la place de `localhost` pour la troisième. Les codes sont valables 10 minutes.
 
 Si vous aviez construit les conteneurs avant le passage à Apache (novembre 2026), reconstruisez-les une fois : `docker compose up -d --build`.
 
@@ -108,7 +108,7 @@ docker compose up -d --build   # la première fois, ou après une modification d
 bin/bruno
 ```
 
-`bin/bruno` vide puis remplit une base à part, `comptoir_bruno`, servie sur `http://localhost:8081`, appaire les tablettes, puis lance toutes les requêtes dans le bon ordre. Votre base de développement (`http://localhost:8080`) n'est jamais touchée, et chaque lancement donne le même résultat. Tout tourne dans Docker : rien à installer, pas même Node. Le résultat se termine par « Tout est passé » ; sinon, le nom de la requête en échec et le test qui a échoué sont affichés.
+`bin/bruno` vide puis remplit une base à part, `comptoir_bruno`, servie sur `http://localhost:8081`, jumelle les tablettes, puis lance toutes les requêtes dans le bon ordre. Votre base de développement (`http://localhost:8080`) n'est jamais touchée, et chaque lancement donne le même résultat. Tout tourne dans Docker : rien à installer, pas même Node. Le résultat se termine par « Tout est passé » ; sinon, le nom de la requête en échec et le test qui a échoué sont affichés.
 
 ### Requête par requête, dans le logiciel Bruno
 
@@ -238,7 +238,7 @@ Sur un hébergement avec panneau, les mêmes commandes sans `sudo` ni `sudo -u w
 
 ## Installer l'application sur une tablette
 
-Une fois la tablette appairée, dans Chrome : menu ⋮, puis « Ajouter au bureau ». Selon la version d'Android et de Chrome, l'option s'appelle aussi « Installer l'application » ou « Ajouter à l'écran d'accueil ». L'icône « Comptoir » ouvre directement l'écran de la tablette (caisse, cuisine ou Arrivées), sans barre d'adresse, même sans réseau.
+Une fois la tablette jumelée, dans Chrome : menu ⋮, puis « Ajouter au bureau ». Selon la version d'Android et de Chrome, l'option s'appelle aussi « Installer l'application » ou « Ajouter à l'écran d'accueil ». L'icône « Comptoir » ouvre directement l'écran de la tablette (caisse, cuisine ou Arrivées), sans barre d'adresse, même sans réseau.
 
 Si l'icône ouvre un onglet Chrome avec la barre d'adresse, c'est un simple raccourci : supprimez-la (appui long) et refaites l'installation.
 
@@ -254,7 +254,7 @@ Fiches à imprimer pour l'équipe, dans `docs/procedures/` : [bénévoles](docs/
 
 1. Sur un téléphone, activez le partage de connexion 4G (ou connectez-vous au Wi-Fi de la salle s'il existe).
 2. Connectez une tablette à ce partage et ouvrez l'adresse du site dans Chrome : la page d'accueil doit s'afficher en quelques secondes, avec le cadenas du HTTPS.
-3. Appairez la tablette en caisse (code créé dans l'administration), puis encaissez une commande d'essai.
+3. Jumelez la tablette en caisse (code créé dans l'administration), puis encaissez une commande d'essai.
 4. Si possible, une deuxième tablette en cuisine : la commande doit y apparaître en 3 secondes environ. Au-delà de 10 secondes, le réseau est trop faible à cet emplacement.
 5. Notez la qualité du réseau à chaque emplacement (nombre de barres 4G, temps d'affichage), et essayez un autre opérateur si le premier est faible.
 6. Faites ce test avec un événement « Essai » : activez ensuite le vrai événement, ses ventes partent de zéro.

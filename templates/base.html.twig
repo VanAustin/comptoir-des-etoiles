@@ -19,7 +19,7 @@
     <body class="{% block body_class %}{% endblock %}">
         <header class="site-header">
             <div class="bar wrap">
-                <a class="brand" href="{{ path('app_home') }}">
+                <a class="brand" href="{% block brand_url %}{{ path('app_home') }}{% endblock %}">
                     {% block brand_logo %}{% endblock %}
                     Le Comptoir des étoiles
                 </a>

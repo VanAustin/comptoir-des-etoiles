@@ -1,6 +1,6 @@
 framework:
     rate_limiter:
-        # Échange d'un code d'appairage : 20 essais par 15 minutes et par IP.
+        # Échange d'un code de jumelage : 20 essais par 15 minutes et par IP.
         # Toutes les tablettes d'un même partage 4G partagent la même IP.
         pairing:
             policy: sliding_window

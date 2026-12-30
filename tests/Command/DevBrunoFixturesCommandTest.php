@@ -96,7 +96,7 @@ class DevBrunoFixturesCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/^cuisine [A-Z0-9]{4}-[A-Z0-9]{4}$/', trim($tester->getDisplay()));
         $event = $this->entityManager()->getRepository(Event::class)->findOneBy(['active' => true]);
         self::assertSame(DevBrunoFixturesCommand::EVENT_WITHOUT_KITCHEN, $event?->getName());
-        self::assertTrue($event->hasKitchen(), 'avec cuisine le temps d\'appairer la tablette cuisine');
+        self::assertTrue($event->hasKitchen(), 'avec cuisine le temps de jumeler la tablette cuisine');
 
         self::assertSame(Command::SUCCESS, $tester->execute(['etape' => 'couper-cuisine']));
         $this->entityManager()->refresh($event);
