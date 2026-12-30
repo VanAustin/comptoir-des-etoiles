@@ -211,6 +211,34 @@ class LogbookTest extends KernelTestCase
         self::assertSame(50, $summary['shortfalls'][0]['missing']);
     }
 
+    public function testSalesByQuarterOfAnHourAddUpToTheTotals(): void
+    {
+        // Heures de Paris ; 18 h 00 et 18 h 14 dans le même quart d'heure, 18 h 15 dans le suivant
+        $this->at('18:00', $this->place('A', ['Crêpe' => 1], cash: 1000));
+        $this->at('18:14', $this->place('B', ['Soda' => 1], cash: 1000));                                   // consigne exclue
+        $this->at('18:15', $this->place('A', [], card: true, participants: 2));                             // 10,00
+        $this->at('19:05', $this->place('A', ['Crêpe' => 1], offered: true));                               // comptée, à 0 €
+        $this->at('18:20', $this->place('A', ['Crêpe' => 5], cash: 1000))->setStatus(OrderStatus::Cancelled);
+        $this->at('10:00', $this->place('A', ['Crêpe' => 1], cash: 1000));                                  // essai du matin
+        self::entityManager()->flush();
+
+        $summary = $this->summary();
+        $periods = array_map(static fn (array $period): array => array_map(static fn (array $q): array => [$q['start']->format('H:i'), $q['orders'], $q['revenue']], $period), $summary['periods']);
+
+        self::assertSame([
+            [['10:00', 1, 200]],
+            [['18:00', 2, 350], ['18:15', 1, 1000], ['18:30', 0, 0], ['18:45', 0, 0], ['19:00', 1, 0]],
+        ], $periods);
+        $quarters = array_merge(...$summary['periods']);
+        self::assertSame($summary['totals']['revenue'], array_sum(array_column($quarters, 'revenue')));
+        self::assertSame($summary['totals']['orders'], array_sum(array_column($quarters, 'orders')));
+    }
+
+    public function testNoOrderMeansNoPeriod(): void
+    {
+        self::assertSame([], $this->summary()['periods']);
+    }
+
     public function testArticlesShowSalesAndStockIncludingFormulas(): void
     {
         $this->place('A', ['Crêpe' => 3, 'Duo' => 2], cash: 2000);  // 3 crêpes + 2 Duo (4 crêpes)
@@ -237,6 +265,11 @@ class LogbookTest extends KernelTestCase
 
         self::assertTrue($articles['Soda']['archived']);
         self::assertSame(2, $articles['Soda']['sold']);
+    }
+
+    private function at(string $time, Order $order): Order
+    {
+        return $order->setCreatedAt((new \DateTimeImmutable('2027-02-27 '.$time, new \DateTimeZone('Europe/Paris')))->setTimezone(new \DateTimeZone(date_default_timezone_get())));
     }
 
     /** @return array<string, mixed> */

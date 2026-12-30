@@ -10,6 +10,7 @@ use App\Enum\OrderStatus;
 use App\Enum\PaymentMethod;
 use App\Repository\OrderRepository;
 use App\Repository\ProductRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Chiffres du Carnet de bord, recalculés à partir des commandes (jamais stockés).
@@ -21,11 +22,16 @@ final class Logbook
     /** Ventes d'un article qui n'existe plus en base. */
     public const OTHER_CATEGORY = 'Autre';
     public const PARTICIPATION_CATEGORY = 'Participation APE';
+    /** Au-delà de ce temps sans commande (en secondes), une nouvelle période commence : essai du matin, puis soirée. */
+    private const NEW_PERIOD_AFTER = 7200;
+    private const QUARTER = 900;
 
     public function __construct(
         private readonly OrderRepository $orders,
         private readonly ProductRepository $products,
         private readonly StockCalculator $stock,
+        #[Autowire('%app.timezone%')]
+        private readonly string $timezone,
     ) {
     }
 
@@ -36,7 +42,8 @@ final class Logbook
      *     tills: array<string, array{name: string|null, orders: int, cashExpected: int, card: int, shortfall: int}>,
      *     shortfalls: list<array{order: Order, missing: int}>,
      *     articles: list<array{name: string, category: string, archived: bool, formula: bool, sold: int, revenue: int, initial: int|null, remaining: int|null, unit: string|null, portionsPerUnit: int|null}>,
-     *     categories: list<array{name: string, sold: int, revenue: int}>
+     *     categories: list<array{name: string, sold: int, revenue: int}>,
+     *     periods: list<list<array{start: \DateTimeImmutable, orders: int, revenue: int}>>
      * }
      */
     public function summarize(Event $event): array
@@ -48,6 +55,7 @@ final class Logbook
         $sold = [];
         $withArticles = 0;
         $cups = 0;
+        $quarters = [];
 
         foreach ($orders as $order) {
             if (OrderStatus::Cancelled === $order->getStatus()) {
@@ -96,6 +104,12 @@ final class Logbook
                     $articlesRevenue += $line->getTotalCents();
                 }
             }
+            // Heure d'encaissement, donnée par la caisse : juste même pour une commande envoyée après une coupure
+            $quarter = intdiv($order->getCreatedAt()->getTimestamp(), self::QUARTER) * self::QUARTER;
+            $quarters[$quarter] ??= ['orders' => 0, 'revenue' => 0];
+            ++$quarters[$quarter]['orders'];
+            $quarters[$quarter]['revenue'] += $articlesRevenue;
+
             // Panier moyen : ce que paient les clients, sans les commandes offertes
             $withArticles += $hasArticle && !$offered ? 1 : 0;
             // Service à table : chiffre d'affaires hors consignes, boissons de la commande comprises
@@ -146,7 +160,38 @@ final class Logbook
             'shortfalls' => $shortfalls,
             'articles' => $articles,
             'categories' => $categories,
+            'periods' => $this->periods($quarters),
         ];
+    }
+
+    /**
+     * Ventes par quart d'heure, à l'heure de l'événement. Les quarts d'heure vides sont gardés, pour voir
+     * les creux ; plus de deux heures sans commande ouvrent une nouvelle période. La somme des commandes
+     * et du chiffre d'affaires est celle des totaux.
+     *
+     * @param array<int, array{orders: int, revenue: int}> $quarters par début de quart d'heure
+     *
+     * @return list<list<array{start: \DateTimeImmutable, orders: int, revenue: int}>>
+     */
+    private function periods(array $quarters): array
+    {
+        ksort($quarters);
+        $timezone = new \DateTimeZone($this->timezone);
+        $periods = [];
+        $previous = null;
+        foreach ($quarters as $time => $sales) {
+            if (null === $previous || $time - $previous - self::QUARTER > self::NEW_PERIOD_AFTER) {
+                $periods[] = [];
+            } else {
+                for ($empty = $previous + self::QUARTER; $empty < $time; $empty += self::QUARTER) {
+                    $periods[array_key_last($periods)][] = ['start' => (new \DateTimeImmutable('@'.$empty))->setTimezone($timezone), 'orders' => 0, 'revenue' => 0];
+                }
+            }
+            $periods[array_key_last($periods)][] = ['start' => (new \DateTimeImmutable('@'.$time))->setTimezone($timezone), ...$sales];
+            $previous = $time;
+        }
+
+        return $periods;
     }
 
     /**

@@ -63,6 +63,22 @@ class LogbookControllerTest extends WebTestCase
         self::assertStringContainsString('≈ 2,8 bols de pâte', $content, '28 portions restantes');
     }
 
+    public function testSalesByQuarterOfAnHour(): void
+    {
+        $this->login();
+        self::createOrder($this->event, [[$this->crepe, 2]], createdAt: '2026-12-18 17:20 UTC');
+        self::createOrder($this->event, [[$this->crepe, 1]], createdAt: '2026-12-18 17:50 UTC');
+
+        $crawler = $this->client->request('GET', '/admin/carnet');
+
+        self::assertCount(2, $crawler->filterXPath('//*[local-name()="svg"]'), 'commandes, puis chiffre d\'affaires');
+        self::assertCount(3, $crawler->filterXPath('//div[contains(@class, "quarters")]//tbody/tr'), 'quart d\'heure vide compris');
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('18/12/2026, de 18 h 15 à 19 h 00', $content, 'heure de Paris');
+        self::assertStringNotContainsString('style="', $content, 'aucun style en ligne');
+        self::assertCount(1, $crawler->filterXPath('//a[contains(@href, "/export/quarts-heure")]'));
+    }
+
     public function testRevenueByCategoryWithCancelledOrdersExcluded(): void
     {
         $this->login();

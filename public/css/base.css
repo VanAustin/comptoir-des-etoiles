@@ -392,6 +392,23 @@ body:has(> .update-banner) > * { flex-shrink: 0; width: 100%; }
 .logbook-section { margin-top: 36px; }
 .logbook-section h2 { margin-bottom: 4px; }
 .logbook-section .lede { margin-bottom: 14px; }
+/* Ventes par quart d'heure : une seule couleur par graphique ; les textes gardent la couleur du texte */
+.quarters { margin-bottom: 16px; }
+.quarters h3 { margin: 0 0 2px; }
+.quarters h4 { margin: 16px 0 4px; font: 700 15px/1.2 var(--f-texte); }
+.chart-scroll { overflow-x: auto; }
+.chart { display: block; max-width: none; }
+.chart text { font: 400 14px var(--f-texte); fill: var(--encre-douce); }
+/* Contour de la couleur du fond : la ligne de l'échelle ne traverse pas le chiffre */
+.chart text.max { font: 700 14px var(--f-chiffres); fill: var(--encre); stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; paint-order: stroke; }
+.chart .grid { stroke: var(--kraft); stroke-width: 1; }
+.chart .bar path { fill: var(--renard); }
+.chart .bar .hit { fill: transparent; }
+.chart .bar:hover .hit { fill: var(--nuage); }
+.quarters summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.quarters summary::before { content: "▸"; margin-right: 8px; }
+.quarters details[open] > summary::before { content: "▾"; }
+.quarters table { width: auto; }
 .logbook-event select, .logbook-filters select {
   min-height: 48px; padding: 6px 10px; border: 1px solid var(--kraft); border-radius: 8px; background: var(--nuage); color: var(--encre);
 }

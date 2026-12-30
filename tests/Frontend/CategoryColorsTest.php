@@ -36,6 +36,22 @@ class CategoryColorsTest extends TestCase
         }
     }
 
+    /** Barres « Par quart d'heure » : 3:1 au moins sur le fond de la carte et au survol ; textes à 4,5:1. */
+    #[DataProvider('themes')]
+    public function testChartBarsStandOut(string $block): void
+    {
+        self::assertSame(1, preg_match($block, self::css('tokens.css'), $m));
+        preg_match_all('/--([a-z0-9-]+): (#[0-9A-F]{6});/i', $m[1], $found);
+        $values = array_combine($found[1], $found[2]);
+
+        foreach (['surface', 'nuage'] as $background) {
+            foreach (['renard' => 3.0, 'encre' => 4.5, 'encre-douce' => 4.5] as $color => $minimum) {
+                $ratio = self::contrast($values[$color], $values[$background]);
+                self::assertGreaterThanOrEqual($minimum, $ratio, \sprintf('--%s sur --%s : %.2f:1', $color, $background, $ratio));
+            }
+        }
+    }
+
     public function testEveryColourHasItsClass(): void
     {
         foreach (array_keys(Categories::COLORS) as $color) {
