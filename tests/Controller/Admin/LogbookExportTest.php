@@ -31,7 +31,7 @@ class LogbookExportTest extends WebTestCase
     {
         $this->client = self::createClient();
         self::resetDatabase();
-        // Date lointaine : une tablette ne s'appaire plus à un événement passé
+        // Date lointaine : une tablette ne se jumelle plus à un événement passé
         $this->event = self::createEvent('Loto de Noël', '2099-12-18');
         $this->event->setDepositCents(100);
         $em = self::entityManager();

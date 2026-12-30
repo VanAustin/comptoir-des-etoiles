@@ -24,7 +24,7 @@ class AuditLogger
      * @param array<string, mixed>|null $before
      * @param array<string, mixed>|null $after
      * @param UserInterface|null        $actor  auteur, si ce n'est pas l'utilisateur connecté
-     *                                          (par exemple la tablette qui s'appaire)
+     *                                          (par exemple la tablette qui se jumelle)
      */
     public function log(string $action, ?string $subject = null, ?array $before = null, ?array $after = null, ?UserInterface $actor = null): void
     {

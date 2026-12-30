@@ -14,14 +14,14 @@ use Symfony\Component\Routing\Attribute\Route;
 class PairingController extends AbstractController
 {
     /**
-     * Échange un code d'appairage contre le jeton de la tablette.
+     * Échange un code de jumelage contre le jeton de la tablette.
      * Corps attendu : {"code": "K7QM-3XRP"}.
      */
     #[Route('/api/pair', name: 'api_pair', methods: ['POST'])]
     public function pair(Request $request, DevicePairing $pairing, RateLimiterFactoryInterface $pairingLimiter): JsonResponse
     {
         if (!$pairingLimiter->create($request->getClientIp())->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'Trop de tentatives d\'appairage. Patientez 15 minutes, puis réessayez.'], Response::HTTP_TOO_MANY_REQUESTS);
+            return new JsonResponse(['error' => 'Trop de tentatives de jumelage. Patientez 15 minutes, puis réessayez.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         try {

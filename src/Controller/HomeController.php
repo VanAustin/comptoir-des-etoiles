@@ -13,13 +13,14 @@ class HomeController extends AbstractController
     /** Formats acceptés pour le logo déposé dans var/uploads/ (pas de SVG : il peut contenir du script). */
     private const LOGO_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp'];
 
+    /** Accueil : même page que /demarrer, la tablette va droit à l'écran de son rôle ou au jumelage. */
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('home.html.twig');
+        return $this->render('start.html.twig');
     }
 
-    /** Page ouverte sur la tablette pour saisir le code d'appairage. */
+    /** Page ouverte sur la tablette pour saisir le code de jumelage. */
     #[Route('/appairer', name: 'app_pair', methods: ['GET'])]
     public function pair(): Response
     {

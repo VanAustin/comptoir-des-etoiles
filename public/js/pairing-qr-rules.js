@@ -1,4 +1,4 @@
-// Règles de la page « Appairer » de l'administration (public/js/pairing-qr.js) :
+// Règles de la page « Jumeler » de l'administration (public/js/pairing-qr.js) :
 // contenu du QR code et temps restant. Fonctions pures, testées dans tests/js/pairing-qr-rules.test.js.
 
 import qrcode from "./vendor/qrcode-generator.js";

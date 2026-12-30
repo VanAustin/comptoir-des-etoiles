@@ -1,4 +1,4 @@
-// Page « Appairer » de l'administration : QR code du lien d'appairage et temps restant.
+// Page « Jumeler » de l'administration : QR code du lien de jumelage et temps restant.
 // Le QR code est dessiné dans un <canvas> (aucun HTML injecté, compatible avec la CSP).
 // On le scanne avec l'appareil photo de la tablette : l'application n'utilise pas la caméra.
 

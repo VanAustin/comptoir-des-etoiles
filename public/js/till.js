@@ -4,7 +4,7 @@
 // après validation sont ceux de sa réponse.
 
 import { apiFetch, apiPoll, ApiError } from "./api.js";
-import { getMenuCache, getNumbering, getPairing, saveMenuCache, saveNumbering } from "./device-store.js";
+import { getMenuCache, getNumbering, getPairing, markRefused, saveMenuCache, saveNumbering } from "./device-store.js";
 import { el } from "./dom.js";
 import { changeBreakdown, describeBreakdown } from "./cash.js";
 import { formatEuros } from "./money.js";
@@ -19,6 +19,7 @@ import { PaymentPanel } from "./till-payment.js";
 import { TablePad } from "./till-table-pad.js";
 import { TillTracking } from "./till-tracking.js";
 import { tableForOrder, tableMessage } from "./table-rules.js";
+import { showWelcome } from "./welcome.js";
 
 /** Au-delà, une commande sans réponse part dans la file d'attente de la tablette. */
 const SEND_TIMEOUT_MS = 6000;
@@ -50,9 +51,13 @@ let tableNumber = null;
 let returnTo = "cart";
 /** Commande refusée (article retiré…) : le menu est relu même pendant le paiement. */
 let menuRefused = false;
+/** Message du serveur quand la tablette n'est plus jumelée ; on quitte la caisse dès que c'est possible. */
+let refusal = null;
+/** Pages que l'on peut quitter sans perdre une commande payée ni le numéro à donner. */
+const LEAVE_FROM = ["status", "cart", "track", "outbox"];
 /** Menu lu dans la tablette faute de réseau au démarrage. */
 let menuFromCache = false;
-/** Caisse qui encaisse : une commande en attente n'est envoyée qu'avec le même appairage. */
+/** Caisse qui encaisse : une commande en attente n'est envoyée qu'avec le même jumelage. */
 let owner = null;
 
 const grid = new TillGrid({ cart, onAdd: addProduct });
@@ -136,7 +141,7 @@ const tracking = new TillTracking({
   onClose: closePanel,
   onData: (data) => handover.receive(data),
   onReachable: () => handover.flush(),
-  onFatal: (error) => showStatus(error.message, { pairLink: true }),
+  onFatal: refuse,
 });
 
 /** « À remettre au comptoir ». Une commande encore dans la file n'est pas connue du serveur : son « Donné » attend. */
@@ -161,7 +166,7 @@ const menuPoller = new Poller("/api/menu", {
     applyMenu(data, { fromCache: false }).catch(() => {});
     return true;
   },
-  onFatal: (error) => showStatus(error.message, { pairLink: true }),
+  onFatal: refuse,
 });
 
 /** Affiche une page (status, track, outbox) ou une étape de la commande (cart, pay, table, done). */
@@ -187,7 +192,9 @@ function show(name) {
   }
   handover.close();
   renderOutbox();
-  if (cartIsOpen()) {
+  if (refusal && LEAVE_FROM.includes(name)) {
+    leaveForPairing();
+  } else if (cartIsOpen()) {
     menuPoller.pollIfDue();
   }
 }
@@ -200,12 +207,33 @@ $("till-side").addEventListener("click", (event) => {
   }
 }, { capture: true });
 
-/** Message bloquant : tablette non appairée, serveur injoignable… */
+/** Message bloquant : tablette non jumelée, serveur injoignable… */
 function showStatus(message, { pairLink = false, retry = false } = {}) {
   $("till-status-text").textContent = message;
   $("till-status-link").hidden = !pairLink;
   $("till-status-retry").hidden = !retry;
   show("status");
+}
+
+/**
+ * 401 : la tablette n'est plus jumelée (retirée, expirée, autre événement activé). Retour à la page
+ * de jumelage, mais jamais pendant un encaissement : la commande payée est d'abord gardée dans la
+ * tablette, et son numéro donné au client. 403 : rôle refusé, expliqué ici.
+ */
+function refuse(error) {
+  if (error.status !== 401) {
+    showStatus(error.message, { pairLink: true });
+    return;
+  }
+  refusal = error.message;
+  if (LEAVE_FROM.includes(current)) {
+    leaveForPairing();
+  }
+}
+
+async function leaveForPairing() {
+  await markRefused(refusal).catch(() => {});
+  window.location.replace($("till-status-link").href);
 }
 
 function showMessage(element, message) {
@@ -220,11 +248,11 @@ async function start() {
   try {
     pairing = await getPairing();
   } catch {
-    showStatus("Ce navigateur ne permet pas d'enregistrer l'appairage. Utilisez Chrome, hors navigation privée.");
+    showStatus("Ce navigateur ne permet pas d'enregistrer le jumelage. Utilisez Chrome, hors navigation privée.");
     return;
   }
-  if (!pairing) {
-    showStatus("Cette tablette n'est pas encore appairée.", { pairLink: true });
+  if (!pairing || pairing.refused) {
+    window.location.replace($("till-status-link").href);
     return;
   }
   if (pairing.device?.role !== "caisse") {
@@ -246,7 +274,7 @@ async function loadMenu() {
     ({ data, etag } = await lane.run(() => apiPoll("/api/menu", null)));
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-      showStatus(error.message, { pairLink: true });
+      refuse(error);
       return;
     }
     // Pas de réseau au démarrage : dernier menu reçu par cette caisse
@@ -541,6 +569,10 @@ async function submitOrder() {
     if (isNetworkFailure(error)) {
       outbox.noteFailure();
       await queueOrder(content);
+    } else if (error.status === 401) {
+      // Plus jumelée, mais le client a payé : commande gardée dans la tablette, puis page de jumelage
+      refuse(error);
+      await queueOrder(content);
     } else {
       await handleSendError(error);
     }
@@ -617,7 +649,7 @@ async function queueOrder(content) {
 
 async function handleSendError(error) {
   attempt = null;
-  if (error.status === 401 || error.status === 403) {
+  if (error.status === 403) {
     showStatus(error.message, { pairLink: true });
     return;
   }
@@ -675,9 +707,8 @@ function showDoneOffline(entry) {
   openDone({
     lede: "Commande enregistrée sur la tablette",
     number: entry.displayNumber,
-    help: entry.kitchen
-      ? "Pas encore en cuisine : annoncez-la de vive voix. Elle partira dès le retour du réseau."
-      : "À servir directement au comptoir. Elle sera transmise dès le retour du réseau.",
+    help: (entry.kitchen ? "Pas encore en cuisine : annoncez-la de vive voix. " : "À servir directement au comptoir. ")
+      + (refusal ? "Cette tablette n'est plus jumelée : la commande y reste gardée, prévenez le ou la responsable." : "Elle partira dès le retour du réseau."),
     table: tableMessage({ table: entry.tableNumber ?? null, kitchen: entry.kitchen, counter: entry.counter ?? false }),
     queue: null,
     change: change > 0
@@ -712,4 +743,5 @@ function showDone(order) {
   });
 }
 
+showWelcome();
 start();

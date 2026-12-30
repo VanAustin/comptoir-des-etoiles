@@ -4,6 +4,8 @@
 
 {% block brand_logo %}<img src="{{ path('app_logo') }}" alt="">{% endblock %}
 
+{% block brand_url %}{{ path('app_admin') }}{% endblock %}
+
 {% block nav %}
     {# Toujours visible : le menu, les tablettes et le carnet de bord dépendent de l'événement actif #}
     {% set current_event = active_event() %}

@@ -20,7 +20,7 @@ export class TillOutbox {
     /** Le serveur a répondu depuis l'ouverture de la caisse. */
     this.reachedServer = false;
     this.timer = null;
-    /** Caisse qui a encaissé : une commande n'est envoyée qu'avec le même appairage. */
+    /** Caisse qui a encaissé : une commande n'est envoyée qu'avec le même jumelage. */
     this.owner = null;
 
     // Réseau revenu : envoi tout de suite, sans attendre le prochain essai
@@ -141,13 +141,13 @@ export class TillOutbox {
     await saveOutboxEntry(entry);
   }
 
-  /** Nouvel essai d'une commande « À vérifier » (après un nouvel appairage refait, par exemple). */
+  /** Nouvel essai d'une commande « À vérifier » (après un nouveau jumelage refait, par exemple). */
   async retry(uuid) {
     const entry = this.entries.find((e) => e.uuid === uuid);
     if (entry) {
       entry.status = "pending";
       entry.error = null;
-      // L'appairage d'origine reste exigé : la lettre du numéro donné au client ne doit pas changer
+      // Le jumelage d'origine reste exigé : la lettre du numéro donné au client ne doit pas changer
       await saveOutboxEntry(entry);
       this.onChange();
       this.flush();

@@ -46,7 +46,7 @@ class EventWithoutKitchenTest extends WebTestCase
         yield 'affichage : numéros' => [DeviceRole::Display, 'GET', '/api/board'];
     }
 
-    /** Tablette appairée avant que l'événement passe sans cuisine. */
+    /** Tablette jumelée avant que l'événement passe sans cuisine. */
     #[DataProvider('kitchenRoutes')]
     public function testKitchenAndDisplayDevicesAreRefused(DeviceRole $role, string $method, string $url): void
     {
@@ -102,7 +102,7 @@ class EventWithoutKitchenTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/pair', ['code' => $code]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('seules les tablettes caisse peuvent être appairées', $this->json()['error'] ?? '');
+        self::assertStringContainsString('seules les tablettes caisse peuvent être jumelées', $this->json()['error'] ?? '');
     }
 
     /** @return iterable<string, array{DeviceRole}> */

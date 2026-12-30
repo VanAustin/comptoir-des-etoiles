@@ -36,7 +36,7 @@ class TillTrackingApiTest extends WebTestCase
 
         $this->event = self::createEvent();
         $this->crepe = self::createProduct($this->event, 'Crêpe sucre', kitchen: true);
-        // Première caisse appairée : lettre A
+        // Première caisse jumelée : lettre A
         [, $this->token] = self::createPairedDevice($this->event);
     }
 

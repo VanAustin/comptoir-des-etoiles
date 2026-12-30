@@ -9,7 +9,8 @@
 // Files d'appuis et état affiché : pass-rules.js.
 
 import { apiFetch, ApiError } from "./api.js";
-import { getPairing } from "./device-store.js";
+import { getPairing, markRefused } from "./device-store.js";
+import { showWelcome } from "./welcome.js";
 import { el } from "./dom.js";
 import { canReturnToPass, isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
 import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, tableRank, UNDO_SECONDS } from "./pass-rules.js";
@@ -55,7 +56,7 @@ const poller = new Poller("/api/orders", {
     }
   },
   onError: (error) => setOffline(error),
-  onFatal: (error) => showStatus(error.message, { pairLink: true }),
+  onFatal: refuse,
 });
 
 const serverNow = () => Date.now() + clockOffset;
@@ -69,16 +70,26 @@ function showStatus(message, { pairLink = false } = {}) {
 
 // --- Démarrage ---
 
+/** 401 : tablette plus jumelée, retour à la page de jumelage. 403 : rôle refusé, expliqué ici. */
+async function refuse(error) {
+  if (error.status === 401) {
+    await markRefused(error.message).catch(() => {});
+    window.location.replace($("kitchen-status-link").href);
+    return;
+  }
+  showStatus(error.message, { pairLink: true });
+}
+
 async function start() {
   let pairing = null;
   try {
     pairing = await getPairing();
   } catch {
-    showStatus("Ce navigateur ne permet pas d'enregistrer l'appairage. Utilisez Chrome, hors navigation privée.");
+    showStatus("Ce navigateur ne permet pas d'enregistrer le jumelage. Utilisez Chrome, hors navigation privée.");
     return;
   }
-  if (!pairing) {
-    showStatus("Cette tablette n'est pas encore appairée.", { pairLink: true });
+  if (!pairing || pairing.refused) {
+    window.location.replace($("kitchen-status-link").href);
     return;
   }
   if (pairing.device?.role !== "cuisine") {
@@ -252,7 +263,7 @@ async function send(uuid) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       poller.stop();
       hideUndo();
-      showStatus(error.message, { pairLink: true });
+      refuse(error);
       return;
     }
     if (!(error instanceof ApiError) || isTemporary(error.status)) {
@@ -466,4 +477,5 @@ function pressButton(text, kind, label, presses, extraClass = "") {
   });
 }
 
+showWelcome();
 start();

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class PwaControllerTest extends WebTestCase
@@ -58,10 +59,12 @@ class PwaControllerTest extends WebTestCase
         }
     }
 
-    public function testStartPageSendsEachTabletToItsScreen(): void
+    #[TestWith(['/'])]
+    #[TestWith(['/demarrer'])]
+    public function testStartPageSendsEachTabletToItsScreen(string $url): void
     {
         $client = self::createClient();
-        $crawler = $client->request('GET', '/demarrer');
+        $crawler = $client->request('GET', $url);
 
         self::assertResponseIsSuccessful();
         $start = $crawler->filterXPath('//*[@id="start"]');
@@ -70,5 +73,7 @@ class PwaControllerTest extends WebTestCase
         self::assertSame('/arrivees', $start->attr('data-arrivals-url'));
         self::assertSame('/appairer', $start->attr('data-pair-url'));
         self::assertCount(1, $crawler->filterXPath('//script[@type="module" and @src="/js/start.js"]'));
+        // Aucun choix à faire ici : l'administration n'est qu'un petit lien de la page de jumelage
+        self::assertCount(0, $crawler->filterXPath('//a[@href="/admin"]'));
     }
 }

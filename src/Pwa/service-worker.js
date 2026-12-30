@@ -5,6 +5,8 @@
 const CACHE = `comptoir-${VERSION}`;
 const SCOPE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const PAGE_TIMEOUT_MS = 4000;
+/** Points d'entrée : ils ne font qu'ouvrir l'écran du rôle, inutile d'attendre le réseau. */
+const ENTRY_PAGES = ["/", "/demarrer"];
 const NEVER_CACHED = ["/api/", "/admin", "/login", "/logout", "/sw.js"];
 
 self.addEventListener("install", (event) => {
@@ -41,7 +43,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     if (PRECACHE.includes(path)) {
-      event.respondWith(networkFirst(request, path));
+      event.respondWith(ENTRY_PAGES.includes(path) ? cacheFirst(request, path) : networkFirst(request, path));
     }
     return;
   }
@@ -71,7 +73,7 @@ async function networkFirst(request, path) {
   }
 }
 
-/** Fichiers statiques : ceux de la version en cours, déjà sur la tablette. */
+/** Fichiers statiques et points d'entrée : ceux de la version en cours, déjà sur la tablette. */
 async function cacheFirst(request, path) {
   const cached = await caches.match(SCOPE + path, { cacheName: CACHE });
   return cached ?? fetch(request);

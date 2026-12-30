@@ -19,14 +19,14 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Développement uniquement : crée pour l'événement actif une caisse, une cuisine et un écran
- * Arrivées, chacun avec un code d'appairage, et affiche l'adresse qui finit l'appairage dans Chrome.
+ * Arrivées, chacun avec un code de jumelage, et affiche l'adresse qui finit le jumelage dans Chrome.
  *
  * Le code est placé après le « # » de l'adresse : le navigateur ne l'envoie jamais au serveur.
- * Aucun jeton n'est créé ici : il naît dans la tablette, à l'appairage, et n'est jamais affiché.
+ * Aucun jeton n'est créé ici : il naît dans la tablette, au jumelage, et n'est jamais affiché.
  */
 #[AsCommand(
     name: 'app:dev:test-devices',
-    description: 'Développement : crée une caisse, une cuisine et un écran Arrivées prêts à appairer',
+    description: 'Développement : crée une caisse, une cuisine et un écran Arrivées prêts à jumeler',
 )]
 final class DevTestDevicesCommand extends Command
 {
@@ -72,7 +72,7 @@ final class DevTestDevicesCommand extends Command
             return Command::FAILURE;
         }
         if ($this->pairing->tokenExpiry($event) <= new \DateTimeImmutable()) {
-            $io->error(\sprintf('L\'événement actif « %s » est terminé : aucune tablette ne peut y être appairée. Activez un événement daté d\'aujourd\'hui ou plus tard.', $event->getName()));
+            $io->error(\sprintf('L\'événement actif « %s » est terminé : aucune tablette ne peut y être jumelée. Activez un événement daté d\'aujourd\'hui ou plus tard.', $event->getName()));
 
             return Command::FAILURE;
         }
@@ -123,12 +123,12 @@ final class DevTestDevicesCommand extends Command
                 '',
                 \sprintf('  <info>%s#code=%s</info>', $pairUrl, DevicePairing::formatCode($code)),
                 '',
-                \sprintf('Ou saisissez le code %s sur la page d\'appairage.', DevicePairing::formatCode($code)),
+                \sprintf('Ou saisissez le code %s sur la page de jumelage.', DevicePairing::formatCode($code)),
             ]);
         }
         $io->success('Codes valables 10 minutes, à usage unique.');
         $io->text([
-            'Chrome ne garde qu\'un appairage par adresse de site et par profil. Pour avoir les trois tablettes sur ce Mac,',
+            'Chrome ne garde qu\'un jumelage par adresse de site et par profil. Pour avoir les trois tablettes sur ce Mac,',
             'ouvrez chaque adresse dans un profil Chrome différent, ou une dans une fenêtre normale, une dans une fenêtre',
             'de navigation privée, et la troisième en remplaçant « localhost » par « 127.0.0.1 » dans l\'adresse.',
         ]);

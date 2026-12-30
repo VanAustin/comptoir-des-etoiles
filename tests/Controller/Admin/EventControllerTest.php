@@ -367,10 +367,10 @@ class EventControllerTest extends WebTestCase
         $stand = $this->createEvent('Stand de Noël', '2026-12-11');
         $this->activateFromList('Stand de Noël');
         $stand = $this->entityManager->find(Event::class, $stand->getId());
-        // Comptées : appairées, en service
+        // Comptées : jumelées, en service
         $this->createPairedDevice($stand, 'Caisse buvette', DeviceRole::Till, 'A');
         $this->createPairedDevice($stand, 'Caisse cartons', DeviceRole::Till, 'B');
-        // Pas comptées : révoquée, expirée, jamais appairée
+        // Pas comptées : révoquée, expirée, jamais jumelée
         $this->createPairedDevice($stand, 'Caisse retirée', DeviceRole::Till, 'C')->setRevokedAt(new \DateTimeImmutable('-1 hour'));
         $this->createPairedDevice($stand, 'Caisse expirée', DeviceRole::Till, 'D')->setExpiresAt(new \DateTimeImmutable('-1 hour'));
         $this->createDevice($stand, 'Caisse en attente', DeviceRole::Till);
@@ -385,7 +385,7 @@ class EventControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $summary = $crawler->filterXPath('//dl[contains(@class, "device-info")]');
         self::assertStringContainsString('« Stand de Noël », du 11/12/2026', $summary->text());
-        self::assertSame('2', $summary->filterXPath('//dt[normalize-space()="Tablettes appairées"]/following-sibling::dd[1]')->text());
+        self::assertSame('2', $summary->filterXPath('//dt[normalize-space()="Tablettes jumelées"]/following-sibling::dd[1]')->text());
         self::assertSame('3', $summary->filterXPath('//dt[normalize-space()="Commandes"]/following-sibling::dd[1]')->text());
         self::assertSame('Toutes les tablettes de cet événement cesseront de fonctionner. Vérifiez d\'abord qu\'aucune caisse n\'a de commande en attente.', $this->text('//p[contains(@class, "alert-warning")]'));
         self::assertSame('Garder « Stand de Noël » actif', $this->text('//section[contains(@class, "form-card")]//form//a[contains(@class, "btn")]'));

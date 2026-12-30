@@ -20,7 +20,7 @@ tests {
   });
 
   test("le jeton a bien été lu par le serveur", function () {
-    // « pas reconnue » (et non « pas appairée ») prouve qu'Apache transmet l'en-tête Authorization
+    // « pas reconnue » (et non « pas jumelée ») prouve qu'Apache transmet l'en-tête Authorization
     expect(res.body.error).to.contain("pas reconnue");
   });
 }

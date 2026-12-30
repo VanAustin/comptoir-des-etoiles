@@ -1,4 +1,4 @@
-// Appairage de la tablette (jeton et description) et numérotation de la caisse, rangés dans IndexedDB.
+// Jumelage de la tablette (jeton et description) et numérotation de la caisse, rangés dans IndexedDB.
 // Le jeton n'est jamais mis dans une URL, ni dans le stockage local du navigateur.
 
 const DB_NAME = "comptoir-des-etoiles";
@@ -44,7 +44,10 @@ async function withStore(mode, action, storeName = STORE) {
   }
 }
 
-/** @returns {Promise<{token: string, expiresAt: string, device: object} | null>} */
+/**
+ * refused : message du dernier refus du serveur (tablette retirée, jumelage expiré…).
+ * @returns {Promise<{token: string, expiresAt: string, device: object, refused?: string} | null>}
+ */
 export async function getPairing() {
   return (await withStore("readonly", (store) => store.get(KEY))) ?? null;
 }
@@ -53,7 +56,18 @@ export function savePairing(pairing) {
   return withStore("readwrite", (store) => store.put(pairing, KEY));
 }
 
-/** Oublie l'appairage. Les commandes en attente d'envoi, elles, ne sont jamais effacées ici. */
+/**
+ * Le serveur refuse ce jumelage. Le jeton est gardé jusqu'à un nouveau jumelage réussi : si un
+ * autre événement a été activé par erreur, la tablette refonctionne dès que le bon est réactivé.
+ */
+export async function markRefused(message) {
+  const pairing = await getPairing();
+  if (pairing) {
+    await savePairing({ ...pairing, refused: message });
+  }
+}
+
+/** Oublie le jumelage. Les commandes en attente d'envoi, elles, ne sont jamais effacées ici. */
 export function clearPairing() {
   return withStore("readwrite", (store) => {
     store.delete(NUMBERING_KEY);
@@ -64,8 +78,8 @@ export function clearPairing() {
 }
 
 /**
- * Remplace l'appairage par un autre, en une seule transaction : numérotation et menu de
- * l'ancien poste sont oubliés, sans moment où la tablette ne serait plus appairée.
+ * Remplace le jumelage par un autre, en une seule transaction : numérotation et menu de
+ * l'ancien poste sont oubliés, sans moment où la tablette ne serait plus jumelée.
  * Les commandes en attente d'envoi ne sont jamais effacées ici.
  */
 export function replacePairing(pairing) {

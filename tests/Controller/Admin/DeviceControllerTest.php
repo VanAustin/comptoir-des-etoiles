@@ -204,8 +204,8 @@ class DeviceControllerTest extends WebTestCase
         $this->client->request('GET', '/admin/tablettes');
 
         $content = $this->content();
-        self::assertStringContainsString('Appairée', $content);
-        self::assertStringContainsString('En attente d&#039;appairage', $content);
+        self::assertStringContainsString('Jumelée', $content);
+        self::assertStringContainsString('En attente de jumelage', $content);
         self::assertMatchesRegularExpression('/<td class="num" data-label="Lettre">A<\/td>/', $content);
     }
 
@@ -414,7 +414,7 @@ class DeviceControllerTest extends WebTestCase
         $this->client->request('POST', '/admin/tablettes/'.$till->getId().'/supprimer', ['_token' => 'x']);
         self::assertResponseRedirects('/admin/tablettes');
         $this->client->followRedirect();
-        self::assertStringContainsString('une caisse appairée se révoque', $this->content());
+        self::assertStringContainsString('une caisse jumelée se révoque', $this->content());
         self::assertNotNull($this->findDevice('Caisse buvette'));
     }
 

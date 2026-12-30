@@ -195,7 +195,7 @@ Résultat attendu : `[OK] Already at the latest version (…)` (aucune modificat
    curl -s https://<adresse du site>/api/menu
    ```
 
-   Résultat attendu : `HTTP/1.1 200 OK` (ou `HTTP/2 200`), puis `{"error":"Cette tablette n'est pas appairée. Appairez-la depuis l'administration."}` (les `'` et `é` sont l'apostrophe et le « é », écrits à la façon du JSON). Ce message prouve que l'API répond : une requête sans tablette est refusée, comme il se doit.
+   Résultat attendu : `HTTP/1.1 200 OK` (ou `HTTP/2 200`), puis `{"error":"Cette tablette n'est pas jumelée. Jumelez-la depuis l'administration."}` (les `'` et `é` sont l'apostrophe et le « é », écrits à la façon du JSON). Ce message prouve que l'API répond : une requête sans tablette est refusée, comme il se doit.
 
 2. Dans Chrome, sur le Mac : ouvrez l'adresse du site, connectez-vous à l'administration, ouvrez **Menu**, **Tablettes** puis **Carnet de bord**. Les pages s'affichent normalement.
 
@@ -327,7 +327,7 @@ Résultat attendu : `Content-Encoding: gzip`, puis `Keep-Alive: timeout=15, max=
 - Pas de `gzip` : un des deux modules n'est pas activé sur le serveur ; la ligne est ignorée, sans danger. C'est à faire activer par l'administrateur du serveur, après le Loto.
 - Toujours `timeout=5, max=100` : sur un serveur qui héberge plusieurs sites, Apache ne prend la durée des connexions que dans la configuration du premier site ; le réglage de notre site est alors ignoré, sans danger. Il devra être fait pour tout le serveur, par son administrateur, après le Loto.
 
-Enfin, dans Chrome : ouvrez le site, connectez-vous à l'administration, puis ouvrez l'écran d'une tablette appairée. Tout s'affiche normalement.
+Enfin, dans Chrome : ouvrez le site, connectez-vous à l'administration, puis ouvrez l'écran d'une tablette jumelée. Tout s'affiche normalement.
 
 ### 4.5 Revenir en arrière
 
@@ -424,7 +424,7 @@ curl -s https://<adresse du site>/api/menu
 systemctl is-active apache2 mysql
 ```
 
-Résultat attendu : comme à l'étape 3.8 (`HTTP/1.1 200 OK` ou `HTTP/2 200`, puis le message « Cette tablette n'est pas appairée… »), puis `active` deux fois.
+Résultat attendu : comme à l'étape 3.8 (`HTTP/1.1 200 OK` ou `HTTP/2 200`, puis le message « Cette tablette n'est pas jumelée… »), puis `active` deux fois.
 
 Dans Chrome, connectez-vous à l'administration : en haut de la page, l'événement du jour est indiqué comme actif.
 

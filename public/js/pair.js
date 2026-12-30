@@ -1,10 +1,13 @@
-// Page /appairer : échange du code contre le jeton, puis affichage de la tablette appairée.
+// Page /appairer : échange du code contre le jeton, puis ouverture de l'écran du rôle.
+// Tablette déjà jumelée (icône des réglages) : ses informations, et l'annulation du jumelage.
 //
 // Le code se saisit à la main, ou arrive par un lien /appairer#code=K7QM-3XRP (commande
-// app:dev:test-devices, plus tard QR code). Les décisions sont dans pair-link.js.
+// app:dev:test-devices, QR code). Les décisions sont dans pair-link.js et entry-rules.js.
 
 import { apiFetch, ApiError } from "./api.js";
-import { clearPairing, getOutbox, getPairing, replacePairing, savePairing } from "./device-store.js";
+import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
+import { clearPairing, getOutbox, getPairing, markRefused, replacePairing, savePairing } from "./device-store.js";
+import { keptOrdersMessage, mustAskBeforePairing, screenFor, welcomeMessage } from "./entry-rules.js";
 import {
   decideLinkPairing,
   formatCode,
@@ -15,17 +18,23 @@ import {
   unpairWarning,
   waitingMessage,
 } from "./pair-link.js";
+import { leaveWelcome } from "./welcome.js";
 
 const ROLE_LABELS = { caisse: "Caisse", cuisine: "Cuisine", affichage: "Affichage" };
 const CONFIRM_DELAY_MS = 4000;
-const STORAGE_ERROR = "Ce navigateur ne permet pas d'enregistrer l'appairage. Utilisez Chrome, hors navigation privée.";
-const BROKEN_LINK = "Ce lien d'appairage est incomplet. Saisissez le code affiché dans l'administration.";
+const STORAGE_ERROR = "Ce navigateur ne permet pas d'enregistrer le jumelage. Utilisez Chrome, hors navigation privée.";
+const BROKEN_LINK = "Ce lien de jumelage est incomplet. Saisissez le code affiché dans l'administration.";
 
 const loading = document.getElementById("pair-loading");
 const notice = document.getElementById("pair-notice");
 const formSection = document.getElementById("pair-form-section");
 const replaceSection = document.getElementById("replace-section");
 const pairedSection = document.getElementById("paired-section");
+const iosSection = document.getElementById("ios-section");
+const title = document.getElementById("pair-title");
+const reason = document.getElementById("pair-reason");
+const keptOrders = document.getElementById("pair-kept");
+const retryButton = document.getElementById("pair-retry");
 const form = document.getElementById("pair-form");
 const codeInput = document.getElementById("code");
 const errorBox = document.getElementById("pair-error");
@@ -35,7 +44,7 @@ const replaceConfirm = document.getElementById("replace-confirm");
 const replaceCancel = document.getElementById("replace-cancel");
 const continueLink = document.getElementById("continue");
 
-/** Code du lien en attente de confirmation (tablette déjà appairée). */
+/** Code du lien en attente de confirmation (tablette déjà jumelée). */
 let pendingLinkCode = null;
 
 function showNotice(message, kind = "info") {
@@ -51,12 +60,23 @@ function showError(message) {
 
 function showSection(section) {
   loading.hidden = true;
-  for (const element of [formSection, replaceSection, pairedSection]) {
+  for (const element of [formSection, replaceSection, pairedSection, iosSection]) {
     element.hidden = element !== section;
   }
 }
 
-function showForm(message = "", code = "") {
+/**
+ * Tablette non jumelée, ou plus jumelée (refused : raison donnée par le serveur).
+ * Les commandes encore gardées dans la tablette sont annoncées, jamais effacées.
+ */
+async function showForm(message = "", code = "", refused = null) {
+  const kept = keptOrdersMessage(await waitingCount());
+  title.textContent = refused ? "Cette tablette n'est plus jumelée" : "Cette tablette n'est pas encore jumelée";
+  reason.textContent = refused ?? "";
+  reason.hidden = !refused;
+  retryButton.hidden = !refused;
+  keptOrders.textContent = kept ?? "";
+  keptOrders.hidden = !kept;
   showSection(formSection);
   codeInput.value = code ? formatCode(code) : "";
   showError(message);
@@ -74,19 +94,24 @@ function showPaired(device, offline = false) {
     element.textContent = values[element.dataset.info];
   }
   offlineNote.hidden = !offline;
-  // Une confirmation de désappairage laissée ouverte ne réapparaît pas
+  // Une confirmation d'annulation du jumelage laissée ouverte ne réapparaît pas
   document.getElementById("unpair-confirm").hidden = true;
   unpairButton.hidden = false;
-  // Chaque tablette continue vers l'écran de son rôle
-  const screens = {
-    caisse: continueLink.dataset.tillUrl,
-    cuisine: continueLink.dataset.kitchenUrl,
-    affichage: continueLink.dataset.arrivalsUrl,
-  };
-  if (screens[device.role]) {
-    continueLink.href = screens[device.role];
-  }
+  continueLink.href = screenFor(device.role, continueLink.dataset) ?? continueLink.href;
+  title.textContent = "Tablette jumelée";
   showSection(pairedSection);
+}
+
+/** Jumelage réussi : enregistré, puis ouverture directe de l'écran du rôle. */
+async function finishPairing(result, previousName = null) {
+  await replacePairing({ token: result.token, expiresAt: result.expiresAt, device: result.device });
+  const screen = screenFor(result.device.role, continueLink.dataset);
+  if (!screen) {
+    showPaired(result.device);
+    return;
+  }
+  await leaveWelcome(welcomeMessage(result.device, previousName));
+  window.location.replace(screen);
 }
 
 /**
@@ -129,7 +154,7 @@ function errorStatus(error) {
 }
 
 function errorText(error) {
-  return error instanceof ApiError ? error.message : "L'appairage n'a pas pu être enregistré sur la tablette. Réessayez.";
+  return error instanceof ApiError ? error.message : "Le jumelage n'a pas pu être enregistré sur la tablette. Réessayez.";
 }
 
 // Saisie : majuscules, tiret ajouté après le 4e caractère
@@ -151,10 +176,7 @@ form.addEventListener("submit", async (event) => {
   showError("");
   showNotice("");
   try {
-    const result = await exchange(code);
-    await savePairing({ token: result.token, expiresAt: result.expiresAt, device: result.device });
-    codeInput.value = "";
-    showPaired(result.device);
+    await finishPairing(await exchange(code));
   } catch (error) {
     showError(errorText(error));
   } finally {
@@ -162,7 +184,7 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-// Désappairage : confirmé dans la page, avec ce que la tablette ne pourra plus faire
+// Annulation du jumelage : confirmée dans la page, avec ce que la tablette ne pourra plus faire
 const unpairConfirm = document.getElementById("unpair-confirm");
 const unpairError = document.getElementById("unpair-error");
 
@@ -172,11 +194,11 @@ function closeUnpairConfirm() {
 }
 
 unpairButton.addEventListener("click", async () => {
-  // Des commandes encaissées sans réseau attendent encore : sans l'appairage, elles ne pourraient plus partir
+  // Des commandes encaissées sans réseau attendent encore : sans le jumelage, elles ne pourraient plus partir
   const count = await waitingCount();
   if (count > 0) {
     unpairError.hidden = false;
-    unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "désappairer") : STORAGE_ERROR;
+    unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "d'annuler le jumelage") : STORAGE_ERROR;
     return;
   }
   unpairError.hidden = true;
@@ -198,7 +220,7 @@ document.getElementById("unpair-yes").addEventListener("click", async () => {
   if (count > 0) {
     closeUnpairConfirm();
     unpairError.hidden = false;
-    unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "désappairer") : STORAGE_ERROR;
+    unpairError.textContent = Number.isFinite(count) ? waitingMessage(count, "d'annuler le jumelage") : STORAGE_ERROR;
     return;
   }
   closeUnpairConfirm();
@@ -207,27 +229,23 @@ document.getElementById("unpair-yes").addEventListener("click", async () => {
   showForm();
 });
 
-// Remplacement de l'appairage par celui du lien, en deux temps
+// Remplacement du jumelage par celui du lien, en deux temps
 const disarmReplace = twoStep(replaceConfirm, async () => {
   const code = pendingLinkCode;
   pendingLinkCode = null;
   const previous = await getPairing().catch(() => null);
   const count = await waitingCount();
   if (count > 0) {
-    showNotice(Number.isFinite(count) ? waitingMessage(count, "remplacer l'appairage") : STORAGE_ERROR, "error");
+    showNotice(Number.isFinite(count) ? waitingMessage(count, "de remplacer le jumelage") : STORAGE_ERROR, "error");
     await verifyPairing(previous);
     return;
   }
   replaceConfirm.disabled = true;
   try {
-    const result = await exchange(code);
-    await replacePairing({ token: result.token, expiresAt: result.expiresAt, device: result.device });
-    const oldName = previous?.device?.name;
-    showNotice(oldName ? `Appairage remplacé. Pensez à révoquer « ${oldName} » dans l'administration, rubrique Tablettes.` : "Appairage remplacé.");
-    showPaired(result.device);
+    await finishPairing(await exchange(code), previous?.device?.name);
   } catch (error) {
-    // L'ancien appairage n'a pas été touché
-    showNotice(`Appairage non remplacé : ${errorText(error)}`, "error");
+    // L'ancien jumelage n'a pas été touché
+    showNotice(`Jumelage non remplacé : ${errorText(error)}`, "error");
     await verifyPairing(previous);
   } finally {
     replaceConfirm.disabled = false;
@@ -241,13 +259,13 @@ replaceCancel.addEventListener("click", async () => {
   await verifyPairing(await getPairing().catch(() => null));
 });
 
-/** Tablette pas encore appairée, lien reçu : appairage tout de suite. */
+/** Tablette pas encore jumelée, lien reçu : jumelage tout de suite. */
 async function pairFromLink(code) {
-  loading.textContent = "Appairage en cours…";
+  showSection(null);
+  loading.hidden = false;
+  loading.textContent = "Jumelage en cours…";
   try {
-    const result = await exchange(code);
-    await savePairing({ token: result.token, expiresAt: result.expiresAt, device: result.device });
-    showPaired(result.device);
+    await finishPairing(await exchange(code));
   } catch (error) {
     // Code expiré ou déjà utilisé : champ vide, pour une saisie à la main.
     // Serveur injoignable : le code reste dans le champ, il n'est plus dans l'adresse.
@@ -255,26 +273,57 @@ async function pairFromLink(code) {
   }
 }
 
-/** Déjà appairée : le serveur la reconnaît-il encore ? */
-async function verifyPairing(pairing) {
-  if (!pairing) {
-    showForm();
-    return;
-  }
+/**
+ * Le serveur reconnaît-il encore la tablette ? Refusée (révoquée, expirée, autre événement activé) :
+ * marquée comme telle, mais le jeton est gardé jusqu'à un nouveau jumelage (voir markRefused).
+ * @returns {Promise<{pairing: object, offline: boolean}>} refused présent si la tablette n'est plus jumelée
+ */
+async function checkPairing(pairing) {
   try {
-    const device = await apiFetch("/api/me");
-    await savePairing({ ...pairing, device });
-    showPaired(device);
+    const checked = { ...pairing, device: await apiFetch("/api/me", { timeout: REQUEST_TIMEOUT_MS }) };
+    delete checked.refused;
+    await savePairing(checked);
+    return { pairing: checked, offline: false };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      // Jeton refusé (révoqué, expiré…) : on l'oublie et on explique pourquoi
-      await clearPairing();
-      showForm(error.message);
-    } else {
-      // Serveur injoignable ou indisponible : l'appairage est conservé
-      showPaired(pairing.device, true);
+      await markRefused(error.message);
+      return { pairing: { ...pairing, refused: error.message }, offline: false };
     }
+    // Serveur injoignable ou indisponible : le jumelage est conservé tel quel
+    return { pairing, offline: true };
   }
+}
+
+function showChecked({ pairing, offline }) {
+  if (pairing.refused) {
+    return showForm("", "", pairing.refused);
+  }
+  return showPaired(pairing.device, offline);
+}
+
+/** Déjà jumelée : ses informations, ou la raison pour laquelle elle ne l'est plus. */
+async function verifyPairing(pairing) {
+  await (pairing ? showChecked(await checkPairing(pairing)) : showForm());
+}
+
+// Bon événement réactivé après une erreur : la tablette refonctionne sans nouveau code
+retryButton.addEventListener("click", async () => {
+  retryButton.disabled = true;
+  const { pairing } = await checkPairing(await getPairing());
+  retryButton.disabled = false;
+  if (pairing.refused) {
+    showForm("", "", pairing.refused);
+    return;
+  }
+  window.location.replace(screenFor(pairing.device.role, continueLink.dataset) ?? continueLink.href);
+});
+
+/** iPhone, dans Safari : le code n'est pas encore utilisé, à taper dans l'application si elle est installée. */
+function askWhereToPair(code) {
+  title.textContent = "Où utiliser ce code ?";
+  document.getElementById("ios-code").textContent = formatCode(code);
+  document.getElementById("ios-here").onclick = () => pairFromLink(code);
+  showSection(iosSection);
 }
 
 async function start() {
@@ -306,11 +355,19 @@ async function start() {
     return;
   }
 
+  // Plus reconnue par le serveur : un nouveau code la jumelle directement, sans rien à confirmer
+  if (pairing) {
+    ({ pairing } = await checkPairing(pairing));
+  }
   const decision = decideLinkPairing({ pairing, waitingCount: pairing ? await waitingCount() : 0 });
   if (decision.action === "pair") {
-    await pairFromLink(link.code);
+    if (mustAskBeforePairing(navigator.standalone)) {
+      askWhereToPair(link.code);
+    } else {
+      await pairFromLink(link.code);
+    }
   } else if (decision.action === "blocked") {
-    showNotice(Number.isFinite(decision.count) ? waitingMessage(decision.count, "remplacer l'appairage") : STORAGE_ERROR, "error");
+    showNotice(Number.isFinite(decision.count) ? waitingMessage(decision.count, "de remplacer le jumelage") : STORAGE_ERROR, "error");
     await verifyPairing(pairing);
   } else {
     pendingLinkCode = link.code;
@@ -318,5 +375,8 @@ async function start() {
     showSection(replaceSection);
   }
 }
+
+// QR code scanné alors que cette page est déjà ouverte : seule la fin de l'adresse change, sans rechargement
+window.addEventListener("hashchange", () => window.location.reload());
 
 start();

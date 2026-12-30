@@ -57,7 +57,7 @@
      Texte Encre, Encre douce ou Erreur : 4,5:1 au moins en clair et en sombre (CategoryColorsTest). */
   --cat-sable: #F3E6CC;  --cat-ciel: #D3E4F5;  --cat-rose: #F8D9E0;  --cat-prairie: #DDEBC8;
   --cat-lilas: #E6DCF3;  --cat-abricot: #FBDCC4;  --cat-lagon: #CDE9E8;  --cat-gris: #E4E2DD;
-  /* QR code d'appairage : noir sur blanc dans les deux thèmes (un QR inversé est mal lu
+  /* QR code de jumelage : noir sur blanc dans les deux thèmes (un QR inversé est mal lu
      par certains appareils photo). Volontairement absents des blocs du thème sombre. */
   --qr-encre: #000000;
   --qr-fond: #FFFFFF;

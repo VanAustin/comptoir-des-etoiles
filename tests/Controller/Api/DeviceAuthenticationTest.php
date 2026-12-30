@@ -31,7 +31,7 @@ class DeviceAuthenticationTest extends WebTestCase
         $this->client->request('GET', '/api/me');
 
         self::assertResponseStatusCodeSame(401);
-        self::assertStringContainsString('pas appairée', $this->error());
+        self::assertStringContainsString('pas jumelée', $this->error());
     }
 
     public function testValidTokenGivesAccess(): void

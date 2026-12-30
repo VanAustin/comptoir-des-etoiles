@@ -21,7 +21,7 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
  */
 class DeviceTokenAuthenticator extends AbstractAuthenticator implements AuthenticationEntryPointInterface
 {
-    private const UNKNOWN_TOKEN = 'Cette tablette n\'est pas reconnue. Appairez-la à nouveau depuis l\'administration.';
+    private const UNKNOWN_TOKEN = 'Cette tablette n\'est pas reconnue. Jumelez-la à nouveau depuis l\'administration.';
 
     public function __construct(private readonly DevicePairing $pairing)
     {
@@ -42,13 +42,13 @@ class DeviceTokenAuthenticator extends AbstractAuthenticator implements Authenti
             throw new CustomUserMessageAuthenticationException(self::UNKNOWN_TOKEN);
         }
         if ($device->isRevoked()) {
-            throw new CustomUserMessageAuthenticationException('Cette tablette a été retirée depuis l\'administration. Appairez-la à nouveau pour continuer.');
+            throw new CustomUserMessageAuthenticationException('Cette tablette a été retirée depuis l\'administration. Jumelez-la à nouveau pour continuer.');
         }
         if ($device->isExpired($now)) {
-            throw new CustomUserMessageAuthenticationException('L\'appairage de cette tablette a expiré à la fin de l\'événement. Appairez-la à nouveau.');
+            throw new CustomUserMessageAuthenticationException('Le jumelage de cette tablette a expiré à la fin de l\'événement. Jumelez-la à nouveau.');
         }
         if (!$device->getEvent()->isActive()) {
-            throw new CustomUserMessageAuthenticationException('L\'événement de cette tablette n\'est plus l\'événement actif. Appairez-la au nouvel événement.');
+            throw new CustomUserMessageAuthenticationException('L\'événement de cette tablette n\'est plus l\'événement actif. Jumelez-la au nouvel événement.');
         }
 
         return new SelfValidatingPassport(new UserBadge($device->getUserIdentifier(), static fn () => $device));
@@ -69,6 +69,6 @@ class DeviceTokenAuthenticator extends AbstractAuthenticator implements Authenti
     /** Requête sans jeton sur une route protégée. */
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        return new JsonResponse(['error' => 'Cette tablette n\'est pas appairée. Appairez-la depuis l\'administration.'], Response::HTTP_UNAUTHORIZED);
+        return new JsonResponse(['error' => 'Cette tablette n\'est pas jumelée. Jumelez-la depuis l\'administration.'], Response::HTTP_UNAUTHORIZED);
     }
 }

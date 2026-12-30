@@ -29,7 +29,7 @@ export class TillHandover {
     $("handover-close").addEventListener("click", () => this.close());
   }
 
-  /** Liste et appuis gardés dans la tablette, s'ils viennent du même appairage. */
+  /** Liste et appuis gardés dans la tablette, s'ils viennent du même jumelage. */
   async start(owner) {
     this.owner = owner;
     const saved = await getHandover().catch(() => null);

@@ -28,7 +28,7 @@ trait FixturesTrait
         return $event;
     }
 
-    /** @return array{Device, string} la tablette et son code d'appairage en clair */
+    /** @return array{Device, string} la tablette et son code de jumelage en clair */
     protected static function createDeviceWithCode(Event $event, string $name = 'Caisse buvette', DeviceRole $role = DeviceRole::Till): array
     {
         // Le gestionnaire d'entités est vidé après chaque requête du client de test : on recharge l'événement
@@ -41,7 +41,7 @@ trait FixturesTrait
         return [$device, $code];
     }
 
-    /** @return array{Device, string} la tablette appairée et son jeton en clair */
+    /** @return array{Device, string} la tablette jumelée et son jeton en clair */
     protected static function createPairedDevice(Event $event, string $name = 'Caisse buvette', DeviceRole $role = DeviceRole::Till): array
     {
         [, $code] = self::createDeviceWithCode($event, $name, $role);

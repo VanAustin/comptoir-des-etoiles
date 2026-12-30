@@ -83,7 +83,7 @@ export function pollDecision({ running, hidden, busy, blocked = false }) {
   return blocked ? "blocked" : "go";
 }
 
-/** Tablette refusée par le serveur (retirée, appairage expiré) : on arrête d'interroger. */
+/** Tablette refusée par le serveur (retirée, jumelage expiré) : on arrête d'interroger. */
 export function isFatal(status) {
   return status === 401 || status === 403;
 }

@@ -1,15 +1,10 @@
-// Page /demarrer, ouverte par l'application installée : chaque tablette va vers l'écran de son rôle.
+// Accueil et /demarrer (application installée) : chaque tablette va droit à l'écran de son rôle,
+// même sans réseau ; une tablette non jumelée va à la page de jumelage.
 
 import { getPairing } from "./device-store.js";
+import { entryUrl } from "./entry-rules.js";
 
-const links = document.getElementById("start").dataset;
-const screens = { caisse: links.tillUrl, cuisine: links.kitchenUrl, affichage: links.arrivalsUrl };
-
-let target = links.pairUrl;
-try {
-  const role = (await getPairing())?.device?.role;
-  target = screens[role] ?? target;
-} catch {
-  // Stockage indisponible : la page d'appairage l'explique
-}
-window.location.replace(target);
+const urls = document.getElementById("start").dataset;
+// Stockage indisponible : la page de jumelage l'explique
+const pairing = await getPairing().catch(() => null);
+window.location.replace(entryUrl(pairing, urls));

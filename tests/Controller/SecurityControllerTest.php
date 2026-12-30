@@ -102,7 +102,7 @@ class SecurityControllerTest extends WebTestCase
 
         $this->client->submit($crawler->selectButton('Se déconnecter')->form());
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/login');
         $this->assertNotLoggedIn();
     }
 

@@ -2,10 +2,11 @@
 // 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
 // Aucun numéro n'y est dit prêt : la passe appelle les clients à voix haute.
 
-import { getPairing } from "./device-store.js";
+import { getPairing, markRefused } from "./device-store.js";
 import { el } from "./dom.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn } from "./screen.js";
+import { showWelcome } from "./welcome.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +18,7 @@ const poller = new Poller("/api/board", {
   onData: receive,
   onSuccess: () => { $("arrivals-offline").hidden = true; },
   onError: () => { $("arrivals-offline").hidden = false; },
-  onFatal: (error) => showStatus(error.message, { pairLink: true }),
+  onFatal: refuse,
 });
 
 function showStatus(message, { pairLink = false } = {}) {
@@ -29,16 +30,26 @@ function showStatus(message, { pairLink = false } = {}) {
   $("arrivals-board").hidden = true;
 }
 
+/** 401 : tablette plus jumelée, retour à la page de jumelage. 403 : rôle refusé, expliqué ici. */
+async function refuse(error) {
+  if (error.status === 401) {
+    await markRefused(error.message).catch(() => {});
+    window.location.replace($("arrivals-status-link").href);
+    return;
+  }
+  showStatus(error.message, { pairLink: true });
+}
+
 async function start() {
   let pairing = null;
   try {
     pairing = await getPairing();
   } catch {
-    showStatus("Ce navigateur ne permet pas d'enregistrer l'appairage. Utilisez Chrome, hors navigation privée.");
+    showStatus("Ce navigateur ne permet pas d'enregistrer le jumelage. Utilisez Chrome, hors navigation privée.");
     return;
   }
-  if (!pairing) {
-    showStatus("Cette tablette n'est pas encore appairée.", { pairLink: true });
+  if (!pairing || pairing.refused) {
+    window.location.replace($("arrivals-status-link").href);
     return;
   }
   if (pairing.device?.role !== "affichage") {
@@ -74,4 +85,5 @@ function render() {
   $("arrivals-prep-none").hidden = firstLoad || preparing.length > 0;
 }
 
+showWelcome();
 start();

@@ -1,4 +1,4 @@
-// QR code et temps restant de la page « Appairer » (public/js/pairing-qr-rules.js).
+// QR code et temps restant de la page « Jumeler » (public/js/pairing-qr-rules.js).
 // Lancement : docker compose run --rm jstest
 
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { formatRemaining, moduleSize, qrMatrix, QUIET_ZONE, remainingSeconds } f
 
 const LINK = "https://comptoir.example/appairer#code=K7QM-3XRP";
 
-test("le QR code d'un lien d'appairage est une grille carrée de taille valable", () => {
+test("le QR code d'un lien de jumelage est une grille carrée de taille valable", () => {
   const matrix = qrMatrix(LINK);
   const count = matrix.length;
   assert.ok(count >= 21 && count <= 177);

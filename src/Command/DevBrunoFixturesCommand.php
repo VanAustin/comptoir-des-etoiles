@@ -26,14 +26,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Étapes, dans l'ordre :
  *  - preparer : un événement avec cuisine, actif, avec le menu d'exemple ; une cuisine et un écran
- *    Arrivées, puis une caisse (appairée par « Appairage / 1. Échanger le code ») ;
+ *    Arrivées, puis une caisse (jumelée par « Appairage / 1. Échanger le code ») ;
  *  - caisse-boissons : une seconde caisse qui n'affiche que la catégorie « Boissons » (refus
  *    d'un article d'une autre catégorie, acceptation hors ligne) ;
- *  - sans-cuisine : un second événement, activé, avec une tablette cuisine à appairer ;
- *  - couper-cuisine : « Avec cuisine » décoché sur ce second événement, tablette déjà appairée.
+ *  - sans-cuisine : un second événement, activé, avec une tablette cuisine à jumeler ;
+ *  - couper-cuisine : « Avec cuisine » décoché sur ce second événement, tablette déjà jumelée.
  *
  * Sortie : une ligne « rôle code » par tablette créée, rien d'autre (lue par bin/bruno).
- * Aucun jeton créé ni affiché : il naît à l'appairage.
+ * Aucun jeton créé ni affiché : il naît au jumelage.
  */
 #[AsCommand(
     name: 'app:dev:bruno-fixtures',
@@ -156,7 +156,7 @@ final class DevBrunoFixturesCommand extends Command
         if (null === $this->events->findOneBy(['name' => self::EVENT_WITH_KITCHEN]) || null !== $this->events->findOneBy(['name' => self::EVENT_WITHOUT_KITCHEN])) {
             return null;
         }
-        // Avec cuisine le temps d'appairer sa tablette cuisine, comme dans la réalité
+        // Avec cuisine le temps de jumeler sa tablette cuisine, comme dans la réalité
         $event = new Event(self::EVENT_WITHOUT_KITCHEN, new \DateTimeImmutable('today'));
         $this->entityManager->persist($event);
         $this->entityManager->flush();
