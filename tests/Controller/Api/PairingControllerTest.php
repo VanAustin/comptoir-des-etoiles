@@ -153,6 +153,46 @@ class PairingControllerTest extends WebTestCase
         self::assertSame('C', $this->pair($codeC)['device']['tillLetter']);
     }
 
+    /** Deux caisses au même instant, dans deux processus : chacune sa lettre, jamais d'erreur. */
+    public function testTwoTillsPairedAtTheSameMomentGetTheirOwnLetter(): void
+    {
+        $event = self::createEvent();
+        $workers = [];
+        foreach ([0, 1] as $i) {
+            $process = proc_open([\PHP_BINARY, \dirname(__DIR__, 2).'/fixtures/pair-worker.php'], [['pipe', 'r'], ['pipe', 'w'], ['file', '/dev/null', 'w']], $pipes, null, ['APP_ENV' => 'test', 'APP_DEBUG' => (string) (int) $_SERVER['APP_DEBUG']] + getenv());
+            self::assertIsResource($process);
+            stream_set_timeout($pipes[1], 20);
+            $workers[$i] = ['process' => $process, 'pipes' => $pipes];
+        }
+
+        $letters = [];
+        try {
+            foreach ($workers as $worker) {
+                self::assertSame("pret\n", fgets($worker['pipes'][1]));
+            }
+            // Plusieurs essais : la collision ne se produit pas à chaque fois
+            for ($round = 1; $round <= 8; ++$round) {
+                $codes = [self::createDeviceWithCode($event, 'Caisse 1')[1], self::createDeviceWithCode($event, 'Caisse 2')[1]];
+                foreach ($workers as $i => $worker) {
+                    fwrite($worker['pipes'][0], $codes[$i]."\n");
+                }
+                foreach ($workers as $worker) {
+                    [$status, $letter] = explode(' ', trim((string) fgets($worker['pipes'][1]))) + ['', ''];
+                    self::assertSame('201', $status, 'essai '.$round);
+                    $letters[] = $letter;
+                }
+            }
+        } finally {
+            foreach ($workers as $worker) {
+                array_map(fclose(...), $worker['pipes']);
+                proc_close($worker['process']);
+            }
+        }
+
+        sort($letters);
+        self::assertSame(str_split('ABCDEFGHJKLMNPQR'), $letters, 'aucune lettre en double, aucune sautée');
+    }
+
     public function testTillLettersSkipIAndO(): void
     {
         $event = self::createEvent();
