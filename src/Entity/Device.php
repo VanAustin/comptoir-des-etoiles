@@ -173,6 +173,12 @@ class Device implements UserInterface
         return array_values(array_filter(PaymentMethod::cases(), fn (PaymentMethod $m): bool => \in_array($m->value, $this->paymentMethods, true)));
     }
 
+    /** Faux : caisse jamais réglée, qui accepte les moyens par défaut. */
+    public function hasChosenPaymentMethods(): bool
+    {
+        return null !== $this->paymentMethods;
+    }
+
     /** @param list<PaymentMethod> $methods */
     public function setPaymentMethods(array $methods): static
     {

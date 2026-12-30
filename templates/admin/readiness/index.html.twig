@@ -1,0 +1,38 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Prêt pour ce soir ? · Administration{% endblock %}
+
+{# Lecture seule : chaque point à régler renvoie à la page où le faire #}
+{% block body %}
+    <div class="section-head">
+        <div>
+            <h1>Prêt pour ce soir ?</h1>
+            <p class="lede">{% if event %}« {{ event.name }} ». {% endif %}Vérifié à {{ now|date('H \\h i') }}. Allumez d'abord toutes les tablettes. Rien ne se modifie ici.</p>
+        </div>
+        <a class="btn" href="{{ path('admin_readiness') }}">Actualiser</a>
+    </div>
+
+    {% if problems == 0 %}
+        <p class="alert alert-info" role="status">Tout est prêt.</p>
+    {% else %}
+        <p class="alert alert-error" role="status">{{ problems }} point{{ problems > 1 ? 's' }} à régler.</p>
+    {% endif %}
+
+    {% for name, checks in sections %}
+        <section class="ready-section" aria-labelledby="ready-{{ loop.index }}">
+            <h2 id="ready-{{ loop.index }}">{{ name }}</h2>
+            <ul class="ready-list">
+                {% for check in checks %}
+                    <li class="ready-row{{ check.ok ? '' : ' to-fix' }}">
+                        <span class="pill {{ check.ok ? 'pill-active' : 'pill-revoked' }}">{{ check.ok ? '✓ Prêt' : '✗ À régler' }}</span>
+                        <div>
+                            <strong>{{ check.title }}</strong>
+                            <p>{{ check.detail }}</p>
+                        </div>
+                        {% if check.route %}<a class="btn btn-small" href="{{ path(check.route, check.params) }}">{{ check.action }}</a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+{% endblock %}
