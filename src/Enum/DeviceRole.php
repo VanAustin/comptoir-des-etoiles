@@ -28,8 +28,8 @@ enum DeviceRole: string
     {
         return match ($this) {
             self::Till => 'Caisse',
-            self::Kitchen => 'Cuisine',
-            self::Display => 'Affichage',
+            self::Kitchen => 'Passe',
+            self::Display => 'Écran Arrivées',
         };
     }
 }

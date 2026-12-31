@@ -1,12 +1,12 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}Supprimer la tablette {{ device.name }} · Administration{% endblock %}
+{% block title %}Supprimer le poste {{ device.name }} · Administration{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux tablettes</a></p>
+    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux postes</a></p>
 
     <section class="card form-card">
-        <h1>Supprimer la tablette « {{ device.name }} » ?</h1>
+        <h1>Supprimer le poste « {{ device.name }} » ?</h1>
         <p>{{ device.role.label }}, événement « {{ device.event.name }} ».</p>
         {% if state == 'paired' %}
             <p class="alert alert-warning">Elle est jumelée : elle cessera aussitôt de fonctionner. Pour la réutiliser, il faudra l'ajouter de nouveau et scanner un nouveau code.</p>
@@ -15,8 +15,8 @@
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('device-delete-' ~ device.id) }}">
             <div class="row">
-                <a class="btn" href="{{ path('admin_device_index', params) }}">Garder la tablette</a>
-                <button type="submit" class="btn btn-danger">Supprimer la tablette</button>
+                <a class="btn" href="{{ path('admin_device_index', params) }}">Garder le poste</a>
+                <button type="submit" class="btn btn-danger">Supprimer le poste</button>
             </div>
         </form>
     </section>

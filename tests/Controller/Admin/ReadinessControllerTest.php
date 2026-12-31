@@ -44,7 +44,7 @@ class ReadinessControllerTest extends WebTestCase
     public function testEverythingIsReady(): void
     {
         self::assertSame([], $this->problems());
-        self::assertSame(['Événement', 'Caisses', 'Passe (Cuisine)'], array_keys($this->check()['sections']), 'Arrivées est facultatif');
+        self::assertSame(['Événement', 'Caisses', 'Passe'], array_keys($this->check()['sections']), 'Arrivées est facultatif');
     }
 
     /** Postes jumelés la veille et connectés : il ne reste qu'à activer. */
@@ -73,7 +73,7 @@ class ReadinessControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Kermesse · 19/06/2027', trim($crawler->filterXPath('//select[@name="evenement"]/option[@selected]')->text()));
-        self::assertGreaterThan(0, $crawler->filterXPath('//li//a[@href="/admin/tablettes/nouvelle?evenement='.$next->getId().'"]')->count());
+        self::assertGreaterThan(0, $crawler->filterXPath('//li//a[@href="/admin/postes/nouveau?evenement='.$next->getId().'"]')->count());
         self::assertCount(1, $crawler->filterXPath('//li//a[@href="/admin/menu?evenement='.$next->getId().'"]'));
         self::assertCount(1, $crawler->filterXPath('//li//a[@href="/admin/evenements/'.$next->getId().'/activer"]'));
 

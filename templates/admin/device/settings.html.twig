@@ -3,7 +3,7 @@
 {% block title %}Réglages de « {{ device.name }} » · Administration{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux tablettes</a></p>
+    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux postes</a></p>
 
     <section class="card form-card">
         <h1>Réglages de « {{ device.name }} »</h1>
@@ -14,7 +14,12 @@
         {% endif %}
 
         <form method="post" novalidate>
-            {% include 'admin/device/_till_settings.html.twig' %}
+            {{ include('admin/device/_till_members.html.twig') }}
+            {{ include('admin/device/_till_settings.html.twig') }}
+            <div class="field">
+                <label class="check"><input type="checkbox" name="direct_sale" value="1" {{ values.direct_sale ? 'checked' }} aria-describedby="direct-sale-help"> Vente directe (cartons, jetons, billets)</label>
+                <p class="field-help" id="direct-sale-help">Tout est remis à l'encaissement, sans numéro à annoncer. Jamais pour la buvette : elle n'aurait plus la colonne « À remettre au comptoir ».</p>
+            </div>
             <input type="hidden" name="_token" value="{{ csrf_token('device-settings-' ~ device.id) }}">
             <button type="submit" class="btn btn-primary">Enregistrer les réglages</button>
         </form>

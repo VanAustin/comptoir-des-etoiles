@@ -197,7 +197,7 @@ Résultat attendu : `[OK] Already at the latest version (…)` (aucune modificat
 
    Résultat attendu : `HTTP/1.1 200 OK` (ou `HTTP/2 200`), puis `{"error":"Cette tablette n'est pas jumelée. Jumelez-la depuis l'administration."}` (les `'` et `é` sont l'apostrophe et le « é », écrits à la façon du JSON). Ce message prouve que l'API répond : une requête sans tablette est refusée, comme il se doit.
 
-2. Dans Chrome, sur le Mac : ouvrez l'adresse du site, connectez-vous à l'administration, ouvrez **Menu**, **Tablettes** puis **Carnet de bord**. Les pages s'affichent normalement.
+2. Dans Chrome, sur le Mac : ouvrez l'adresse du site, connectez-vous à l'administration, ouvrez **Menu**, **Postes** puis **Carnet de bord**. Les pages s'affichent normalement.
 
 3. Sur chaque tablette : un bandeau « Nouvelle version de l'application » apparaît en haut de l'écran, touchez « Recharger ». S'il n'apparaît pas au bout d'une minute, fermez l'application et rouvrez-la.
 

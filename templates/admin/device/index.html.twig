@@ -1,33 +1,33 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}Tablettes · Administration{% endblock %}
+{% block title %}Postes · Administration{% endblock %}
 
 {% set state_labels = {
     waiting: ['En attente de jumelage', 'pill-waiting'],
     code_expired: ['Code expiré', ''],
-    paired: ['Jumelée', 'pill-active'],
-    expired: ['Expirée', ''],
-    revoked: ['Révoquée', 'pill-revoked'],
+    paired: ['Jumelé', 'pill-active'],
+    expired: ['Expiré', ''],
+    revoked: ['Révoqué', 'pill-revoked'],
 } %}
 
 {% block body %}
     {% if event is null %}
-        <h1>Tablettes</h1>
-        <p class="card empty">Les tablettes sont rattachées à un événement : <a href="{{ path('admin_event_new') }}">créez d'abord un événement</a>.</p>
+        <h1>Postes</h1>
+        <p class="card empty">Les postes sont rattachés à un événement : <a href="{{ path('admin_event_new') }}">créez d'abord un événement</a>.</p>
     {% else %}
         <div class="section-head">
             <div>
-                <h1>Tablettes</h1>
+                <h1>Postes</h1>
                 {{ include('admin/_event_picker.html.twig', {route: 'admin_device_index'}) }}
                 {% if event.active %}
-                    <p class="menu-state"><span class="pill pill-active">Actif</span> Ces tablettes fonctionnent jusqu'au lendemain de l'événement, 6 h.</p>
+                    <p class="menu-state"><span class="pill pill-active">Actif</span> Ces postes fonctionnent jusqu'au lendemain de l'événement, 6 h.</p>
                 {% elseif over %}
-                    <p class="menu-state"><span class="pill">Terminé</span> Ces tablettes ne servent plus.</p>
+                    <p class="menu-state"><span class="pill">Terminé</span> Ces postes ne servent plus.</p>
                 {% else %}
-                    <p class="menu-state"><span class="pill pill-waiting">En préparation</span> Jumelées, elles attendent. Elles s'ouvriront seules à l'activation.</p>
+                    <p class="menu-state"><span class="pill pill-waiting">En préparation</span> Une tablette jumelée attend, puis s'ouvre toute seule à l'activation.</p>
                 {% endif %}
             </div>
-            {% if not over %}<a class="btn btn-primary" href="{{ path('admin_device_new', params) }}">Ajouter une tablette</a>{% endif %}
+            {% if not over %}<a class="btn btn-primary" href="{{ path('admin_device_new', params) }}">Installer un poste</a>{% endif %}
         </div>
 
         {% if unsold_categories is not empty %}
@@ -41,9 +41,9 @@
         {% if revoked_count > 0 %}
             <p class="revoked-toggle">
                 {% if show_revoked %}
-                    <a href="{{ path('admin_device_index', params) }}">Masquer les tablettes retirées ({{ revoked_count }})</a>
+                    <a href="{{ path('admin_device_index', params) }}">Masquer les postes retirés ({{ revoked_count }})</a>
                 {% else %}
-                    <a href="{{ path('admin_device_index', params|merge({retirees: 1})) }}">Afficher les tablettes retirées ({{ revoked_count }})</a>
+                    <a href="{{ path('admin_device_index', params|merge({retirees: 1})) }}">Afficher les postes retirés ({{ revoked_count }})</a>
                 {% endif %}
             </p>
         {% endif %}
@@ -51,25 +51,25 @@
         {% if devices is empty %}
             <p class="card empty">
                 {%- if revoked_count > 0 -%}
-                    Aucune tablette en service. Ajoutez-en une, par exemple « Caisse buvette ».
+                    Aucun poste en service.
                 {%- else -%}
-                    Aucune tablette pour l'instant. Ajoutez la première, par exemple « Caisse buvette ».
+                    Aucun poste pour l'instant. Commencez par la buvette ou la billetterie.
                 {%- endif -%}
             </p>
         {% else %}
             <div class="tablewrap">
                 <table class="stack-table">
                     <thead>
-                        <tr><th>Tablette</th><th>Rôle</th><th>Lettre</th><th>Catégories affichées</th><th>État</th><th><span class="visually-hidden">Actions</span></th></tr>
+                        <tr><th>Poste</th><th>Type</th><th>Lettre</th><th>Vend</th><th>État</th><th><span class="visually-hidden">Actions</span></th></tr>
                     </thead>
                     <tbody>
                         {% for device in devices %}
                             {% set state = states[device.id] %}
                             <tr>
                                 <td class="stack-title">{{ device.name }}</td>
-                                <td data-label="Rôle">{{ device.role.label }}</td>
+                                <td data-label="Type">{{ device.role.label }}</td>
                                 <td class="num" data-label="Lettre">{{ device.tillLetter ?? '—' }}</td>
-                                <td data-label="Catégories affichées">
+                                <td data-label="Vend">
                                     {% if device.role.value == 'caisse' %}
                                         {{ device.categories is empty ? 'Tout le menu' : device.categories|join(', ') }}
                                         {% if device.directSale %}<span class="seen">vente directe</span>{% endif %}
@@ -80,7 +80,7 @@
                                 <td data-label="État">
                                     <span class="pill {{ state_labels[state][1] }}">{{ state_labels[state][0] }}</span>
                                     {% if state == 'paired' %}
-                                        <span class="seen">{{ device.lastSeenAt ? 'vue à ' ~ device.lastSeenAt|date('H\\hi') : 'pas encore vue' }}</span>
+                                        <span class="seen">{{ device.lastSeenAt ? 'vu à ' ~ device.lastSeenAt|date('H\\hi') : 'pas encore vu' }}</span>
                                     {% endif %}
                                 </td>
                                 <td class="actions">

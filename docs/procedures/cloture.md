@@ -49,7 +49,7 @@ Gardez cette copie avec les fichiers Excel, jamais dans le dossier du projet.
 
 ## 5. Tablettes
 
-Les jetons des tablettes expirent tout seuls le lendemain de l'événement à 6 h : rien d'obligatoire à faire. Si une tablette personnelle rentre chez un parent avant, ou si l'une d'elles a disparu, **Révoquer** sur sa ligne, dans l'administration, **Tablettes**.
+Les jetons des tablettes expirent tout seuls le lendemain de l'événement à 6 h : rien d'obligatoire à faire. Si une tablette personnelle rentre chez un parent avant, ou si l'une d'elles a disparu, **Révoquer** sur sa ligne, dans l'administration, **Postes**.
 
 ## 6. Avant le prochain événement
 

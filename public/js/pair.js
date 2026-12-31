@@ -20,7 +20,7 @@ import {
 } from "./pair-link.js";
 import { leaveWelcome } from "./welcome.js";
 
-const ROLE_LABELS = { caisse: "Caisse", cuisine: "Cuisine", affichage: "Affichage" };
+const ROLE_LABELS = { caisse: "Caisse", cuisine: "Passe", affichage: "Écran Arrivées" };
 const CONFIRM_DELAY_MS = 4000;
 const STORAGE_ERROR = "Ce navigateur ne permet pas d'enregistrer le jumelage. Utilisez Chrome, hors navigation privée.";
 const BROKEN_LINK = "Ce lien de jumelage est incomplet. Saisissez le code affiché dans l'administration.";

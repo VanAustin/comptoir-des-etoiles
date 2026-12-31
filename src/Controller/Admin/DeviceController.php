@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Device;
 use App\Entity\Event;
+use App\Enum\DevicePreset;
 use App\Enum\DeviceRole;
 use App\Enum\PaymentMethod;
 use App\Repository\DeviceRepository;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_ADMIN')]
-#[Route('/admin/tablettes')]
+#[Route('/admin/postes')]
 class DeviceController extends AbstractController
 {
     private const NAME_MAX_LENGTH = 60;
@@ -84,7 +85,7 @@ class DeviceController extends AbstractController
     public function delete(Device $device, Request $request): Response
     {
         if (!self::canDelete($device, $this->orders->hasOrdersFromDevice($device))) {
-            $this->addFlash('error', \sprintf('La tablette « %s » ne peut pas être supprimée : %s', $device->getName(), self::whyNotDeletable($device)));
+            $this->addFlash('error', \sprintf('Le poste « %s » ne peut pas être supprimé : %s', $device->getName(), self::whyNotDeletable($device)));
 
             return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
@@ -99,7 +100,7 @@ class DeviceController extends AbstractController
             ]);
             $this->entityManager->remove($device);
             $this->entityManager->flush();
-            $this->addFlash('info', \sprintf('La tablette « %s » est supprimée.', $name));
+            $this->addFlash('info', \sprintf('Le poste « %s » est supprimé.', $name));
 
             return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
@@ -119,76 +120,130 @@ class DeviceController extends AbstractController
     private static function whyNotDeletable(Device $device): string
     {
         return DeviceRole::Till === $device->getRole() && $device->isPaired()
-            ? 'une caisse jumelée se révoque, elle ne se supprime pas (commandes peut-être encore dans la tablette, lettre à ne jamais réattribuer). Révoquée, elle disparaît de la liste.'
-            : 'elle a encaissé des commandes, que le Carnet de bord rattache à elle.';
+            ? 'une caisse jumelée se révoque, elle ne se supprime pas (commandes peut-être encore dans la tablette, lettre à ne jamais réattribuer). Révoqué, le poste disparaît de la liste.'
+            : 'il a encaissé des commandes, que le Carnet de bord rattache à lui.';
     }
 
-    #[Route('/nouvelle', name: 'admin_device_new', methods: ['GET', 'POST'])]
+    #[Route('/nouveau', name: 'admin_device_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
         $event = $this->chosenEvent($request);
         if (null === $event) {
-            $this->addFlash('error', 'Créez d\'abord un événement : chaque tablette est rattachée à un événement.');
+            $this->addFlash('error', 'Créez d\'abord un événement : chaque poste est rattaché à un événement.');
 
             return $this->redirectToRoute('admin_event_index');
         }
         if ($this->isClosed($event)) {
-            $this->addFlash('error', \sprintf('« %s » est terminé : une tablette ne peut plus y être ajoutée.', $event->getName()));
+            $this->addFlash('error', \sprintf('« %s » est terminé : un poste ne peut plus y être ajouté.', $event->getName()));
 
             return $this->redirectToRoute('admin_device_index', self::eventParams($event));
         }
 
-        // Sans cuisine, seules les caisses ont un écran : le rôle est choisi d'office
-        $roles = array_values(array_filter(DeviceRole::cases(), static fn (DeviceRole $r): bool => !$r->needsKitchen() || $event->hasKitchen()));
-        $categories = $this->products->saleCategories($event);
-        $values = ['name' => '', 'role' => 1 === \count($roles) ? $roles[0]->value : '', 'categories' => $categories, 'direct_sale' => false, 'participations' => false, 'payment_methods' => self::methodValues(PaymentMethod::defaults())];
+        // Le poste choisi est dans l'adresse (?type=buvette) : chaque carte est un lien, sans JavaScript
+        $presets = DevicePreset::availableFor($event);
+        $preset = null;
+        if ($request->query->has('type')) {
+            $preset = DevicePreset::tryFrom($request->query->getString('type'));
+            if (!\in_array($preset, $presets, true)) {
+                throw $this->createNotFoundException('Ce poste n\'existe pas pour cet événement.');
+            }
+        }
+        $view = ['event' => $event, 'params' => self::eventParams($event), 'presets' => $presets, 'preset' => $preset];
+        if (null === $preset) {
+            return $this->render('admin/device/form.html.twig', $view);
+        }
+
+        $isTill = DeviceRole::Till === $preset->role();
+        $categories = $isTill ? $this->products->saleCategories($event) : [];
+        $values = ['name' => $this->freeName($event, $preset->label()), 'categories' => $preset->categories($categories), 'participations' => false, 'payment_methods' => self::methodValues($preset->paymentMethods($event))];
         $errors = [];
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrfValid($request, 'device-form');
-            $payload = $request->getPayload();
-            $values = ['name' => trim($payload->getString('name')), 'role' => $payload->getString('role')];
-            $role = DeviceRole::tryFrom($values['role']);
-            // Réglages de caisse : ignorés pour les autres rôles
-            [$tillValues, $tillSettings, $tillErrors] = $this->readTillSettings($request, $categories, DeviceRole::Till === $role);
-            $values += $tillValues;
-            $errors += $tillErrors;
-
-            if ('' === $values['name']) {
-                $errors['name'] = 'Donnez un nom à la tablette, par exemple « Caisse buvette ».';
-            } elseif (mb_strlen($values['name']) > self::NAME_MAX_LENGTH) {
-                $errors['name'] = \sprintf('Le nom ne doit pas dépasser %d caractères.', self::NAME_MAX_LENGTH);
+            $name = trim($request->getPayload()->getString('name'));
+            $settings = null;
+            if ($isTill) {
+                [$values, $settings, $errors] = $this->readTillSettings($request, $event, $categories, $preset->canOffer($event));
+                if (DevicePreset::Ticketing === $preset && [] === $categories) {
+                    $errors['categories'] = 'Le menu est encore vide : ajoutez d\'abord les billets ou les cartons au menu. Sinon, cette caisse vendrait tout le menu.';
+                }
             }
-            if (null === $role) {
-                $errors['role'] = 'Choisissez le rôle de la tablette.';
-            } elseif (!\in_array($role, $roles, true)) {
-                $errors['role'] = 'Cet événement est sans cuisine : seules les tablettes caisse sont utiles.';
+            $values['name'] = $name;
+            if ('' === $name) {
+                $errors['name'] = 'Donnez un nom au poste, par exemple « '.$preset->label().' ».';
+            } elseif (mb_strlen($name) > self::NAME_MAX_LENGTH) {
+                $errors['name'] = \sprintf('Le nom ne doit pas dépasser %d caractères.', self::NAME_MAX_LENGTH);
             }
 
             if (!$errors) {
-                $device = new Device($event, $values['name'], $role);
-                if (DeviceRole::Till === $role) {
-                    $device->setCategories($tillSettings['categories'])->setDirectSale($tillSettings['direct_sale'])->setPaymentMethods($tillSettings['payment_methods'])->setTakesParticipations($tillSettings['participations']);
+                $device = new Device($event, $name, $preset->role());
+                if (null !== $settings) {
+                    $device->setCategories($settings['categories'])->setDirectSale($preset->isDirectSale())->setPaymentMethods($settings['payment_methods'])->setTakesParticipations($settings['participations']);
                 }
                 $code = $this->pairing->generateCode($device);
                 $this->entityManager->persist($device);
                 $this->entityManager->flush();
-                $this->auditLogger->log('device.create', 'device:'.$device->getId().' '.$device->getName(), after: ['role' => $role->value] + (DeviceRole::Till === $role ? self::tillSnapshot($device) : []));
+                $this->auditLogger->log('device.create', 'device:'.$device->getId().' '.$device->getName(), after: ['role' => $preset->role()->value] + ($isTill ? self::tillSnapshot($device) : []));
                 $this->entityManager->flush();
 
                 return $this->showCodeOnce($request, $device, $code);
             }
         }
 
-        return $this->render('admin/device/form.html.twig', [
-            'event' => $event,
-            'params' => self::eventParams($event),
+        return $this->render('admin/device/form.html.twig', $view + [
             'values' => $values,
             'errors' => $errors,
-            'roles' => $roles,
+            'summary' => self::summary($preset, $event, $categories),
             'categories' => $categories,
-            'paymentMethods' => PaymentMethod::cases(),
+            'payment_methods' => PaymentMethod::defaults(),
+            'can_offer' => $preset->canOffer($event),
+            // Rien de coché d'avance : le choix est à faire, la partie repliée s'ouvre
+            'customize' => ([] !== $categories && [] === $values['categories']) || isset($errors['categories']) || isset($errors['payment_methods']),
         ], new Response(status: $errors ? 422 : 200));
+    }
+
+    /** « Buvette », puis « Buvette 2 » : deux postes du même nom se confondraient dans le Carnet de bord. */
+    private function freeName(Event $event, string $label): string
+    {
+        $taken = array_map(static fn (Device $d): string => mb_strtolower($d->getName()), $this->devices->findForEvent($event));
+        for ($name = $label, $n = 2; \in_array(mb_strtolower($name), $taken, true); ++$n) {
+            $name = $label.' '.$n;
+        }
+
+        return $name;
+    }
+
+    /**
+     * « Ce que fera ce poste », avec les réglages proposés.
+     *
+     * @param list<string> $categories
+     *
+     * @return list<string>
+     */
+    private static function summary(DevicePreset $preset, Event $event, array $categories): array
+    {
+        if (DevicePreset::Pass === $preset) {
+            return ['Montre les commandes à annoncer aux cuisiniers.', 'Les fait partir : à table, ou remises au client.', 'Peut marquer un article « Épuisé » sur toutes les caisses.'];
+        }
+        if (DevicePreset::Arrivals === $preset) {
+            return ['Affiche en très grand les numéros en préparation.', 'Ne montre ni articles ni montants.', 'Sans lui, la passe appelle les numéros à voix haute.'];
+        }
+
+        $sold = $preset->categories($categories);
+        $lines = [match (true) {
+            [] === $categories => 'Vend tout le menu (encore vide pour l\'instant).',
+            [] === $sold => 'Vend les catégories que vous cochez ci-dessous.',
+            [] === array_diff($categories, $sold) => 'Vend tout le menu.',
+            default => 'Vend : '.implode(', ', $sold).'.',
+        }];
+        $lines[] = DevicePreset::CashOnly === $preset ? 'Encaisse en espèces seulement.' : 'Encaisse en espèces, par carte, ou les deux.';
+        $lines[] = match (true) {
+            $preset->isDirectSale() => 'Remet tout de suite ce qu\'elle vend, sans numéro à annoncer.',
+            $event->hasKitchen() => 'Envoie les plats à la passe ; les boissons se remettent au comptoir.',
+            default => 'Tout se remet au comptoir, tout de suite.',
+        };
+
+        return $lines;
     }
 
     /** Réglages d'une caisse, modifiables à tout moment : elle les relit avec le menu. */
@@ -211,7 +266,7 @@ class DeviceController extends AbstractController
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrfValid($request, 'device-settings-'.$device->getId());
-            [$values, $settings, $errors] = $this->readTillSettings($request, $categories, true);
+            [$values, $settings, $errors] = $this->readTillSettings($request, $device->getEvent(), $categories, $device->getEvent()->getParticipationCents() > 0, $device);
             if (!$errors) {
                 $before = self::tillSnapshot($device);
                 $device->setCategories($settings['categories'])->setDirectSale($settings['direct_sale'])->setPaymentMethods($settings['payment_methods'])->setTakesParticipations($settings['participations']);
@@ -231,8 +286,10 @@ class DeviceController extends AbstractController
             'params' => self::eventParams($device->getEvent()),
             'values' => $values,
             'errors' => $errors,
+            'event' => $device->getEvent(),
             'categories' => $categories,
-            'paymentMethods' => PaymentMethod::cases(),
+            'payment_methods' => PaymentMethod::defaults(),
+            'can_offer' => $device->getEvent()->getParticipationCents() > 0,
         ], new Response(status: $errors ? 422 : 200));
     }
 
@@ -264,7 +321,7 @@ class DeviceController extends AbstractController
         $this->denyUnlessCsrfValid($request, 'device-regenerate-'.$device->getId());
 
         if ($device->isPaired() || $device->isRevoked() || $this->isClosed($device->getEvent())) {
-            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour une tablette en attente de jumelage, d\'un événement actif ou en préparation.');
+            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour un poste en attente de jumelage, d\'un événement actif ou en préparation.');
 
             return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
@@ -287,7 +344,7 @@ class DeviceController extends AbstractController
             $device->setPairingCodeExpiresAt(null);
             $this->auditLogger->log('device.revoke', 'device:'.$device->getId().' '.$device->getName());
             $this->entityManager->flush();
-            $this->addFlash('info', \sprintf('La tablette « %s » est révoquée : elle ne peut plus utiliser l\'application.', $device->getName()));
+            $this->addFlash('info', \sprintf('Le poste « %s » est révoqué : sa tablette ne peut plus utiliser l\'application.', $device->getName()));
         }
 
         return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
@@ -344,6 +401,9 @@ class DeviceController extends AbstractController
      * Catégories cochées, vente directe et moyens de paiement. Toutes les catégories cochées : la
      * caisse vend tout le menu, y compris les catégories ajoutées plus tard (liste vide).
      *
+     * Sans participation APE à l'événement, ni « Offert » ni participation : la participation déjà
+     * cochée dans les réglages est gardée telle quelle, sans effet, pour le jour où le montant revient.
+     *
      * @param list<string> $offered
      *
      * @return array{
@@ -352,19 +412,19 @@ class DeviceController extends AbstractController
      *     array<string, string>,
      * }
      */
-    private function readTillSettings(Request $request, array $offered, bool $isTill): array
+    private function readTillSettings(Request $request, Event $event, array $offered, bool $canOffer, ?Device $current = null): array
     {
         $payload = $request->getPayload();
         $checked = array_values(array_filter($payload->all('categories'), static fn ($c): bool => \is_string($c) && \in_array($c, $offered, true)));
         $directSale = $payload->has('direct_sale');
-        $participations = $payload->has('participations');
-        $methods = array_values(array_filter(PaymentMethod::cases(), static fn (PaymentMethod $m): bool => \in_array($m->value, $payload->all('payment_methods'), true)));
+        $participations = $event->getParticipationCents() > 0 ? $payload->has('participations') : (bool) $current?->takesParticipations();
+        $methods = array_values(array_filter(PaymentMethod::cases(), static fn (PaymentMethod $m): bool => \in_array($m->value, $payload->all('payment_methods'), true) && ($canOffer || PaymentMethod::Offered !== $m)));
         $errors = [];
-        if ($isTill && [] !== $offered && [] === $checked) {
+        if ([] !== $offered && [] === $checked) {
             $errors['categories'] = 'Cochez au moins une catégorie : une caisse sans catégorie n\'aurait rien à vendre.';
         }
         // « Offert » seul ne suffit pas : la participation APE et les retours de consigne se paient
-        if ($isTill && [] === array_filter($methods, static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m)) {
+        if ([] === array_filter($methods, static fn (PaymentMethod $m): bool => PaymentMethod::Offered !== $m)) {
             $errors['payment_methods'] = 'Cochez au moins un moyen de paiement : une caisse doit pouvoir encaisser.';
         }
         $all = [] === array_diff($offered, $checked);

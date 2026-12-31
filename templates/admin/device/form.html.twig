@@ -1,51 +1,56 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}Ajouter une tablette · Administration{% endblock %}
+{% block title %}Installer un poste · Administration{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux tablettes</a></p>
+    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux postes</a></p>
 
-    <section class="card form-card">
-        <h1>Ajouter une tablette</h1>
-        <p class="lede">Pour l'événement « {{ event.name }} ». Un code de jumelage s'affichera ensuite, à saisir sur la tablette.</p>
+    <h1>Quel poste voulez-vous installer ?</h1>
+    <p class="lede">Pour « {{ event.name }} », le {{ event.date|date('d/m/Y') }}.{% if not event.hasKitchen %} Sans cuisine : seules les caisses sont proposées.{% endif %}</p>
 
-        {% if errors is not empty %}
-            <p class="alert alert-error" role="alert">Le formulaire contient des erreurs : corrigez les champs signalés.</p>
-        {% endif %}
+    {# Chaque carte est un lien : le poste choisi est dans l'adresse, rien à charger en JavaScript #}
+    <nav class="preset-grid" aria-label="Postes à installer">
+        {% for p in presets %}
+            <a class="preset" href="{{ path('admin_device_new', params|merge({type: p.value})) }}#poste"{% if p is same as(preset) %} aria-current="true"{% endif %}>
+                <span class="icon {{ p.icon }}" aria-hidden="true"></span>
+                <strong>{{ p.label }}</strong>
+                <span>{{ p.description(event) }}</span>
+            </a>
+        {% endfor %}
+    </nav>
 
-        <form method="post" novalidate>
-            <div class="field">
-                <label for="name">Nom de la tablette</label>
-                <input type="text" id="name" name="name" value="{{ values.name }}" maxlength="60" required placeholder="Caisse buvette"
-                       {% if errors.name is defined %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
-                {% if errors.name is defined %}<p class="field-error" id="name-error">{{ errors.name }}</p>{% endif %}
-            </div>
+    {% if preset %}
+        <section class="card form-card preset-form" id="poste">
+            <h2>{{ preset.label }}</h2>
 
-            <fieldset class="field"{% if errors.role is defined %} aria-describedby="role-error"{% endif %}>
-                <legend>Rôle</legend>
-                {% if not event.hasKitchen %}
-                    <p class="field-help">Cet événement est sans cuisine : seules les tablettes caisse sont proposées.</p>
+            {% if errors is not empty %}
+                <p class="alert alert-error" role="alert">Le formulaire contient des erreurs : corrigez les champs signalés.</p>
+            {% endif %}
+
+            <form method="post" novalidate>
+                <div class="field">
+                    <label for="name">Nom affiché sur la tablette</label>
+                    <input type="text" id="name" name="name" value="{{ values.name }}" maxlength="60" required
+                           {% if errors.name is defined %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+                    {% if errors.name is defined %}<p class="field-error" id="name-error">{{ errors.name }}</p>{% endif %}
+                </div>
+
+                <h3>Ce que fera ce poste</h3>
+                <ul class="preset-summary">
+                    {% for line in summary %}<li>{{ line }}</li>{% endfor %}
+                </ul>
+
+                {% if preset.role.value == 'caisse' %}
+                    {{ include('admin/device/_till_members.html.twig') }}
+                    <details class="preset-options"{{ customize ? ' open' }}>
+                        <summary>Personnaliser les catégories et les moyens de paiement</summary>
+                        {{ include('admin/device/_till_settings.html.twig') }}
+                    </details>
                 {% endif %}
-                {% for role in roles %}
-                    <label class="choice">
-                        <input type="radio" name="role" value="{{ role.value }}" {{ values.role == role.value ? 'checked' }}>
-                        <span>
-                            <strong>{{ role.label }}</strong>
-                            {% if role.value == 'caisse' %}Encaisse les commandes. Reçoit une lettre (A, B…) pour numéroter ses commandes.
-                            {% elseif role.value == 'cuisine' %}Voit les commandes à préparer et les fait avancer.
-                            {% else %}Affiche les numéros prêts et en cuisine, rien d'autre.{% endif %}
-                        </span>
-                    </label>
-                {% endfor %}
-                {% if errors.role is defined %}<p class="field-error" id="role-error">{{ errors.role }}</p>{% endif %}
-            </fieldset>
 
-            <h2>Si c'est une caisse</h2>
-            <p class="field-help">Ignoré pour les autres rôles. Modifiable ensuite avec « Réglages », dans la liste des tablettes.</p>
-            {% include 'admin/device/_till_settings.html.twig' %}
-
-            <input type="hidden" name="_token" value="{{ csrf_token('device-form') }}">
-            <button type="submit" class="btn btn-primary">Ajouter la tablette</button>
-        </form>
-    </section>
+                <input type="hidden" name="_token" value="{{ csrf_token('device-form') }}">
+                <button type="submit" class="btn btn-primary">Créer et afficher le QR code</button>
+            </form>
+        </section>
+    {% endif %}
 {% endblock %}

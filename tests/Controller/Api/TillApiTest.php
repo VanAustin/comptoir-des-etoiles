@@ -508,7 +508,12 @@ class TillApiTest extends WebTestCase
     public function testOfferedOrderCashesNothingButCountsStock(): void
     {
         $em = self::entityManager();
-        $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash, PaymentMethod::Offered]);
+        $till = $em->getRepository(Device::class)->findOneBy(['name' => 'Caisse buvette'])->setPaymentMethods([PaymentMethod::Cash, PaymentMethod::Offered]);
+        $em->flush();
+        self::assertSame(['cash'], $this->getMenu()['paymentMethods'], 'sans participation, pas de tampon : rien à offrir');
+
+        $em = self::entityManager();
+        $em->find(Event::class, $till->getEvent()->getId())->setParticipationCents(500);
         $em->flush();
         $menu = $this->getMenu();
         self::assertSame(['cash', 'offered'], $menu['paymentMethods']);
