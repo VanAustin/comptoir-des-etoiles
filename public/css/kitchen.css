@@ -47,6 +47,9 @@ main.kitchen { padding-block: 20px; }
 .left-row .tag-zone.zone-1 { background: var(--zone-1); border-color: var(--zone-1); color: var(--zone-encre); }
 .left-row .tag-zone.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
 .left-row .tag-zone.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
+/* Articles sous la ligne, sur toute la largeur : le bouton garde sa place */
+.left-lines { flex-basis: 100%; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.left-more { font-size: 15px; color: var(--encre-douce); }
 .left-row .alert { flex-basis: 100%; margin: 0; }
 
 /* Chaque état a une couleur (bordure du haut) et un libellé écrit (pastille) */

@@ -13,7 +13,7 @@ import { getPairing, markRefused } from "./device-store.js";
 import { showWelcome } from "./welcome.js";
 import { el } from "./dom.js";
 import { canReturnToPass, isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
-import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, tableRank, UNDO_SECONDS } from "./pass-rules.js";
+import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, linesSummary, nextStep, project, queueAfterUndo, returnStep, tableRank, UNDO_SECONDS } from "./pass-rules.js";
 import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn, Sound } from "./screen.js";
@@ -488,7 +488,7 @@ function orderContent({ order, message, minutes, late, extra }, withTable) {
     order.note ? el("p", { class: "ticket-note", text: order.note, attrs: { "aria-label": `Remarque : ${order.note}` } }) : null,
     el("ul", { class: "kitchen-lines" }, order.kitchenLines.map(kitchenLine)),
     order.counterLines.length
-      ? el("p", { class: "counter", text: `${counterTitle(order.tableNumber)} : ${order.counterLines.map((l) => `${l.quantity} × ${l.label}`).join(", ")}` })
+      ? el("p", { class: "counter", text: `${counterTitle(order.tableNumber)} : ${linesSummary(order.counterLines)}` })
       : null,
     message ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: message }) : null,
   ];
@@ -512,7 +512,7 @@ function kitchenLine(line) {
   ]);
 }
 
-/** Partie récemment : numéro, table, heure, et « Revenu à la passe ». */
+/** Partie récemment : numéro, table, heure, « Revenu à la passe », et dessous les articles et la remarque. */
 function leftRow(order, message) {
   const zone = zoneBadge(order.zone);
   const time = shortTime(order.updatedAt);
@@ -525,6 +525,11 @@ function leftRow(order, message) {
     el("span", { class: "left-time num", text: order.tableNumber != null ? `Partie à ${time}` : `Remise à ${time}` }),
     message ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: message }) : null,
     actionButton(order, returnStep(order), "btn-small"),
+    el("p", { class: "left-lines", text: linesSummary(order.kitchenLines) }),
+    order.counterLines.length
+      ? el("p", { class: "left-lines left-more", text: `${counterTitle(order.tableNumber)} : ${linesSummary(order.counterLines)}` })
+      : null,
+    order.note ? el("p", { class: "left-lines left-more", text: `Remarque : ${order.note}` }) : null,
   ]);
 }
 

@@ -10,7 +10,7 @@ L'écran a deux colonnes, et une liste en bas :
 | --- | --- | --- |
 | **À annoncer** (or) | Numéro, table et zone en grand, plats, remarque du client | « Annoncée » dès que vous avez lu la commande aux cuisiniers |
 | **Annoncées** (vert sauge) | Les commandes que les cuisiniers préparent | « Partie » (à table) ou « Remise au client » (au comptoir), quand le plateau s'en va |
-| **Parties récemment** (15 dernières minutes) | Numéro, table, heure de départ | « Revenu à la passe » si le plateau revient |
+| **Parties récemment** (15 dernières minutes) | Numéro, table, heure de départ, articles et remarque | « Revenu à la passe » si le plateau revient |
 
 Chaque appui agit **tout de suite** : la commande change de colonne. En bas de l'écran, un bandeau « Annuler » reste **5 secondes** : touchez-le si vous vous êtes trompé de commande. Il n'annule que le **dernier** appui et ne bloque rien, vous pouvez continuer. Plus tard, pour un plateau parti par erreur : « Revenu à la passe ».
 

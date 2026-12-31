@@ -109,6 +109,16 @@ export function extraOrderLabel(rank, tableNumber) {
   return rank > 1 ? `+ ${rank}e commande · table ${tableNumber}` : null;
 }
 
+/** Articles d'une commande sur une ligne : « 1 × Formule Duo (2 × Crêpe), 2 × Frites ». */
+export function linesSummary(lines) {
+  return lines
+    .map((line) => {
+      const components = (line.components ?? []).map((c) => `${c.quantity} × ${c.label}`).join(", ");
+      return `${line.quantity} × ${line.label}${components ? ` (${components})` : ""}`;
+    })
+    .join(", ");
+}
+
 /** Échec provisoire : gardé et renvoyé tout seul. Sinon, refus du serveur : l'écran reprend son état à lui. */
 export function isTemporary(status) {
   return status === 0 || status === 429 || status >= 500;
