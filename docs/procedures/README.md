@@ -8,10 +8,11 @@ Fiches à imprimer pour l'équipe, une par situation. Elles décrivent l'applica
 | [Passe](passe.md) | Bénévole de la tablette Cuisine, seul poste qui fait avancer les commandes | Pendant le service (une page) |
 | [Livreur](livreur.md) | Bénévoles qui apportent les plats aux tables | Service à table (Loto), demi-page |
 | [Membres APE](membres.md) | Caisses de l'entrée et de la buvette | Participation des membres, consommations offertes (tampon), demi-page |
-| [Jour J](jour-j.md) | Responsable de l'événement | Veille, installation, pendant le service |
-| [Coupure réseau](coupure-reseau.md) | Caisses, cuisine, comptoir | Dès que le réseau tombe |
+| [Jour J](jour-j.md) | Responsable de l'événement | Des préparatifs au service, dans l'ordre des 5 étapes de l'administration |
+| [Installer les postes](postes.md) | Responsable de l'événement | Créer les postes et jumeler les tablettes, à l'avance ou sur place |
+| [Coupure réseau](coupure-reseau.md) | Caisses et passe | Dès que le réseau tombe |
 | [Clôture](cloture.md) | Responsable de l'événement, trésorier ou trésorière | Fin du service |
-| [Incidents](incidents.md) | Responsable de l'événement | Tablette en panne ou perdue, mot de passe oublié… |
+| [Incidents](incidents.md) | Responsable de l'événement | Poste en panne, tablette perdue, mot de passe oublié… |
 | [Essai Carnaval](essai-carnaval.md) | Responsable de l'application | Semaine du 8 février 2027, avant le gel du 13 : nouveautés de la saison (participation, offert, espèces + carte…), à cocher |
 | [Essai maison](essai-maison.md) | Responsable de l'application | Avant le premier événement : coupures réseau et commandes hors ligne, à cocher |
 

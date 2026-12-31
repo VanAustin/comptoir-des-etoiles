@@ -17,7 +17,7 @@ Passé ce délai, la commande passe « À vérifier » et ne peut plus être env
 
 ## 2. Compter les caisses
 
-1. Dans l'administration, **Carnet de bord** : bloc **Par caisse**, colonne **Espèces attendues**. Ce montant est *hors fond de caisse*, consignes comprises, monnaie rendue déduite.
+1. À l'accueil de l'administration, étape 5, **« Ouvrir le Carnet de bord »** : bloc **Par caisse**, colonne **Espèces attendues**. Ce montant est *hors fond de caisse*, consignes comprises, monnaie rendue déduite.
 2. Comptez les espèces de chaque caisse, retirez le fond de caisse noté à l'installation, et comparez.
 3. La colonne **Écart** signale les commandes encaissées hors ligne avec un montant reçu inférieur au total (prix modifié pendant la coupure, ou erreur de saisie). Un écart inexpliqué se note dans le compte rendu.
 4. Une commande « espèces + carte » compte sa part espèces dans la caisse et sa part carte dans la colonne **Carte**. Les paiements par carte se rapprochent avec le relevé de chaque terminal de paiement : colonne **Carte** de la caisse qui l'utilise (au Loto, le terminal des cartons avec la caisse Cartons, celui de la buvette avec les caisses de la buvette). Le Carnet de bord donne aussi le total carte.
@@ -53,5 +53,5 @@ Les jetons des tablettes expirent tout seuls le lendemain de l'événement à 6 
 
 ## 6. Avant le prochain événement
 
-- Créez le prochain événement et activez-le le moment venu, une fois l'étape 1 faite sur toutes les caisses : les numéros repartent à 1 et les lettres de caisse à A. L'activation coupe toutes les tablettes de l'événement précédent.
+- À l'accueil, « Préparer un autre événement ». Activez-le le jour venu, une fois l'étape 1 faite sur toutes les caisses : les numéros repartent à 1 et les lettres de caisse à A. L'activation met en attente toutes les tablettes de l'événement précédent.
 - Notez ce qui a manqué (articles en rupture, attente en cuisine, réseau…) pendant que c'est frais.

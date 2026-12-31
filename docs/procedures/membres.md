@@ -14,7 +14,7 @@ Demi-page, pour les caisses de l'entrée et de la buvette. Un membre de l'APE pa
 1. **Pas de tampon, pas d'offert.** Regardez la main avant d'encaisser.
 2. Ajoutez les articles comme d'habitude, touchez « Encaisser », puis **« Offert · membre APE »** et « Valider · offert ». Rien n'est encaissé, le stock est décompté, la commande part en cuisine comme les autres.
 3. **Pas de consigne** sur une boisson offerte : le membre garde l'écocup. Et **pas de remboursement de consigne avec un tampon** : un « Retour de consigne » ne peut pas être offert, la caisse le refuse.
-4. Le bouton « Offert » n'apparaît que sur les caisses où le responsable l'a coché (fiche Jour J).
+4. Le bouton « Offert » n'apparaît que sur les caisses où il est coché (fiche [Installer les postes](postes.md)).
 
 ## Au bilan
 
