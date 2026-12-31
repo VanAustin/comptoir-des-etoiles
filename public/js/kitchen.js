@@ -9,7 +9,8 @@
 // Files d'appuis et état affiché : pass-rules.js.
 
 import { apiFetch, ApiError } from "./api.js";
-import { getPairing, markRefused } from "./device-store.js";
+import { getPairing, markEventClosed, markRefused } from "./device-store.js";
+import { isEventClosed, isWaiting } from "./entry-rules.js";
 import { showWelcome } from "./welcome.js";
 import { el } from "./dom.js";
 import { canReturnToPass, isLate, minutesSince, shortTime, stage, statusClass, statusLabel } from "./order-status.js";
@@ -128,11 +129,16 @@ function showStatus(message, { pairLink = false } = {}) {
 
 // --- Démarrage ---
 
-/** 401 : tablette plus jumelée, retour à la page de jumelage. 403 : rôle refusé, expliqué ici. */
+/** 401 : tablette plus jumelée, retour à la page de jumelage. Événement pas actif : écran d'attente. Autre 403 : rôle refusé, expliqué ici. */
 async function refuse(error) {
   if (error.status === 401) {
     await markRefused(error.message).catch(() => {});
     window.location.replace($("kitchen-status-link").href);
+    return;
+  }
+  if (isEventClosed(error)) {
+    await markEventClosed().catch(() => {});
+    window.location.replace($("kitchen-status").dataset.waitingUrl);
     return;
   }
   showStatus(error.message, { pairLink: true });
@@ -148,6 +154,10 @@ async function start() {
   }
   if (!pairing || pairing.refused) {
     window.location.replace($("kitchen-status-link").href);
+    return;
+  }
+  if (isWaiting(pairing.device)) {
+    window.location.replace($("kitchen-status").dataset.waitingUrl);
     return;
   }
   if (pairing.device?.role !== "cuisine") {

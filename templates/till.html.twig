@@ -29,7 +29,7 @@
 
 {# Aucune donnée dans la page : tout vient de l'API, avec le jeton de la tablette. #}
 {% block body %}
-    <section id="till-status" class="card till-status">
+    <section id="till-status" data-waiting-url="{{ path('app_waiting') }}" class="card till-status">
         <p id="till-status-text" role="status">Chargement du menu…</p>
         <a id="till-status-link" class="btn" href="{{ path('app_pair') }}" hidden>Jumeler cette tablette</a>
         <button type="button" id="till-status-retry" class="btn" hidden>Réessayer</button>

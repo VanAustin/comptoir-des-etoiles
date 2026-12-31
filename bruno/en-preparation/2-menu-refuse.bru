@@ -1,0 +1,30 @@
+meta {
+  name: 2. Menu refusé avant l'activation
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/menu
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_attente}}
+}
+
+tests {
+  test("refusé (403), avec un code que la tablette reconnaît", function () {
+    expect(res.status).to.equal(403);
+    expect(res.body.code).to.equal("event_not_active");
+  });
+
+  test("aucun article dans la réponse", function () {
+    expect(res.body).to.not.have.property("products");
+  });
+}
+
+docs {
+  Avant l'activation, une caisse ne reçoit pas le menu : elle affiche son écran d'attente.
+}

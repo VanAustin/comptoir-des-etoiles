@@ -37,6 +37,10 @@ test("tablette retirée ou expirée : « À vérifier », et plus rien ne part",
   assert.equal(sendFailure(403), "block-and-stop");
 });
 
+test("événement pas actif : la commande attend son ouverture, jamais « À vérifier »", () => {
+  assert.equal(sendFailure(403, true), "wait");
+});
+
 test("numéro déjà pris sur le serveur : message pour ressaisir et redonner un numéro", () => {
   const entry = { displayNumber: "A12" };
   assert.match(refusalMessage(entry, { status: 409, message: "Conflit", data: { nextNumber: 13 } }), /numéro A12 existe déjà/);

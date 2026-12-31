@@ -27,6 +27,27 @@ class EventRepository extends ServiceEntityRepository
         return $this->findOneBy(['active' => true]);
     }
 
+    /** Événement montré quand on n'en a pas choisi : l'actif, sinon le prochain, sinon le plus récent. */
+    public function findCurrent(\DateTimeImmutable $today): ?Event
+    {
+        return $this->findActive()
+            ?? $this->createQueryBuilder('e')
+                ->where('e.date >= :today')
+                ->setParameter('today', $today->setTime(0, 0), 'date_immutable')
+                ->orderBy('e.date', 'ASC')
+                ->addOrderBy('e.id', 'ASC')
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult()
+            ?? $this->findAllByDateDesc()[0] ?? null;
+    }
+
+    /** Événement de l'adresse (?evenement=12) ; null s'il n'existe pas. */
+    public function findFromQuery(string $id): ?Event
+    {
+        return ctype_digit($id) ? $this->find((int) $id) : null;
+    }
+
     /** Un seul événement actif à la fois : activer l'un désactive les autres. */
     public function activate(Event $event): void
     {

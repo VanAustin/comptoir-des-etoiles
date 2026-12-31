@@ -7,7 +7,7 @@
 import { apiFetch, ApiError } from "./api.js";
 import { REQUEST_TIMEOUT_MS } from "./poll-rules.js";
 import { clearPairing, getOutbox, getPairing, markRefused, replacePairing, savePairing } from "./device-store.js";
-import { keptOrdersMessage, mustAskBeforePairing, screenFor, welcomeMessage } from "./entry-rules.js";
+import { entryUrl, isWaiting, keptOrdersMessage, mustAskBeforePairing, screenFor, welcomeMessage } from "./entry-rules.js";
 import {
   decideLinkPairing,
   formatCode,
@@ -97,7 +97,9 @@ function showPaired(device, offline = false) {
   // Une confirmation d'annulation du jumelage laissée ouverte ne réapparaît pas
   document.getElementById("unpair-confirm").hidden = true;
   unpairButton.hidden = false;
-  continueLink.href = screenFor(device.role, continueLink.dataset) ?? continueLink.href;
+  if (screenFor(device.role, continueLink.dataset)) {
+    continueLink.href = entryUrl({ device }, continueLink.dataset);
+  }
   title.textContent = "Tablette jumelée";
   showSection(pairedSection);
 }
@@ -111,7 +113,7 @@ async function finishPairing(result, previousName = null) {
     return;
   }
   await leaveWelcome(welcomeMessage(result.device, previousName));
-  window.location.replace(screen);
+  window.location.replace(isWaiting(result.device) ? continueLink.dataset.waitingUrl : screen);
 }
 
 /**
@@ -315,7 +317,8 @@ retryButton.addEventListener("click", async () => {
     showForm("", "", pairing.refused);
     return;
   }
-  window.location.replace(screenFor(pairing.device.role, continueLink.dataset) ?? continueLink.href);
+  const screen = screenFor(pairing.device.role, continueLink.dataset) ? entryUrl(pairing, continueLink.dataset) : continueLink.href;
+  window.location.replace(screen);
 });
 
 /** iPhone, dans Safari : le code n'est pas encore utilisé, à taper dans l'application si elle est installée. */

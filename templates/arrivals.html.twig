@@ -22,7 +22,7 @@
 
 {# Aucune donnée dans la page : les numéros viennent de l'API, avec le jeton de la tablette. #}
 {% block body %}
-    <section id="arrivals-status" class="card screen-status">
+    <section id="arrivals-status" data-waiting-url="{{ path('app_waiting') }}" class="card screen-status">
         <p id="arrivals-status-text" role="status">Chargement…</p>
         <a id="arrivals-status-link" class="btn" href="{{ path('app_pair') }}" hidden>Jumeler cette tablette</a>
         <noscript><p class="alert alert-error">Cette page a besoin de JavaScript. Ouvrez-la dans Chrome.</p></noscript>

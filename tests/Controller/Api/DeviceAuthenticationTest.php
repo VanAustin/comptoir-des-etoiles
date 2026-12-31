@@ -115,7 +115,7 @@ class DeviceAuthenticationTest extends WebTestCase
         self::assertStringContainsString('expiré', $this->error());
     }
 
-    public function testTokenOfInactiveEventIsRefused(): void
+    public function testTokenOfInactiveEventIsKnownButWaits(): void
     {
         $event = self::createEvent();
         [, $token] = self::createPairedDevice($event);
@@ -125,8 +125,8 @@ class DeviceAuthenticationTest extends WebTestCase
 
         $this->me($token);
 
-        self::assertResponseStatusCodeSame(401);
-        self::assertStringContainsString('plus l\'événement actif', $this->error());
+        self::assertResponseIsSuccessful();
+        self::assertFalse(json_decode((string) $this->client->getResponse()->getContent(), true)['event']['active']);
     }
 
     public function testBodyLargerThan64KbIsRefused(): void

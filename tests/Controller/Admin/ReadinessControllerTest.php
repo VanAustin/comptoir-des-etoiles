@@ -47,11 +47,38 @@ class ReadinessControllerTest extends WebTestCase
         self::assertSame(['Événement', 'Caisses', 'Passe (Cuisine)'], array_keys($this->check()['sections']), 'Arrivées est facultatif');
     }
 
-    public function testNoActiveEvent(): void
+    /** Postes jumelés la veille et connectés : il ne reste qu'à activer. */
+    public function testPreparedEventOnlyNeedsActivation(): void
     {
         $this->event->setActive(false);
+        self::entityManager()->flush();
+
+        self::assertSame(['Événement activé'], $this->problems());
+        self::assertSame('admin_event_activate', $this->check()['sections']['Événement'][0]['route']);
+    }
+
+    public function testNoEventAtAll(): void
+    {
+        self::resetDatabase();
 
         self::assertSame(['Événement actif'], $this->problems());
+    }
+
+    /** Un autre événement est actif : on vérifie quand même celui qu'on prépare, et ses liens mènent à lui. */
+    public function testChosenEventIsCheckedInsteadOfTheActiveOne(): void
+    {
+        $next = self::createEvent('Kermesse', '2027-06-19', active: false);
+        $this->login();
+        $crawler = $this->client->request('GET', '/admin/pret?evenement='.$next->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Kermesse · 19/06/2027', trim($crawler->filterXPath('//select[@name="evenement"]/option[@selected]')->text()));
+        self::assertGreaterThan(0, $crawler->filterXPath('//li//a[@href="/admin/tablettes/nouvelle?evenement='.$next->getId().'"]')->count());
+        self::assertCount(1, $crawler->filterXPath('//li//a[@href="/admin/menu?evenement='.$next->getId().'"]'));
+        self::assertCount(1, $crawler->filterXPath('//li//a[@href="/admin/evenements/'.$next->getId().'/activer"]'));
+
+        $this->client->request('GET', '/admin/pret?evenement=999999');
+        self::assertResponseStatusCodeSame(404);
     }
 
     #[TestWith(['2027-02-27 00:30', false])]
@@ -158,7 +185,7 @@ class ReadinessControllerTest extends WebTestCase
         foreach ($toFix as $row) {
             self::assertStringContainsString('/admin/', $row->getElementsByTagName('a')->item(0)?->getAttribute('href') ?? '', 'chaque point à régler a son lien');
         }
-        self::assertCount(0, $crawler->filterXPath('//main//form | //main//button'), 'lecture seule');
+        self::assertCount(0, $crawler->filterXPath('//main//form[not(@method="get")] | //main//form[not(@method)]'), 'lecture seule');
         self::assertSame($before, self::revisionsOf());
 
         $this->client->request('POST', '/admin/pret');

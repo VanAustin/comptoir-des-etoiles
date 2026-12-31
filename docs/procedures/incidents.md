@@ -24,9 +24,13 @@ Dans l'administration, **Tablettes**, **Révoquer** sur sa ligne : elle ne peut 
 
 ## « Cette tablette n'est plus jumelée »
 
-La tablette revient toute seule à l'écran de jumelage, avec la raison et, sur une caisse, le nombre de commandes qu'elle garde encore. **Rien n'est effacé.** Elle a été révoquée, ou son jeton a expiré (lendemain de l'événement, 6 h), ou un autre événement a été activé. Une tablette déjà jumelée ne peut pas recevoir de nouveau code : ajoutez-la à nouveau (**Tablettes**, **Ajouter une tablette**) et jumelez-la. Une caisse reçoit alors une nouvelle lettre.
+La tablette revient toute seule à l'écran de jumelage, avec la raison et, sur une caisse, le nombre de commandes qu'elle garde encore. **Rien n'est effacé.** Elle a été révoquée, ou son jeton a expiré (lendemain de l'événement, 6 h). Une tablette déjà jumelée ne peut pas recevoir de nouveau code : ajoutez-la à nouveau (**Tablettes**, **Ajouter une tablette**) et jumelez-la. Une caisse reçoit alors une nouvelle lettre.
 
-Avant de le faire sur une caisse, vérifiez qu'elle n'a plus de commande « en attente d'envoi » : ces commandes ne partent qu'avec le jumelage d'origine. Si un autre événement a été activé par erreur, réactivez d'abord le bon (**Événements**, **Activer**), **sans créer de nouveau code** : sur chaque tablette, touchez « Réessayer avec l'ancien jumelage », elle refonctionne. Sur chaque caisse, touchez ensuite « Réessayer » sur les commandes « À vérifier ».
+Avant de le faire sur une caisse, vérifiez qu'elle n'a plus de commande « en attente d'envoi » : ces commandes ne partent qu'avec le jumelage d'origine.
+
+## La tablette affiche « prête » ou « n'est plus l'événement ouvert »
+
+C'est l'écran d'attente : la tablette est bien jumelée, mais son événement n'est pas l'événement actif. Dans l'administration, **Événements**, activez le bon événement : la tablette s'ouvre toute seule en 15 secondes environ, **sans nouveau code**, et une caisse envoie alors ses commandes gardées. Si l'écran indique « Pas de connexion au serveur », réglez d'abord le réseau.
 
 ## Une commande n'apparaît pas en cuisine
 

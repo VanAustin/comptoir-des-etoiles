@@ -47,9 +47,7 @@ class DeviceTokenAuthenticator extends AbstractAuthenticator implements Authenti
         if ($device->isExpired($now)) {
             throw new CustomUserMessageAuthenticationException('Le jumelage de cette tablette a expiré à la fin de l\'événement. Jumelez-la à nouveau.');
         }
-        if (!$device->getEvent()->isActive()) {
-            throw new CustomUserMessageAuthenticationException('L\'événement de cette tablette n\'est plus l\'événement actif. Jumelez-la au nouvel événement.');
-        }
+        // Événement pas actif : tablette reconnue, mais sans droits (Device::getRoles, ApiAccessDeniedHandler)
 
         return new SelfValidatingPassport(new UserBadge($device->getUserIdentifier(), static fn () => $device));
     }

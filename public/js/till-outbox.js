@@ -7,6 +7,7 @@
 
 import { apiFetch, ApiError } from "./api.js";
 import { deleteOutboxEntry, getOutbox, saveOutboxEntry } from "./device-store.js";
+import { isEventClosed } from "./entry-rules.js";
 import { isOffline, otherOwnerMessage, refusalMessage, retryDelay, sameOwner, sendFailure, SEND_TIMEOUT_MS } from "./outbox-rules.js";
 
 export class TillOutbox {
@@ -115,7 +116,7 @@ export class TillOutbox {
     try {
       await apiFetch("/api/orders", { method: "POST", body: entry.body, timeout: SEND_TIMEOUT_MS });
     } catch (error) {
-      const decision = sendFailure(error instanceof ApiError ? error.status : 0);
+      const decision = sendFailure(error instanceof ApiError ? error.status : 0, isEventClosed(error));
       if (decision === "retry") {
         // Pas de réponse utile : on réessaiera, rien n'est perdu
         this.failures += 1;
@@ -124,6 +125,9 @@ export class TillOutbox {
         return false;
       }
       this.reachedServer = true;
+      if (decision === "wait") {
+        return false; // Gardée telle quelle, jamais « À vérifier »
+      }
       // Refus du serveur : la commande reste dans la tablette, à vérifier
       await this.block(entry, refusalMessage(entry, error));
       return decision === "block";

@@ -29,6 +29,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *    Arrivées, puis une caisse (jumelée par « Appairage / 1. Échanger le code ») ;
  *  - caisse-boissons : une seconde caisse qui n'affiche que la catégorie « Boissons » (refus
  *    d'un article d'une autre catégorie, acceptation hors ligne) ;
+ *  - en-preparation : un événement dans 30 jours, pas activé, avec une caisse à jumeler ;
  *  - sans-cuisine : un second événement, activé, avec une tablette cuisine à jumeler ;
  *  - couper-cuisine : « Avec cuisine » décoché sur ce second événement, tablette déjà jumelée.
  *
@@ -42,9 +43,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class DevBrunoFixturesCommand extends Command
 {
     public const DATABASE = 'comptoir_bruno';
-    public const STEPS = ['preparer', 'caisse-boissons', 'sans-cuisine', 'couper-cuisine'];
+    public const STEPS = ['preparer', 'caisse-boissons', 'en-preparation', 'sans-cuisine', 'couper-cuisine'];
     public const DRINKS_TILL = 'Caisse Boissons Bruno';
     public const EVENT_WITH_KITCHEN = 'Bruno avec cuisine';
+    public const EVENT_IN_PREPARATION = 'Bruno en préparation';
     public const EVENT_WITHOUT_KITCHEN = 'Bruno sans cuisine';
 
     public function __construct(
@@ -86,6 +88,7 @@ final class DevBrunoFixturesCommand extends Command
         $devices = match ($step) {
             'preparer' => $this->prepare(),
             'caisse-boissons' => $this->drinksTill(),
+            'en-preparation' => $this->eventInPreparation(),
             'sans-cuisine' => $this->eventWithoutKitchen(),
             'couper-cuisine' => $this->turnKitchenOff(),
             default => null,
@@ -148,6 +151,19 @@ final class DevBrunoFixturesCommand extends Command
         $this->entityManager->flush();
 
         return $created;
+    }
+
+    /** @return list<array{Device, string}>|null */
+    private function eventInPreparation(): ?array
+    {
+        if (null !== $this->events->findOneBy(['name' => self::EVENT_IN_PREPARATION])) {
+            return null;
+        }
+        $event = new Event(self::EVENT_IN_PREPARATION, new \DateTimeImmutable('today +30 days'));
+        $this->entityManager->persist($event);
+        $this->entityManager->flush();
+
+        return $this->createDevices($event, [[DeviceRole::Till, 'Caisse Bruno en attente']]);
     }
 
     /** @return list<array{Device, string}>|null */

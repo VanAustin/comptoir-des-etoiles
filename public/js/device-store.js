@@ -67,6 +67,22 @@ export async function markRefused(message) {
   }
 }
 
+/** Description à jour de la tablette (/api/me), dont event.active : ouverte, ou en attente. */
+export async function saveDevice(device) {
+  const pairing = await getPairing();
+  if (pairing) {
+    await savePairing({ ...pairing, device });
+  }
+}
+
+/** Événement pas actif : la tablette reste jumelée et s'ouvre sur l'écran d'attente. */
+export async function markEventClosed() {
+  const pairing = await getPairing();
+  if (pairing?.device) {
+    await saveDevice({ ...pairing.device, event: { ...pairing.device.event, active: false } });
+  }
+}
+
 /** Oublie le jumelage. Les commandes en attente d'envoi, elles, ne sont jamais effacées ici. */
 export function clearPairing() {
   return withStore("readwrite", (store) => {

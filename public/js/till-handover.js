@@ -3,6 +3,7 @@
 // seule la passe la fait avancer. Règles dans handover-rules.js ; affichage et envoi ici.
 
 import { apiFetch, ApiError } from "./api.js";
+import { isEventClosed } from "./entry-rules.js";
 import { getHandover, saveHandover } from "./device-store.js";
 import { el } from "./dom.js";
 import { addOrder, afterSend, countToHandOver, emptyState, give, receive, toSend, undo, UNDO_MS, visible } from "./handover-rules.js";
@@ -110,7 +111,8 @@ export class TillHandover {
         try {
           await apiFetch(`/api/till/orders/${uuid}/given`, { method: "POST", timeout: SEND_TIMEOUT_MS });
         } catch (error) {
-          status = error instanceof ApiError ? error.status : 0;
+          // Événement pas actif : l'appui repartira à l'ouverture
+          status = error instanceof ApiError && !isEventClosed(error) ? error.status : 0;
         }
         const next = afterSend(this.state, uuid, status);
         if (next === this.state) {

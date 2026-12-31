@@ -1,15 +1,15 @@
 # Essai avant le Carnaval
 
-À faire la semaine du **8 février 2027**, avant le gel des modifications du 13 février. On vérifie les nouveautés de la saison : participation et offert des membres de l'APE, espèces + carte, verres rapportés, moyens de paiement par caisse, « À remettre au comptoir », et une coupure réseau. Ce qui coince doit être signalé **avant le 13 février** : après, plus aucune modification jusqu'au Carnaval.
+À faire la semaine du **8 février 2027**, avant le gel des modifications du 13 février. On vérifie les nouveautés de la saison : participation et offert des membres de l'APE, espèces + carte, verres rapportés, moyens de paiement par caisse, « À remettre au comptoir », postes jumelés la veille, et une coupure réseau. Ce qui coince doit être signalé **avant le 13 février** : après, plus aucune modification jusqu'au Carnaval.
 
 Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même si tout se passe bien. Prévoyez environ une heure et demie. Les coupures réseau du stand de Noël sont décrites dans la fiche [Essai maison](essai-maison.md) : refaites ses scénarios 1 à 3 si vous avez le temps.
 
 ## Préparation
 
 - [ ] Le téléphone partage sa connexion. Les tablettes y sont connectées.
-- [ ] Dans l'administration, un événement **« Essai Carnaval »** est créé et activé (confirmé dans la page), **avec cuisine**, consigne **1 €**, **Participation APE par personne : 5 €**. Service à table seulement si vous l'avez décidé pour le Carnaval.
+- [ ] Dans l'administration, un événement **« Essai Carnaval »** est créé, daté du jour de l'essai, **pas encore activé** (scénario 0 quater), **avec cuisine**, consigne **1 €**, **Participation APE par personne : 5 €**. Service à table seulement si vous l'avez décidé pour le Carnaval.
 - [ ] Le menu du Carnaval est repris dans cet événement (Menu, « Reprendre le menu d'un autre événement »), avec au moins : un plat qui passe par la passe, une boisson **avec consigne**, une boisson sans consigne, et un article avec un stock de départ.
-- [ ] Trois tablettes (ou deux, et la troisième sur un téléphone) jumelées à cet événement, avec ces **Réglages** :
+- [ ] **La veille** : trois tablettes (ou deux, et la troisième sur un téléphone) ajoutées à cet événement (page **Tablettes**, événement choisi en haut) et jumelées, avec ces **Réglages** :
   - **Caisse entrée** : « Encaisse les participations APE » coché.
   - **Caisse buvette** : « Offert · membre APE » coché en plus d'Espèces, Carte, Espèces + carte.
   - **Caisse 2** : **Espèces** seulement, « Offert · membre APE » coché.
@@ -20,7 +20,10 @@ Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même s
 
 | Fait | Scénario | Résultat attendu | Ce que j'observe |
 | --- | --- | --- | --- |
-| [ ] | **0. Jumelage et ouverture.** Jumelez chaque tablette par QR code, fermez l'application, rouvrez l'icône « Comptoir ». Recommencez une fois en mode avion. Si un iPhone sert de caisse : tapez le code dans l'icône « Comptoir ». | L'écran du poste s'ouvre directement, avec « Tablette jumelée : » et le nom la première fois. En mode avion, la caisse s'ouvre aussi, avec son menu. | |
+| [ ] | **0. Jumelage et ouverture.** Jumelez chaque tablette par QR code, fermez l'application, rouvrez l'icône « Comptoir ». Après l'activation (0 quater), recommencez une fois en mode avion. Si un iPhone sert de caisse : tapez le code dans l'icône « Comptoir ». | L'écran d'attente (puis celui du poste, une fois l'événement activé) s'ouvre directement, avec « Tablette jumelée : » et le nom la première fois. En mode avion, la caisse s'ouvre aussi, avec son menu. | |
+| [ ] | **0 bis. Écran d'attente.** La veille, juste après le jumelage, puis le lendemain en rouvrant l'icône « Comptoir ». | Chaque tablette affiche son nom, « prête », et le jour d'ouverture. Aucun nouveau code à scanner le lendemain. | |
+| [ ] | **0 ter. Rien avant l'ouverture.** Avant d'activer, essayez d'encaisser sur une caisse : rouvrez l'icône, puis une fois en mode avion. | L'écran d'attente revient toujours : ni menu, ni panier, aucune commande possible. | |
+| [ ] | **0 quater. Activation.** Tablettes allumées et connectées, ouvrez « Prêt pour ce soir ? » sur « Essai Carnaval », puis activez l'événement. | Avant : « Événement activé » est « À régler ». Après : toutes les tablettes ouvrent seules l'écran de leur poste, en 15 secondes environ. | |
 | [ ] | **1. Participation d'une famille de 3.** Caisse entrée : touchez « Participation APE », puis « + » deux fois. Encaissez en espèces avec un billet de 20 €. | Ligne « Participation APE » × 3, 15,00 €. À rendre : 5,00 €. Le numéro s'affiche, rien ne part en cuisine. | |
 | [ ] | **2. Participation seulement à l'entrée, jamais offerte.** Caisse buvette : cherchez le bouton « Participation APE » dans le panier. Caisse entrée : 1 participation, « Encaisser ». | Buvette : **pas de bouton** « Participation APE ». Entrée : pas de choix « Offert » au paiement. | |
 | [ ] | **3. Offert à un membre.** Caisse buvette : un plat et une boisson avec consigne, « Encaisser », « Offert · membre APE ». | Le total affiche « Offert », avec « Vérifiez le tampon » et la valeur. « Valider · offert » : numéro donné, **pas de consigne**, le plat arrive à la passe, le stock de l'article baisse. | |
@@ -41,7 +44,7 @@ Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même s
 - [ ] Plus aucune commande en attente ni « À vérifier » sur aucune caisse.
 - [ ] Les commandes de l'essai sont remises à la passe, ou annulées dans le Carnet de bord.
 - [ ] Ce qui a coincé est noté ci-dessous et signalé **avant le 13 février**.
-- [ ] Le jour du Carnaval, l'événement « Carnaval » est activé et ses tablettes sont **recréées** : les fiches de l'essai restent rattachées à « Essai Carnaval » (fiche [Jour J](jour-j.md), étape 4). Refaire les réglages : participations à l'entrée, Offert à la buvette, Espèces seulement sur la caisse sans terminal.
+- [ ] Le jour du Carnaval, l'événement « Carnaval » est activé. Ses tablettes sont **ajoutées et jumelées à nouveau dans les jours qui précèdent** : les fiches de l'essai restent rattachées à « Essai Carnaval » (fiche [Jour J](jour-j.md), étape 4). Refaire les réglages : participations à l'entrée, Offert à la buvette, Espèces seulement sur la caisse sans terminal.
 - [ ] Matériel prêt : feuille Participations, tampon et encre lavable pour la peau, fiche [Membres APE](membres.md) imprimée.
 
 Remarques :

@@ -1,0 +1,29 @@
+meta {
+  name: 1. Reconnue, en attente
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_attente}}
+}
+
+tests {
+  test("la tablette est reconnue (200)", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("son événement n'est pas activé", function () {
+    expect(res.body.event.active).to.equal(false);
+  });
+}
+
+docs {
+  Poste préparé à l'avance : la tablette est jumelée, son événement pas encore activé. Elle interroge cette route toutes les 15 secondes et s'ouvre seule quand `event.active` passe à `true`.
+}

@@ -4,7 +4,8 @@
 // après validation sont ceux de sa réponse.
 
 import { apiFetch, apiPoll, ApiError } from "./api.js";
-import { getMenuCache, getNumbering, getPairing, markRefused, saveMenuCache, saveNumbering } from "./device-store.js";
+import { getMenuCache, getNumbering, getPairing, markEventClosed, markRefused, saveMenuCache, saveNumbering } from "./device-store.js";
+import { isEventClosed, isWaiting } from "./entry-rules.js";
 import { el } from "./dom.js";
 import { changeBreakdown, describeBreakdown } from "./cash.js";
 import { formatEuros } from "./money.js";
@@ -222,22 +223,33 @@ function showStatus(message, { pairLink = false, retry = false } = {}) {
 /**
  * 401 : la tablette n'est plus jumelée (retirée, expirée, autre événement activé). Retour à la page
  * de jumelage, mais jamais pendant un encaissement : la commande payée est d'abord gardée dans la
- * tablette, et son numéro donné au client. 403 : rôle refusé, expliqué ici.
+ * tablette, et son numéro donné au client. Événement pas actif : de même, vers l'écran d'attente.
+ * Autre 403 : rôle refusé, expliqué ici.
  */
 function refuse(error) {
-  if (error.status !== 401) {
+  if (!isRefusal(error)) {
     showStatus(error.message, { pairLink: true });
     return;
   }
-  refusal = error.message;
+  refusal = { message: error.message, closed: isEventClosed(error) };
   if (LEAVE_FROM.includes(current)) {
     leaveForPairing();
   }
 }
 
 async function leaveForPairing() {
-  await markRefused(refusal).catch(() => {});
+  if (refusal.closed) {
+    await markEventClosed().catch(() => {});
+    window.location.replace($("till-status").dataset.waitingUrl);
+    return;
+  }
+  await markRefused(refusal.message).catch(() => {});
   window.location.replace($("till-status-link").href);
+}
+
+/** La tablette ne peut plus encaisser : plus jumelée, ou événement pas actif. */
+function isRefusal(error) {
+  return error.status === 401 || isEventClosed(error);
 }
 
 function showMessage(element, message) {
@@ -257,6 +269,10 @@ async function start() {
   }
   if (!pairing || pairing.refused) {
     window.location.replace($("till-status-link").href);
+    return;
+  }
+  if (isWaiting(pairing.device)) {
+    window.location.replace($("till-status").dataset.waitingUrl);
     return;
   }
   if (pairing.device?.role !== "caisse") {
@@ -576,8 +592,8 @@ async function submitOrder() {
     if (isNetworkFailure(error)) {
       outbox.noteFailure();
       await queueOrder(content);
-    } else if (error.status === 401) {
-      // Plus jumelée, mais le client a payé : commande gardée dans la tablette, puis page de jumelage
+    } else if (isRefusal(error)) {
+      // Plus jumelée ou événement fermé, mais le client a payé : commande gardée dans la tablette, puis changement de page
       refuse(error);
       await queueOrder(content);
     } else {
@@ -736,6 +752,15 @@ function openDone(order) {
   $("done-next").focus({ preventScroll: true });
 }
 
+function keptHelp() {
+  if (!refusal) {
+    return "Elle partira dès le retour du réseau.";
+  }
+  return refusal.closed
+    ? "L'événement n'est plus actif : la commande reste gardée dans la tablette, prévenez le ou la responsable."
+    : "Cette tablette n'est plus jumelée : la commande y reste gardée, prévenez le ou la responsable.";
+}
+
 /** Commande gardée dans la tablette : montants calculés ici, faute de réponse du serveur. */
 function showDoneOffline(entry) {
   const refund = entry.totalCents < 0;
@@ -744,7 +769,7 @@ function showDoneOffline(entry) {
     lede: "Commande enregistrée sur la tablette",
     number: entry.displayNumber,
     help: (entry.kitchen ? "Pas encore en cuisine : annoncez-la de vive voix. " : "À servir directement au comptoir. ")
-      + (refusal ? "Cette tablette n'est plus jumelée : la commande y reste gardée, prévenez le ou la responsable." : "Elle partira dès le retour du réseau."),
+      + keptHelp(),
     table: tableMessage({ table: entry.tableNumber ?? null, kitchen: entry.kitchen, counter: entry.counter ?? false }),
     queue: null,
     change: change > 0

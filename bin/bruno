@@ -32,6 +32,7 @@ WITH_KITCHEN="
   caisse/15-epuise.bru caisse/16-vendu-bien-qu-epuise.bru cuisine/6-articles.bru cuisine/7-remettre-en-vente.bru
   arrivees
   refus
+  en-preparation
 "
 # Événement actif dont la cuisine a été décochée après l'appairage de sa tablette cuisine
 WITHOUT_KITCHEN="sans-cuisine"
@@ -83,12 +84,16 @@ token_affichage=$(pair "$(code_for affichage "$codes")")
 token_caisse_boissons=$(pair "$(code_for caisse "$(console app:dev:bruno-fixtures caisse-boissons)")")
 [ -n "$token_caisse_boissons" ] || fail "appairage de la caisse Boissons impossible."
 
+# Caisse d'un événement pas encore activé : reconnue, mais elle ne peut rien encaisser
+token_attente=$(pair "$(code_for caisse "$(console app:dev:bruno-fixtures en-preparation)")")
+[ -n "$token_attente" ] || fail "appairage de la caisse en attente impossible."
+
 step "Collection (événement avec cuisine)"
 # shellcheck disable=SC2086 # listes de requêtes, découpées volontairement
 bruno $WITH_KITCHEN \
   --env-var "pairingCode=$(code_for caisse "$codes")" \
   --env-var "token_cuisine=$token_cuisine" --env-var "token_affichage=$token_affichage" \
-  --env-var "token_caisse_boissons=$token_caisse_boissons"
+  --env-var "token_caisse_boissons=$token_caisse_boissons" --env-var "token_attente=$token_attente"
 
 step "Événement sans cuisine"
 codes=$(console app:dev:bruno-fixtures sans-cuisine)
