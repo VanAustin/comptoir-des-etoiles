@@ -214,7 +214,9 @@ td.actions > * + * { margin-left: 8px; }
 /* Formulaires d'administration */
 .form-card { max-width: 520px; }
 .form-card h1 { margin-bottom: 16px; }
-.table-blocked { color: var(--encre); font-weight: 700; }
+/* L'aide reste collée à sa case à cocher */
+.event-form .check { margin-bottom: 0; }
+.event-form .field { margin-bottom: 18px; }
 .field-error { margin: 0; color: var(--erreur); font-size: 14px; font-weight: 700; }
 .field input[aria-invalid="true"] { border-color: var(--erreur); }
 

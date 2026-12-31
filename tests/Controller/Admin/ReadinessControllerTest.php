@@ -121,7 +121,7 @@ class ReadinessControllerTest extends WebTestCase
         self::assertSame([], $this->problems());
 
         $this->event->setParticipationCents(0);
-        self::assertSame(['Participation APE'], $this->problems(), 'caisse sans montant');
+        self::assertSame([], $this->problems(), 'participation retirée : la case de la caisse n\'est plus affichée, rien à corriger');
     }
 
     public function testATabletMustBePairedAndSeenRecently(): void

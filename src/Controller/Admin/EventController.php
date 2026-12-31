@@ -55,7 +55,7 @@ class EventController extends AbstractController
     #[Route('/nouveau', name: 'admin_event_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
-        $values = ['name' => '', 'date' => '', 'deposit' => '0,00', 'participation' => '0,00', 'kitchen' => true, 'table' => false];
+        $values = ['name' => '', 'date' => '', 'deposit' => '', 'participation' => '', 'kitchen' => true, 'table' => false];
         $errors = [];
 
         if ($request->isMethod('POST')) {
@@ -89,8 +89,8 @@ class EventController extends AbstractController
         $values = [
             'name' => $event->getName(),
             'date' => $event->getDate()->format('Y-m-d'),
-            'deposit' => Money::formatEuros($event->getDepositCents()),
-            'participation' => Money::formatEuros($event->getParticipationCents()),
+            'deposit' => self::amount($event->getDepositCents()),
+            'participation' => self::amount($event->getParticipationCents()),
             'kitchen' => $event->hasKitchen(),
             'table' => $event->hasTableService(),
         ];
@@ -241,14 +241,14 @@ class EventController extends AbstractController
         $depositCents = '' === $values['deposit'] ? 0 : Money::parseEuros($values['deposit']);
         if (null === $depositCents || $depositCents > self::DEPOSIT_MAX_CENTS) {
             $depositCents = 0;
-            $errors['deposit'] = 'Indiquez un montant en euros, par exemple 1 ou 1,50 (0 si pas de consigne).';
+            $errors['deposit'] = 'Indiquez un montant en euros, par exemple 1 ou 1,50, ou laissez vide.';
         }
 
         // Champ vide : pas de participation
         $participationCents = '' === $values['participation'] ? 0 : Money::parseEuros($values['participation']);
         if (null === $participationCents || $participationCents > self::PARTICIPATION_MAX_CENTS) {
             $participationCents = 0;
-            $errors['participation'] = 'Indiquez un montant en euros, par exemple 5 (0 si pas de participation).';
+            $errors['participation'] = 'Indiquez un montant en euros, par exemple 5, ou laissez vide.';
         }
 
         return [$values, $errors, $values['name'], $date, $depositCents, $participationCents];
@@ -262,6 +262,12 @@ class EventController extends AbstractController
     private static function tableService(array $values): bool
     {
         return $values['table'] && $values['kitchen'];
+    }
+
+    /** Valeur du champ : vide quand il n'y a rien à encaisser. */
+    private static function amount(int $cents): string
+    {
+        return 0 === $cents ? '' : Money::formatEuros($cents);
     }
 
     /** @return array<string, mixed> */

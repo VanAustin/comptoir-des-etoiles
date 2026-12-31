@@ -170,9 +170,6 @@ class EventControllerTest extends WebTestCase
         $this->assertRedirectsToHome();
         self::assertFalse($this->findEvent('Stand de Noël')?->hasTableService());
 
-        // Événement sans cuisine : la case est désactivée
-        $crawler = $this->client->request('GET', '/admin/evenements/'.$this->findEvent('Stand de Noël')->getId().'/modifier');
-        self::assertNotNull($crawler->filterXPath('//input[@name="table_service"]')->attr('disabled'));
     }
 
     public function testTableServiceCanChangeAfterOrdersAndMovesTheMenuRevision(): void
@@ -239,24 +236,51 @@ class EventControllerTest extends WebTestCase
         );
     }
 
-    public function testTableServiceExplainsWhyItIsGreyed(): void
+    /** Montant à 0 : champ vide, et un champ vide enregistre 0. */
+    public function testEmptyAmountsMeanNone(): void
     {
-        $withKitchen = $this->createEvent('Loto', '2026-12-18');
-        $crawler = $this->client->request('GET', '/admin/evenements/'.$withKitchen->getId().'/modifier');
-        self::assertNull($crawler->filterXPath('//input[@name="table_service"]')->attr('disabled'));
-        self::assertNotNull($crawler->filterXPath('//*[@id="table-blocked"]')->attr('hidden'), 'avec cuisine : rien à expliquer');
+        $crawler = $this->client->request('GET', '/admin/evenements/nouveau');
+        self::assertSame(['', ''], [$crawler->filterXPath('//input[@name="deposit"]')->attr('value'), $crawler->filterXPath('//input[@name="participation"]')->attr('value')]);
 
-        $withoutKitchen = $this->createEvent('Stand de Noël', '2026-12-11')->setWithKitchen(false);
+        $event = $this->createEvent('Carnaval', '2027-02-27')->setDepositCents(100)->setParticipationCents(500);
         $this->entityManager->flush();
-        $crawler = $this->client->request('GET', '/admin/evenements/'.$withoutKitchen->getId().'/modifier');
-        $blocked = $crawler->filterXPath('//*[@id="table-blocked"]');
-        self::assertNull($blocked->attr('hidden'));
-        self::assertSame('Cochez d\'abord « Avec cuisine ».', $blocked->text());
+        $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
+        self::assertSame('1,00', $crawler->filterXPath('//input[@name="deposit"]')->attr('value'));
+        $this->client->submit($crawler->selectButton('Enregistrer l\'événement')->form(['deposit' => '', 'participation' => '']));
 
-        $this->entityManager->persist(new Order('3c7b2a1f-4d5e-4f6a-9b0c-1d2e3f4a5b6c', $this->entityManager->find(Event::class, $withoutKitchen->getId()), 'A', 1, PaymentMethod::Cash));
+        $this->assertRedirectsToHome();
+        $this->entityManager->clear();
+        self::assertSame(0, $this->findEvent('Carnaval')?->getDepositCents());
+        self::assertSame(0, $this->findEvent('Carnaval')?->getParticipationCents());
+        $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
+        self::assertSame('', $crawler->filterXPath('//input[@name="deposit"]')->attr('value'));
+        self::assertSame('', $crawler->filterXPath('//input[@name="participation"]')->attr('value'));
+    }
+
+    /** Une ligne d'aide au plus par choix. */
+    public function testOneShortHelpPerChoice(): void
+    {
+        $crawler = $this->client->request('GET', '/admin/evenements/nouveau');
+
+        $helps = $crawler->filterXPath('//p[contains(@class, "field-help")]')->each(static fn ($n): string => trim($n->text()));
+        self::assertCount(4, $helps);
+        foreach ($helps as $help) {
+            self::assertLessThanOrEqual(75, mb_strlen($help), $help);
+        }
+    }
+
+    /** « Service à table » masqué sans cuisine (admin-event.js), absent si la cuisine ne peut plus être cochée. */
+    public function testTableServiceDependsOnTheKitchen(): void
+    {
+        $event = $this->createEvent('Stand de Noël', '2026-12-11')->setWithKitchen(false);
         $this->entityManager->flush();
-        $crawler = $this->client->request('GET', '/admin/evenements/'.$withoutKitchen->getId().'/modifier');
-        self::assertSame('Impossible : l\'événement est sans cuisine et a déjà des commandes.', $crawler->filterXPath('//*[@id="table-blocked"]')->text());
+        $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
+        self::assertCount(1, $crawler->filterXPath('//*[@data-needs-kitchen]//input[@name="table_service"]'));
+
+        $this->entityManager->persist(new Order('3c7b2a1f-4d5e-4f6a-9b0c-1d2e3f4a5b6c', $this->entityManager->find(Event::class, $event->getId()), 'A', 1, PaymentMethod::Cash));
+        $this->entityManager->flush();
+        $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
+        self::assertCount(0, $crawler->filterXPath('//input[@name="table_service"]'));
     }
 
     public function testKitchenSettingIsLockedOnceTheEventHasOrders(): void
@@ -488,14 +512,14 @@ class EventControllerTest extends WebTestCase
         $this->createDevice($event, 'Cuisine 1', DeviceRole::Kitchen);
 
         $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
-        self::assertStringContainsString('Révoquez-la dans Tablettes, ou cochez « Avec cuisine ».', $crawler->filterXPath('//*[@id="kitchen-devices"]')->text());
+        self::assertStringContainsString('Révoquez-la dans Postes, ou cochez « Avec cuisine ».', $crawler->filterXPath('//*[@id="kitchen-devices"]')->text());
 
         $this->entityManager->persist(new Order('2b6a1f0e-3c4d-4e5f-8a9b-0c1d2e3f4a5b', $event, 'A', 1, PaymentMethod::Cash));
         $this->entityManager->flush();
 
         $crawler = $this->client->request('GET', '/admin/evenements/'.$event->getId().'/modifier');
         $warning = $crawler->filterXPath('//*[@id="kitchen-devices"]')->text();
-        self::assertStringContainsString('Sans cuisine, la tablette « Cuisine 1 » ne fonctionne pas. Révoquez-la dans Tablettes.', $warning);
+        self::assertStringContainsString('Sans cuisine, la tablette « Cuisine 1 » ne fonctionne pas. Révoquez-la dans Postes.', $warning);
         self::assertStringNotContainsString('cochez', $warning, 'la case ne peut plus être cochée');
     }
 
