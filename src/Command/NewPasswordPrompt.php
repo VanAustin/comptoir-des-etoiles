@@ -12,7 +12,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class NewPasswordPrompt
 {
     public const MIN_LENGTH = 12;
-    private const MAX_LENGTH = 4096;
+    public const MAX_LENGTH = 4096;
     private const MAX_ATTEMPTS = 3;
 
     /** @return string|null le mot de passe, ou null si la confirmation diffère */

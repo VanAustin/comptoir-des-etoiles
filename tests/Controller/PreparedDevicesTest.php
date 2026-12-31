@@ -127,7 +127,7 @@ class PreparedDevicesTest extends WebTestCase
 
         $this->client->request('GET', '/admin/evenements/'.$this->carnival->getId().'/modifier');
         $this->client->submitForm('Enregistrer l\'événement', ['date' => $date]);
-        self::assertResponseRedirects('/admin/evenements');
+        self::assertResponseRedirects('/admin?evenement='.$this->carnival->getId());
 
         $new = $this->device()->getExpiresAt()?->setTimezone(new \DateTimeZone('Europe/Paris'));
         self::assertSame((new \DateTimeImmutable($date.' +1 day'))->format('Y-m-d').' 06:00', $new?->format('Y-m-d H:i'));

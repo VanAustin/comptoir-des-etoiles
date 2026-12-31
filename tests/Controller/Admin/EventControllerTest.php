@@ -51,7 +51,7 @@ class EventControllerTest extends WebTestCase
             'date' => '2026-12-18',
         ]));
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         $event = $this->findEvent('Loto de Noël');
         self::assertNotNull($event);
         self::assertSame('2026-12-18', $event->getDate()->format('Y-m-d'));
@@ -116,7 +116,7 @@ class EventControllerTest extends WebTestCase
             'participation' => '5',
         ]));
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertRevisionsMoved($before, 0, 1, $event->getId(), 'nom, date et consigne font partie du menu des caisses');
         $this->entityManager->clear();
         $event = $this->findEvent('Loto de Noël');
@@ -138,7 +138,7 @@ class EventControllerTest extends WebTestCase
 
         $this->client->submit($crawler->selectButton('Créer l\'événement')->form(['name' => 'Loto de Noël', 'date' => '2026-12-18']));
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertTrue($this->findEvent('Loto de Noël')?->hasKitchen());
     }
 
@@ -152,9 +152,10 @@ class EventControllerTest extends WebTestCase
         $form['table_service']->tick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertTrue($this->findEvent('Loto de Noël')?->hasTableService());
-        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('Service à table : oui', $this->client->followRedirect()->filterXPath('//main')->text());
+        $crawler = $this->client->request('GET', '/admin/evenements');
         self::assertStringContainsString('Service à table', $crawler->filterXPath('//tr[td[contains(., "Loto de Noël")]]')->text());
     }
 
@@ -166,7 +167,7 @@ class EventControllerTest extends WebTestCase
         $form['table_service']->tick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertFalse($this->findEvent('Stand de Noël')?->hasTableService());
 
         // Événement sans cuisine : la case est désactivée
@@ -187,7 +188,7 @@ class EventControllerTest extends WebTestCase
         $form['table_service']->tick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertRevisionsMoved($before, 0, 1, $event->getId(), 'le bouton « Table » des caisses dépend du réglage');
         $this->entityManager->clear();
         self::assertTrue($this->findEvent('Loto')?->hasTableService());
@@ -205,7 +206,7 @@ class EventControllerTest extends WebTestCase
         $before = self::revisionsOf($event->getId());
         $this->client->submit($crawler->selectButton('Enregistrer l\'événement')->form(['rows_per_zone' => '2']));
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertRevisionsMoved($before, 0, 1, $event->getId(), 'les tickets de la cuisine affichent la zone');
         $this->entityManager->clear();
         self::assertSame(2, $this->findEvent('Loto')?->getRowsPerZone());
@@ -236,9 +237,10 @@ class EventControllerTest extends WebTestCase
         $form['with_kitchen']->untick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         self::assertFalse($this->findEvent('Stand de Noël')?->hasKitchen());
-        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('Cuisine : non', $this->client->followRedirect()->filterXPath('//main')->text());
+        $crawler = $this->client->request('GET', '/admin/evenements');
         self::assertStringContainsString('Sans cuisine', $crawler->filterXPath('//tr[td[contains(., "Stand de Noël")]]')->text());
     }
 
@@ -258,7 +260,7 @@ class EventControllerTest extends WebTestCase
         $form['with_kitchen']->untick();
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         $this->entityManager->clear();
         self::assertFalse($this->findEvent('Stand de Noël')?->hasKitchen());
         $log = $this->entityManager->getRepository(AuditLog::class)->findOneBy(['action' => 'event.update']);
@@ -314,7 +316,7 @@ class EventControllerTest extends WebTestCase
             '_token' => $crawler->filterXPath('//input[@name="_token"]')->attr('value'),
         ]);
 
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         $this->entityManager->clear();
         $event = $this->findEvent('Loto du 18');
         self::assertNotNull($event);
@@ -402,7 +404,7 @@ class EventControllerTest extends WebTestCase
         self::assertStringContainsString('Aucun événement n\'est actif pour l\'instant : aucune tablette ne passera en attente.', $this->text('//section[contains(@class, "form-card")]'));
         self::assertCount(0, $this->client->getCrawler()->filterXPath('//p[contains(@class, "alert-warning")]'));
         self::assertCount(0, $this->client->getCrawler()->filterXPath('//dl'));
-        self::assertSame('Revenir aux événements', $this->text('//section[contains(@class, "form-card")]//form//a[contains(@class, "btn")]'));
+        self::assertSame('Ne pas activer', $this->text('//section[contains(@class, "form-card")]//form//a[contains(@class, "btn")]'));
     }
 
     public function testFlashAfterActivationNamesStoppedEvent(): void
@@ -432,10 +434,33 @@ class EventControllerTest extends WebTestCase
         self::assertCount(0, $row->selectLink('Activer'));
 
         $this->client->request('GET', '/admin/evenements/'.$loto->getId().'/activer');
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
         $this->client->followRedirect();
         self::assertSame('« Loto de Noël » est déjà l\'événement actif.', $this->text('//*[contains(@class, "alert-info")]'));
         self::assertSame(1, $this->auditCount('event.activate'));
+    }
+
+    /** Liste : à venir (le plus proche d'abord), puis passés avec leur bilan. */
+    public function testListSeparatesUpcomingAndPastEvents(): void
+    {
+        $past = $this->createEvent('Halloween', (new \DateTimeImmutable('-60 days'))->format('Y-m-d'));
+        $this->createEvent('Kermesse', (new \DateTimeImmutable('+90 days'))->format('Y-m-d'));
+        $next = $this->createEvent('Carnaval', (new \DateTimeImmutable('+30 days'))->format('Y-m-d'));
+
+        $crawler = $this->client->request('GET', '/admin/evenements');
+
+        self::assertSame(['Carnaval', 'Kermesse', 'Halloween'], $crawler->filterXPath('//td[contains(@class, "stack-title")]')->each(static fn ($n) => trim($n->text())));
+        self::assertSame(['/admin/carnet?evenement='.$past->getId()], $crawler->selectLink('Bilan')->each(static fn ($n) => $n->attr('href')));
+        self::assertSame('/admin?evenement='.$next->getId(), $crawler->selectLink('Préparer')->attr('href'));
+        self::assertCount(1, $crawler->filterXPath('//h2[@id="passes"]'));
+        self::assertCount(1, $crawler->filterXPath('//main//*[contains(@class, "btn-primary")]'));
+    }
+
+    /** Après la création, une modification ou l'activation : l'accueil, sur cet événement. */
+    private function assertRedirectsToHome(): void
+    {
+        self::assertResponseRedirects();
+        self::assertMatchesRegularExpression('#^/admin\?evenement=\d+$#', (string) $this->client->getResponse()->headers->get('Location'));
     }
 
     /** Texte d'un élément unique de la dernière page reçue. */
@@ -454,7 +479,7 @@ class EventControllerTest extends WebTestCase
         $row = $crawler->filterXPath(\sprintf('//tr[td[1][normalize-space()="%s"]]', $name));
         $crawler = $this->client->click($row->selectLink('Activer')->link());
         $this->client->submit($crawler->selectButton(\sprintf('Activer « %s »', $name))->form());
-        self::assertResponseRedirects('/admin/evenements');
+        $this->assertRedirectsToHome();
     }
 
     private function createPairedDevice(Event $event, string $name, DeviceRole $role, ?string $tillLetter = null): Device

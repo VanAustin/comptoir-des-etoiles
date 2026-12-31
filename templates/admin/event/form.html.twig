@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_event_index') }}">← Retour aux événements</a></p>
+    <p><a href="{{ path('app_admin', event ? {evenement: event.id} : {}) }}">← {{ event ? 'Retour à l\'événement' : 'Retour à l\'accueil' }}</a></p>
 
     <section class="card form-card">
         <h1>{{ heading }}</h1>

@@ -1,37 +1,67 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block body %}
-    <h1>Administration</h1>
-    <p class="lede">Préparez vos événements, suivez-les le jour J et faites le bilan.</p>
+{% block nav %}
+    {# L'événement montré est écrit en grand dans la page : l'en-tête ne signale que l'actif, si c'en est un autre #}
+    {% set current_event = active_event() %}
+    {% if event and current_event and current_event is not same as(event) %}
+        <a class="active-event" href="{{ path('admin_event_index') }}">Événement actif : <strong>{{ current_event.name }}</strong> ({{ current_event.date|date('d/m/Y') }})</a>
+    {% endif %}
+    {% if event %}<a class="btn btn-small" href="{{ path('admin_event_index') }}">Changer d'événement</a>{% endif %}
+    <a class="btn btn-small" href="{{ path('admin_settings') }}">Réglages</a>
+    {{ include('admin/_logout.html.twig') }}
+{% endblock %}
 
-    <div class="tiles">
-        <a class="card tile" href="{{ path('admin_readiness') }}">
-            <strong>Prêt pour ce soir ?</strong>
-            <span>Vérification de l'événement, du menu et des postes avant d'ouvrir. Lecture seule.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_event_index') }}">
-            <strong>Événements</strong>
-            <span>Créer un événement et choisir celui qui est actif.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_menu') }}">
-            <strong>Menu</strong>
-            <span>Articles, prix, stocks de départ, cuisine, consigne et formules.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_live') }}">
-            <strong>En direct</strong>
-            <span>Toutes les commandes de l'événement actif et leur étape, sur votre téléphone. Lecture seule.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_logbook') }}">
-            <strong>Carnet de bord</strong>
-            <span>Chiffres, ventes et stock par article, espèces par caisse, historique et annulation.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_device_index') }}">
-            <strong>Postes</strong>
-            <span>Installer une caisse, la passe ou l'écran Arrivées, et jumeler les tablettes.</span>
-        </a>
-        <a class="card tile" href="{{ path('admin_table_tents') }}">
-            <strong>Chevalets de table</strong>
-            <span>Numéros des tables à imprimer pour le service à table.</span>
-        </a>
-    </div>
+{% block body %}
+    {% if not event %}
+        <section class="card form-card">
+            <h1>Préparez votre premier événement</h1>
+            <p class="lede">Un nom et une date suffisent pour commencer.</p>
+            <div class="row home-first"><a class="btn btn-primary" href="{{ path('admin_event_new') }}">Préparer un événement</a></div>
+        </section>
+    {% else %}
+        <header class="home-head">
+            <p class="home-status">{{ status }}</p>
+            <h1>{{ event.name }}</h1>
+            <p class="home-date">{{ event.date|long_date|capitalize }}</p>
+            <ul class="home-settings" aria-label="Réglages de l'événement">
+                <li>Cuisine : {{ event.hasKitchen ? 'oui' : 'non' }}</li>
+                <li>Écocups : {{ event.depositCents ? event.depositCents|euros : 'non' }}</li>
+                <li>Participation APE : {{ event.participationCents ? event.participationCents|euros : 'non' }}</li>
+                <li>Service à table : {{ event.hasTableService ? 'oui' : 'non' }}</li>
+            </ul>
+        </header>
+
+        <div class="home-columns">
+            <section aria-labelledby="steps-title">
+                <h2 id="steps-title">L'événement en 5 étapes</h2>
+                <ol class="steps">
+                    {% for step in steps %}
+                        {% set now = step.state == constant('App\\Service\\EventSteps::NOW') %}
+                        {% set done = step.state == constant('App\\Service\\EventSteps::DONE') %}
+                        <li class="card step{{ now ? ' step-now' }}"{{ now ? ' aria-current="step"' }}>
+                            <span class="step-number num" aria-hidden="true">{{ loop.index }}</span>
+                            <div class="step-text">
+                                <h3>{{ step.title }} <span class="pill{{ now ? ' pill-waiting' : (done ? ' pill-active' : ' pill-plain') }}">{{ step.state }}</span></h3>
+                                <p>{{ step.summary }}</p>
+                            </div>
+                            {% if step.actions is not empty %}
+                                <div class="row step-actions">
+                                    {% for action in step.actions %}
+                                        <a class="btn{{ action.primary ? ' btn-primary' : ' btn-small' }}" href="{{ path(action.route, action.params) }}">{{ action.label }}</a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <nav class="also" aria-labelledby="also-title">
+                <h2 id="also-title">Aussi</h2>
+                <a class="card tile" href="{{ path('admin_event_index') }}#passes"><strong>Événements passés</strong> <span>Et leur bilan.</span></a>
+                <a class="card tile" href="{{ path('admin_event_new') }}"><strong>Préparer un autre événement</strong> <span>Vous pourrez reprendre un ancien menu.</span></a>
+                <a class="card tile" href="{{ path('admin_settings') }}"><strong>Réglages</strong> <span>Mot de passe de « {{ app.user.userIdentifier }} ».</span></a>
+            </nav>
+        </div>
+    {% endif %}
 {% endblock %}

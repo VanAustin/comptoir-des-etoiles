@@ -17,9 +17,7 @@
         {%- endif -%}
     </a>
     <a href="{{ path('app_admin') }}">Administration</a>
+    <a href="{{ path('admin_settings') }}">Réglages</a>
     <span class="who">Connecté : {{ app.user.userIdentifier }}</span>
-    <form class="inline-form" method="post" action="{{ path('app_logout') }}">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-        <button type="submit" class="btn btn-small">Se déconnecter</button>
-    </form>
+    {{ include('admin/_logout.html.twig') }}
 {% endblock %}

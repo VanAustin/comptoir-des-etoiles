@@ -9,6 +9,7 @@ use App\Repository\EventRepository;
 use App\Repository\OrderRepository;
 use App\Service\AuditLogger;
 use App\Service\DevicePairing;
+use App\Service\EventSteps;
 use App\Service\Money;
 use App\Service\Revisions;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,14 +35,20 @@ class EventController extends AbstractController
         private readonly AuditLogger $auditLogger,
         private readonly Revisions $revisions,
         private readonly DevicePairing $pairing,
+        private readonly EventSteps $steps,
     ) {
     }
 
     #[Route('', name: 'admin_event_index', methods: ['GET'])]
     public function index(): Response
     {
+        $now = new \DateTimeImmutable();
+        $events = $this->events->findAllByDateDesc();
+
         return $this->render('admin/event/index.html.twig', [
-            'events' => $this->events->findAllByDateDesc(),
+            // Le plus proche en premier dans les deux listes
+            'upcoming' => array_reverse(array_values(array_filter($events, fn (Event $e): bool => !$this->steps->isOver($e, $now)))),
+            'past' => array_values(array_filter($events, fn (Event $e): bool => $this->steps->isOver($e, $now))),
         ]);
     }
 
@@ -63,7 +70,7 @@ class EventController extends AbstractController
                 $this->entityManager->flush();
                 $this->addFlash('info', \sprintf('L\'événement « %s » est créé.', $name));
 
-                return $this->redirectToRoute('admin_event_index');
+                return $this->redirectToHome($event);
             }
         }
 
@@ -120,7 +127,7 @@ class EventController extends AbstractController
                     ));
                 }
 
-                return $this->redirectToRoute('admin_event_index');
+                return $this->redirectToHome($event);
             }
         }
 
@@ -145,7 +152,7 @@ class EventController extends AbstractController
         if ($event->isActive()) {
             $this->addFlash('info', \sprintf('« %s » est déjà l\'événement actif.', $event->getName()));
 
-            return $this->redirectToRoute('admin_event_index');
+            return $this->redirectToHome($event);
         }
 
         $previous = $this->events->findActive();
@@ -176,7 +183,13 @@ class EventController extends AbstractController
             .(0 === $ready ? 'Aucune tablette n\'y est encore jumelée (rubrique Postes).' : \sprintf('%s en 15 secondes environ.', 1 === $ready ? 'Sa tablette s\'ouvre toute seule' : \sprintf('Ses %d tablettes s\'ouvrent toutes seules', $ready)))
             .(null !== $previous ? \sprintf(' Celles de « %s » sont en attente.', $previous->getName()) : ''));
 
-        return $this->redirectToRoute('admin_event_index');
+        return $this->redirectToHome($event);
+    }
+
+    /** Accueil de l'administration, sur cet événement : la suite s'y trouve. */
+    private function redirectToHome(Event $event): Response
+    {
+        return $this->redirectToRoute('app_admin', ['evenement' => $event->getId()]);
     }
 
     /** Tablettes qui fonctionnent en ce moment : jumelées, ni révoquées ni expirées. */

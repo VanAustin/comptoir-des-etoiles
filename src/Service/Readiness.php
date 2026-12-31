@@ -25,6 +25,9 @@ final class Readiness
     /** Une soirée finit après minuit : jusqu'à cette heure, l'événement de la veille est « du jour ». */
     public const DAY_STARTS_AT = 6;
 
+    public const DEPOSIT_WITHOUT_AMOUNT = 'amount';
+    public const DEPOSIT_WITHOUT_PRODUCT = 'product';
+
     /** @var array<string, int> */
     private array $eventParams = [];
 
@@ -81,6 +84,36 @@ final class Readiness
         ];
     }
 
+    /**
+     * Articles qu'une caisse peut vendre (ni « Composants », ni article seulement inclus dans une formule).
+     *
+     * @param list<Product> $menu
+     *
+     * @return list<Product>
+     */
+    public static function soldProducts(array $menu): array
+    {
+        return array_values(array_filter($menu, static fn (Product $p): bool => $p->isSoldAlone() && !Categories::isComponents($p->getCategory())));
+    }
+
+    /**
+     * Consigne incohérente : articles sans montant, ou montant sans article ; null si tout va bien.
+     *
+     * @param list<Product> $menu
+     *
+     * @return self::DEPOSIT_*|null
+     */
+    public function depositProblem(Event $event, array $menu): ?string
+    {
+        $used = [] !== array_filter($menu, static fn (Product $p): bool => $p->hasDeposit());
+
+        return match (true) {
+            $used && 0 === $event->getDepositCents() => self::DEPOSIT_WITHOUT_AMOUNT,
+            !$used && $event->getDepositCents() > 0 => self::DEPOSIT_WITHOUT_PRODUCT,
+            default => null,
+        };
+    }
+
     /** @return Check */
     private function date(Event $event, \DateTimeImmutable $now): array
     {
@@ -103,7 +136,7 @@ final class Readiness
      */
     private function menu(array $menu): array
     {
-        $sold = \count(array_filter($menu, static fn (Product $p): bool => $p->isSoldAlone() && !Categories::isComponents($p->getCategory())));
+        $sold = \count(self::soldProducts($menu));
 
         return $sold > 0
             ? self::ready('Menu', \sprintf('%d article%s en vente.', $sold, $sold > 1 ? 's' : ''))
@@ -119,10 +152,11 @@ final class Readiness
     {
         $names = array_map(static fn (Product $p): string => '« '.$p->getName().' »', array_values(array_filter($menu, static fn (Product $p): bool => $p->hasDeposit())));
         $amount = Money::formatEuros($event->getDepositCents()).' €';
+        $problem = $this->depositProblem($event, $menu);
 
         return match (true) {
-            [] !== $names && 0 === $event->getDepositCents() => self::toFix('Consigne', \sprintf('%s : « avec consigne », mais son montant est à 0 € dans la fiche de l\'événement. Indiquez le montant, ou décochez la consigne dans le Menu.', implode(', ', $names)), 'admin_event_edit', 'Ouvrir la fiche de l\'événement', ['id' => (int) $event->getId()]),
-            [] === $names && $event->getDepositCents() > 0 => self::toFix('Consigne', \sprintf('Consigne à %s, mais aucun article « avec consigne » : elle ne serait jamais encaissée. Cochez les boissons concernées dans le Menu, ou remettez le montant à 0.', $amount), 'admin_menu', 'Ouvrir le Menu', $this->eventParams),
+            self::DEPOSIT_WITHOUT_AMOUNT === $problem => self::toFix('Consigne', \sprintf('%s : « avec consigne », mais son montant est à 0 € dans la fiche de l\'événement. Indiquez le montant, ou décochez la consigne dans le Menu.', implode(', ', $names)), 'admin_event_edit', 'Ouvrir la fiche de l\'événement', ['id' => (int) $event->getId()]),
+            self::DEPOSIT_WITHOUT_PRODUCT === $problem => self::toFix('Consigne', \sprintf('Consigne à %s, mais aucun article « avec consigne » : elle ne serait jamais encaissée. Cochez les boissons concernées dans le Menu, ou remettez le montant à 0.', $amount), 'admin_menu', 'Ouvrir le Menu', $this->eventParams),
             [] === $names => self::ready('Consigne', 'Pas de consigne pour cet événement.'),
             default => self::ready('Consigne', \sprintf('%s, sur %d article%s.', $amount, \count($names), \count($names) > 1 ? 's' : '')),
         };

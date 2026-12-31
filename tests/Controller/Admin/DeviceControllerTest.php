@@ -354,7 +354,7 @@ class DeviceControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/postes');
         self::assertCount(0, $crawler->filterXPath('//*[@id="unsold-categories"]'));
-        self::assertCount(1, $crawler->filterXPath('//a[normalize-space()="Réglages"]'), 'caisse seulement');
+        self::assertCount(1, $crawler->filterXPath('//main//a[normalize-space()="Réglages"]'), 'caisse seulement');
 
         $crawler = $this->client->request('GET', '/admin/postes/'.$till->getId().'/reglages');
         $form = $crawler->selectButton('Enregistrer les réglages')->form(['direct_sale' => true, 'participations' => true]);

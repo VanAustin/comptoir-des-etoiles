@@ -34,7 +34,7 @@ class ActiveEventHeaderTest extends WebTestCase
     /** @return iterable<string, array{string}> */
     public static function adminPages(): iterable
     {
-        yield 'accueil' => ['/admin'];
+        yield 'réglages' => ['/admin/reglages'];
         yield 'menu' => ['/admin/menu'];
         yield 'tablettes' => ['/admin/postes'];
         yield 'événements' => ['/admin/evenements'];
@@ -56,11 +56,22 @@ class ActiveEventHeaderTest extends WebTestCase
         self::assertSame('/admin/evenements', $badge->attr('href'));
     }
 
+    /** L'accueil montre déjà son événement en grand : l'en-tête ne signale l'actif que si c'en est un autre. */
+    public function testHomeShowsTheActiveEventOnlyWhenItIsAnotherOne(): void
+    {
+        $other = self::createEvent('Kermesse', '+90 days', active: false);
+        self::createEvent('Loto de Noël', '+30 days');
+        $badge = '//header//a[contains(concat(" ", @class, " "), " active-event ")]';
+
+        self::assertCount(0, $this->client->request('GET', '/admin')->filterXPath($badge));
+        self::assertStringContainsString('Loto de Noël', $this->client->request('GET', '/admin?evenement='.$other->getId())->filterXPath($badge)->text());
+    }
+
     public function testWithoutActiveEventTheHeaderSaysSo(): void
     {
         self::createEvent(active: false);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/postes');
 
         self::assertResponseIsSuccessful();
         self::assertSame('Aucun événement actif', trim($crawler->filterXPath('//header//a[contains(concat(" ", @class, " "), " active-event-none ")]')->text()));

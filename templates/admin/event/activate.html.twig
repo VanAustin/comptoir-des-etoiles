@@ -3,7 +3,7 @@
 {% block title %}Activer l'événement {{ event.name }} · Administration{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_event_index') }}">← Retour aux événements</a></p>
+    <p><a href="{{ path('app_admin', {evenement: event.id}) }}">← Retour à l'événement</a></p>
 
     <section class="card form-card">
         <h1>Activer « {{ event.name }} » ?</h1>
@@ -33,7 +33,7 @@
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('event-activate-' ~ event.id) }}">
             <div class="row">
-                <a class="btn" href="{{ path('admin_event_index') }}">{{ previous ? 'Garder « ' ~ previous.name ~ ' » actif' : 'Revenir aux événements' }}</a>
+                <a class="btn" href="{{ path('app_admin', {evenement: event.id}) }}">{{ previous ? 'Garder « ' ~ previous.name ~ ' » actif' : 'Ne pas activer' }}</a>
                 <button type="submit" class="btn btn-primary">Activer « {{ event.name }} »</button>
             </div>
         </form>

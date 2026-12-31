@@ -3,6 +3,7 @@
 namespace App\Tests\Controller\Admin;
 
 use App\Entity\AdminUser;
+use App\Entity\Event;
 use App\Tests\ResetDatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -76,12 +77,20 @@ class TableTentsControllerTest extends WebTestCase
         self::assertSame(0, $crawler->filterXPath('//*[contains(@class, "tent-sheet")]')->count());
     }
 
-    public function testAdminHomeLinksToTents(): void
+    /** Proposés à l'étape 1 de l'accueil, seulement avec un service à table. */
+    public function testAdminHomeLinksToTentsOnlyWithTableService(): void
     {
         $this->login();
-        $crawler = $this->client->request('GET', '/admin');
+        $event = new Event('Loto', new \DateTimeImmutable('+30 days'));
+        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager->persist($event);
+        $entityManager->flush();
+        self::assertCount(0, $this->client->request('GET', '/admin')->filterXPath('//a[@href="/admin/chevalets"]'));
 
-        self::assertSame(1, $crawler->filterXPath('//a[@href="/admin/chevalets"]')->count());
+        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager->find(Event::class, $event->getId())->setTableService(true);
+        $entityManager->flush();
+        self::assertCount(1, $this->client->request('GET', '/admin')->filterXPath('//a[@href="/admin/chevalets"]'));
     }
 
     private function login(): void
