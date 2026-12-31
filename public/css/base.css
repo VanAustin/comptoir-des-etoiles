@@ -351,6 +351,19 @@ body:has(> .update-banner) > * { flex-shrink: 0; width: 100%; }
 .soldout-item[aria-pressed="true"] { background: var(--erreur-fond); border-color: var(--erreur); }
 .soldout-item[aria-pressed="true"] .state { color: var(--erreur); font-weight: 700; }
 
+/* « Prêt pour ce soir ? » : une ligne par point vérifié, état toujours écrit */
+.ready-section { margin-top: 24px; max-width: 860px; }
+.ready-section h2 { margin-bottom: 10px; }
+.ready-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ready-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--kraft); border-left: 6px solid var(--sauge); border-radius: var(--rayon-bouton);
+}
+.ready-row.to-fix { border-left-color: var(--erreur); }
+.ready-row > .pill { flex: 0 0 96px; text-align: center; font-size: 14px; }
+.ready-row > div { flex: 1 1 260px; }
+.ready-row p { margin: 2px 0 0; color: var(--encre-douce); }
+
 /* Message bref après le jumelage : au-dessus de l'écran, sans jamais prendre un appui */
 .welcome {
   position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30;

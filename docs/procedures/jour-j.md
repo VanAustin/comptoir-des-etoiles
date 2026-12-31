@@ -24,7 +24,8 @@
 4. Chaque caisse reçoit une lettre (A, B, C…) : les numéros de commande commencent par cette lettre. Notez quelle tablette porte quelle lettre.
 5. **Cuisine** : touchez le bouton du son pour qu'il affiche « Son activé ». Branchez sur secteur la cuisine (et l'écran Arrivées, s'il y en a un) ; l'écran reste allumé tant que l'application est ouverte.
 6. **Commande d'essai** : sur une caisse, encaissez un article qui passe en cuisine. Il doit apparaître en cuisine en 3 secondes environ (10 au plus si le réseau est faible), colonne « À annoncer ». À la passe, touchez « Annoncée », puis « Remise au client ». Sur la caisse, le bouton « Mes commandes » montre l'étape sans permettre de la changer. Annulez ensuite cette commande depuis l'administration, **Carnet de bord** (elle ne comptera pas dans les chiffres).
-7. Comptez le **fond de caisse** de chaque caisse et notez-le : le Carnet de bord affiche les espèces attendues *hors* fond de caisse.
+7. Toutes les tablettes allumées, ouvrez l'administration, **« Prêt pour ce soir ? »** : chaque ligne « À régler » dit quoi faire et ouvre la bonne page. Corrigez, puis touchez « Actualiser », jusqu'à « Tout est prêt ». Une tablette en veille depuis 5 minutes y passe en rouge : rallumez-la.
+8. Comptez le **fond de caisse** de chaque caisse et notez-le : le Carnet de bord affiche les espèces attendues *hors* fond de caisse.
 
 ## Pendant le service
 
