@@ -170,6 +170,26 @@ final class LogbookExport
         return self::csv($rows);
     }
 
+    /**
+     * Ventes par quart d'heure (heure d'encaissement), quarts d'heure vides compris : les colonnes se
+     * somment au nombre de commandes et au chiffre d'affaires de l'événement.
+     */
+    public function quarters(Event $event): string
+    {
+        $rows = [['Date', 'Début', 'Fin', 'Commandes', 'Chiffre d\'affaires (€)']];
+        foreach (array_merge(...$this->logbook->summarize($event)['periods']) as $quarter) {
+            $rows[] = [
+                $quarter['start']->format('d/m/Y'),
+                $quarter['start']->format('H:i'),
+                $quarter['start']->modify('+15 minutes')->format('H:i'),
+                (string) $quarter['orders'],
+                self::euros($quarter['revenue']),
+            ];
+        }
+
+        return self::csv($rows);
+    }
+
     /** « Loto de Noël » du 18/12/2026 → carnet-loto-de-noel-2026-12-18-commandes.csv */
     public static function filename(Event $event, string $kind): string
     {

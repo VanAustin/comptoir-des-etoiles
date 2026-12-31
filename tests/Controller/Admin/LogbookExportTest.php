@@ -69,6 +69,20 @@ class LogbookExportTest extends WebTestCase
         self::assertSame(['1,50', '2,50'], \array_slice($row, 16, 2));
     }
 
+    public function testQuartersExportAddsUpToTheRevenue(): void
+    {
+        $this->login();
+        $this->place(['Crêpe' => 2, 'Soda' => 1], cash: 1000);
+        $this->place(['Crêpe' => 1], cash: 1000);
+
+        $rows = $this->rows($this->download('/admin/carnet/export/quarts-heure'));
+
+        self::assertSame(['Date', 'Début', 'Fin', 'Commandes', 'Chiffre d\'affaires (€)'], $rows[0]);
+        self::assertMatchesRegularExpression('#^\d{2}:(00|15|30|45)$#', $rows[1][1]);
+        self::assertSame(2, array_sum(array_map(intval(...), array_column(\array_slice($rows, 1), 3))));
+        self::assertSame(7.5, array_sum(array_map(static fn (string $v): float => (float) str_replace(',', '.', $v), array_column(\array_slice($rows, 1), 4))), '2 × 2,00 + 1,50 + 2,00, sans consigne');
+    }
+
     public function testOrdersExportOpensInFrenchExcel(): void
     {
         $this->login();

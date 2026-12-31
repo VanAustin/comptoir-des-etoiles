@@ -26,7 +26,7 @@ Passé ce délai, ou après l'activation d'un autre événement, la commande pas
 
 ## 3. Exporter le bilan
 
-Dans **Carnet de bord**, « Exporter pour Excel » : téléchargez les quatre fichiers (commandes, détail des lignes, bilan par article, bilan par catégorie). Les commandes annulées en sont exclues. Le bilan par article sert à ajuster les courses du prochain événement ; le bilan par catégorie sépare les activités dans les comptes (cartons, restauration…), hors consignes, et se somme au chiffre d'affaires.
+Dans **Carnet de bord**, « Exporter pour Excel » : téléchargez les cinq fichiers (commandes, détail des lignes, bilan par article, bilan par catégorie, ventes par quart d'heure). Les commandes annulées en sont exclues. Le bilan par article sert à ajuster les courses du prochain événement ; le bilan par catégorie sépare les activités dans les comptes (cartons, restauration…), hors consignes, et se somme au chiffre d'affaires.
 
 ## 4. Sauvegarder
 

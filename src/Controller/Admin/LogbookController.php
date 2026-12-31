@@ -12,6 +12,7 @@ use App\Service\Logbook;
 use App\Service\LogbookExport;
 use App\Service\Money;
 use App\Service\Revisions;
+use App\Service\SalesChart;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,7 +44,7 @@ class LogbookController extends AbstractController
     }
 
     #[Route('', name: 'admin_logbook', methods: ['GET'])]
-    public function index(Request $request, Logbook $logbook): Response
+    public function index(Request $request, Logbook $logbook, SalesChart $chart): Response
     {
         $allEvents = $this->events->findAllByDateDesc();
         $event = $this->selectedEvent($request, $allEvents);
@@ -73,6 +74,7 @@ class LogbookController extends AbstractController
             'shortfalls' => $summary['shortfalls'],
             'articles' => $summary['articles'],
             'categories' => $summary['categories'],
+            'periods' => $chart->draw($summary['periods']),
             'history' => \array_slice($history, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
             'history_count' => \count($history),
             'page' => $page,
@@ -83,8 +85,8 @@ class LogbookController extends AbstractController
         ]);
     }
 
-    /** Exports pour Excel : journal des commandes, détail des lignes, ou bilan par article. */
-    #[Route('/export/{kind<commandes|lignes|articles|categories>}', name: 'admin_logbook_export', methods: ['GET'])]
+    /** Exports pour Excel : journal des commandes, détail des lignes, bilans par article et par catégorie, ventes par quart d'heure. */
+    #[Route('/export/{kind<commandes|lignes|articles|categories|quarts-heure>}', name: 'admin_logbook_export', methods: ['GET'])]
     public function export(string $kind, Request $request, LogbookExport $export): Response
     {
         $event = $this->selectedEvent($request, $this->events->findAllByDateDesc());
@@ -96,6 +98,7 @@ class LogbookController extends AbstractController
             'commandes' => $export->orders($event),
             'lignes' => $export->lines($event),
             'categories' => $export->categories($event),
+            'quarts-heure' => $export->quarters($event),
             default => $export->articles($event),
         });
         $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
