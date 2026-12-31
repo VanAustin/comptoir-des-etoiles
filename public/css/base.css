@@ -146,6 +146,46 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 .tile span { color: var(--encre-douce); font-weight: 400; }
 .tile[aria-disabled="true"] { opacity: .6; }
 
+/* Accueil de l'administration : l'événement en 5 étapes */
+.site-header nav > a:not(.btn) { display: inline-flex; align-items: center; min-height: 48px; }
+.site-header nav > a { gap: 5px; }
+.account-title { margin-bottom: 16px; }
+.home-head { margin-bottom: 28px; }
+.home-status { margin: 0 0 4px; font-weight: 700; color: var(--renard-texte); }
+.home-head h1 { font-size: clamp(30px, 5vw, 42px); overflow-wrap: anywhere; }
+.home-date { margin: 6px 0 14px; font: 700 20px/1.2 var(--f-titre); }
+.home-settings { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-settings li { padding: 5px 12px; border: 1px solid var(--kraft); border-radius: 999px; background: var(--surface); font-size: 15px; }
+.home-first { margin-top: 20px; }
+.home-columns { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px; align-items: start; }
+.home-columns h2 { margin-bottom: 12px; }
+.steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.step { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; padding: 14px 16px; }
+.step-now { border: 2px solid var(--renard); padding: 17px 15px; }
+.step-number { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--kraft); border-radius: 50%; font-weight: 700; font-size: 18px; }
+.step-now .step-number { background: var(--renard); border-color: var(--renard); color: var(--renard-encre); }
+.step h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font: 800 19px/1.2 var(--f-titre); }
+.step h3 .pill { font-family: var(--f-texte); }
+.step p { margin: 4px 0 0; color: var(--encre-douce); }
+.step-actions { justify-content: flex-end; }
+.pill-plain { border: 1px solid var(--kraft); padding-block: 2px; }
+.also { display: flex; flex-direction: column; gap: 10px; }
+.also h2 { margin-bottom: 2px; }
+.also .tile { padding: 14px 16px; }
+.also .tile strong { font-size: 17px; }
+.also .tile span { overflow-wrap: anywhere; }
+.events-title { margin: 24px 0 10px; }
+@media (max-width: 900px) {
+  .home-columns { grid-template-columns: minmax(0, 1fr); }
+  /* Deux boutons ne se serrent pas à côté du texte */
+  .step { grid-template-columns: 40px minmax(0, 1fr); }
+  .step-actions { grid-column: 2; justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+  .step-actions { grid-column: 1 / -1; }
+  .step-actions .btn { flex: 1 1 auto; }
+}
+
 /* En-tête de section : titre et bouton principal */
 .section-head { display: flex; justify-content: space-between; align-items: end; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 20px; }
 
@@ -347,7 +387,7 @@ fieldset.members-box legend { padding: 0 6px; }
   .brand { font-size: 19px; }
   .brand img { width: 32px; height: 32px; }
   .site-header nav { margin-left: 0; width: 100%; }
-  .site-header nav .who, .site-header nav .active-event { flex-basis: 100%; }
+  .site-header nav .active-event { flex-basis: 100%; }
 
   .stack-table thead { display: none; }
   .stack-table, .stack-table tbody, .stack-table td { display: block; width: 100%; }

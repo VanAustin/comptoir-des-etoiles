@@ -2,6 +2,40 @@
 
 {% block title %}Événements · Administration{% endblock %}
 
+{% macro table(events, past) %}
+    <div class="tablewrap">
+        <table class="stack-table">
+            <thead>
+                <tr><th>Événement</th><th>Date</th><th>Consigne</th><th>État</th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                    <tr>
+                        <td class="stack-title">{{ event.name }}{% if not event.hasKitchen %} <span class="pill">Sans cuisine</span>{% endif %}{% if event.hasTableService %} <span class="pill">Service à table</span>{% endif %}</td>
+                        <td class="num" data-label="Date">{{ event.date|date('d/m/Y') }}</td>
+                        <td class="num" data-label="Consigne">{{ event.depositCents ? event.depositCents|euros : '—' }}</td>
+                        <td data-label="État">
+                            {% if event.active %}
+                                <span class="pill pill-active">Actif</span>
+                            {% else %}
+                                <span class="pill">Inactif</span>
+                            {% endif %}
+                        </td>
+                        <td class="actions">
+                            {% if past %}<a class="btn btn-small" href="{{ path('admin_logbook', {evenement: event.id}) }}">Bilan</a>{% endif %}
+                            <a class="btn btn-small" href="{{ path('app_admin', {evenement: event.id}) }}">{{ past ? 'Voir' : 'Préparer' }}</a>
+                            <a class="btn btn-small" href="{{ path('admin_event_edit', {id: event.id}) }}">Modifier</a>
+                            {% if not event.active %}
+                                <a class="btn btn-small" href="{{ path('admin_event_activate', {id: event.id}) }}">Activer</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
 {% block body %}
     <div class="section-head">
         <div>
@@ -11,37 +45,17 @@
         <a class="btn btn-primary" href="{{ path('admin_event_new') }}">Créer un événement</a>
     </div>
 
-    {% if events is empty %}
-        <p class="card empty">Aucun événement pour l'instant. Commencez par créer le prochain, par exemple « Loto de Noël ».</p>
+    <h2 class="events-title">À venir</h2>
+    {% if upcoming is empty %}
+        <p class="card empty">Aucun événement à venir. Créez le prochain, par exemple « Loto de Noël ».</p>
     {% else %}
-        <div class="tablewrap">
-            <table class="stack-table">
-                <thead>
-                    <tr><th>Événement</th><th>Date</th><th>Consigne</th><th>État</th><th><span class="visually-hidden">Actions</span></th></tr>
-                </thead>
-                <tbody>
-                    {% for event in events %}
-                        <tr>
-                            <td class="stack-title">{{ event.name }}{% if not event.hasKitchen %} <span class="pill">Sans cuisine</span>{% endif %}{% if event.hasTableService %} <span class="pill">Service à table</span>{% endif %}</td>
-                            <td class="num" data-label="Date">{{ event.date|date('d/m/Y') }}</td>
-                            <td class="num" data-label="Consigne">{{ event.depositCents ? event.depositCents|euros : '—' }}</td>
-                            <td data-label="État">
-                                {% if event.active %}
-                                    <span class="pill pill-active">Actif</span>
-                                {% else %}
-                                    <span class="pill">Inactif</span>
-                                {% endif %}
-                            </td>
-                            <td class="actions">
-                                <a class="btn btn-small" href="{{ path('admin_event_edit', {id: event.id}) }}">Modifier</a>
-                                {% if not event.active %}
-                                    <a class="btn btn-small" href="{{ path('admin_event_activate', {id: event.id}) }}">Activer</a>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {{ _self.table(upcoming, false) }}
+    {% endif %}
+
+    <h2 class="events-title" id="passes">Passés</h2>
+    {% if past is empty %}
+        <p class="card empty">Aucun événement passé.</p>
+    {% else %}
+        {{ _self.table(past, true) }}
     {% endif %}
 {% endblock %}

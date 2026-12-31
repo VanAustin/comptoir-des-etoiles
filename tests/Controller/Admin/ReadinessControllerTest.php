@@ -197,7 +197,7 @@ class ReadinessControllerTest extends WebTestCase
         $this->login();
         $crawler = $this->client->request('GET', '/admin');
 
-        self::assertCount(1, $crawler->filterXPath('//main//a[@href="/admin/pret"]'));
+        self::assertCount(1, $crawler->filterXPath('//main//a[@href="/admin/pret?evenement='.$this->event->getId().'"]'));
     }
 
     /** @return array{event: Event|null, sections: array<string, list<array{ok: bool, title: string, detail: string, route: string|null, params: array<string, int>, action: string|null}>>, problems: int} */

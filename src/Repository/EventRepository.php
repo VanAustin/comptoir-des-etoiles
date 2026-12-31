@@ -30,16 +30,20 @@ class EventRepository extends ServiceEntityRepository
     /** Événement montré quand on n'en a pas choisi : l'actif, sinon le prochain, sinon le plus récent. */
     public function findCurrent(\DateTimeImmutable $today): ?Event
     {
-        return $this->findActive()
-            ?? $this->createQueryBuilder('e')
-                ->where('e.date >= :today')
-                ->setParameter('today', $today->setTime(0, 0), 'date_immutable')
-                ->orderBy('e.date', 'ASC')
-                ->addOrderBy('e.id', 'ASC')
-                ->setMaxResults(1)
-                ->getQuery()
-                ->getOneOrNullResult()
-            ?? $this->findAllByDateDesc()[0] ?? null;
+        return $this->findActive() ?? $this->findNext($today) ?? $this->findAllByDateDesc()[0] ?? null;
+    }
+
+    /** Prochain événement, celui du jour compris. */
+    public function findNext(\DateTimeImmutable $today): ?Event
+    {
+        return $this->createQueryBuilder('e')
+            ->where('e.date >= :today')
+            ->setParameter('today', $today->setTime(0, 0), 'date_immutable')
+            ->orderBy('e.date', 'ASC')
+            ->addOrderBy('e.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /** Événement de l'adresse (?evenement=12) ; null s'il n'existe pas. */

@@ -45,6 +45,7 @@ class SecurityControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/admin/compte');
         $this->assertClassContains('who', 'camille');
     }
 
@@ -148,7 +149,7 @@ class SecurityControllerTest extends WebTestCase
         $this->login('camille', self::PASSWORD, rememberMe: true);
         $this->keepOnlyRememberMeCookie();
 
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/compte');
 
         self::assertResponseIsSuccessful();
         $this->assertClassContains('who', 'camille');

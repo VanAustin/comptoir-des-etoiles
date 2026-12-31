@@ -7,6 +7,12 @@ framework:
             limit: 20
             interval: '15 minutes'
 
+        # « Changer mon mot de passe » : 5 essais du mot de passe actuel par 15 minutes, comme la connexion
+        password_change:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
         # API des tablettes : 120 requêtes par minute et par tablette
         # (cuisine et Arrivées : 30 par minute au plus rapide, toutes les 2 secondes ; large marge).
         device_api:
