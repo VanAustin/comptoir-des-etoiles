@@ -20,7 +20,7 @@ import { Poller } from "./poller.js";
 import { keepScreenOn, Sound } from "./screen.js";
 import { SoldOutPanel } from "./sold-out-panel.js";
 import { applySoldOut, buttonLabel } from "./sold-out-rules.js";
-import { counterTitle, zoneBadge } from "./table-rules.js";
+import { counterTitle } from "./table-rules.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -489,7 +489,7 @@ function orderContent({ order, message, minutes, late, extra }, withTable) {
       el("span", { class: "n num", text: order.displayNumber }),
       el("span", { class: ["t num", late ? "late" : ""].filter(Boolean).join(" "), text: `${minutes} min` }),
     ]),
-    // Service à table : table et zone en grand, pour appeler le bon livreur
+    // Service à table : la table en grand, pour le livreur
     withTable && order.tableNumber != null ? delivery(order) : null,
     // Une autre commande de cette table n'est pas encore partie
     extra ? el("p", { class: "tk-extra", text: extra }) : null,
@@ -505,10 +505,8 @@ function orderContent({ order, message, minutes, late, extra }, withTable) {
 }
 
 function delivery(order) {
-  const zone = zoneBadge(order.zone);
-  return el("div", { class: ["tk-delivery", zone ? zone.className : ""].filter(Boolean).join(" ") }, [
+  return el("div", { class: "tk-delivery" }, [
     el("span", { class: "tk-table num", text: `Table ${order.tableNumber}` }),
-    zone ? el("span", { class: "tk-zone", text: zone.label }) : null,
   ]);
 }
 
@@ -524,14 +522,11 @@ function kitchenLine(line) {
 
 /** Partie récemment : numéro, table, heure, « Revenu à la passe », et dessous les articles et la remarque. */
 function leftRow(order, message) {
-  const zone = zoneBadge(order.zone);
   const time = shortTime(order.updatedAt);
 
   return el("li", { class: "left-row" }, [
     el("span", { class: "left-number num", text: order.displayNumber }),
-    order.tableNumber != null
-      ? el("span", { class: ["tag", "tag-zone", zone ? zone.className : ""].filter(Boolean).join(" "), text: zone ? `Table ${order.tableNumber} · ${zone.label}` : `Table ${order.tableNumber}` })
-      : el("span", { class: "tag", text: "Comptoir" }),
+    el("span", { class: "tag", text: order.tableNumber != null ? `Table ${order.tableNumber}` : "Comptoir" }),
     el("span", { class: "left-time num", text: order.tableNumber != null ? `Partie à ${time}` : `Remise à ${time}` }),
     message ? el("p", { class: "alert alert-error", attrs: { role: "status" }, text: message }) : null,
     actionButton(order, returnStep(order), "btn-small"),

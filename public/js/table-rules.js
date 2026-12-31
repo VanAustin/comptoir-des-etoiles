@@ -68,14 +68,3 @@ export function matchesTracking(order, { search = "", tableOnly = false } = {}) 
   }
   return !wanted || order.displayNumber.includes(wanted) || (order.tableNumber != null && String(order.tableNumber) === wanted);
 }
-
-/** Nombre de couleurs de zone (--zone-1 à --zone-3) : au-delà, elles se répètent, le libellé fait foi. */
-export const ZONE_COLORS = 3;
-
-/** Zone du livreur, calculée par le serveur : libellé écrit et classe de couleur, ou null sans zone. */
-export function zoneBadge(zone) {
-  if (!Number.isInteger(zone) || zone < 1) {
-    return null;
-  }
-  return { label: `Zone ${zone}`, className: `zone-${((zone - 1) % ZONE_COLORS) + 1}` };
-}

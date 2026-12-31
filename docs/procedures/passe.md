@@ -8,7 +8,7 @@ L'écran a deux colonnes, et une liste en bas :
 
 | Colonne | Ce que vous y voyez | Ce que vous touchez |
 | --- | --- | --- |
-| **À annoncer** (or) | Numéro, table et zone en grand, plats, remarque du client | « Annoncée » dès que vous avez lu la commande aux cuisiniers |
+| **À annoncer** (or) | Numéro et table en grand, plats, remarque du client | « Annoncée » dès que vous avez lu la commande aux cuisiniers |
 | **Annoncées** (vert sauge) | Les commandes que les cuisiniers préparent | « Partie » (à table) ou « Remise au client » (au comptoir), quand le plateau s'en va |
 | **Parties récemment** (15 dernières minutes) | Numéro, table, heure de départ, articles et remarque | « Revenu à la passe » si le plateau revient |
 
@@ -31,8 +31,8 @@ Chaque appui agit **tout de suite** : la commande change de colonne. En bas de l
 
 ## Commande à table (Loto)
 
-1. Les cuisiniers vous donnent le plateau : vérifiez-le avec le ticket, colonne « Annoncées ». La **zone** y est en couleur (« Zone 1 »…).
-2. Appelez le livreur de cette zone. Les boissons ont déjà été remises au comptoir (« Déjà remis au comptoir ») : ne les mettez pas sur le plateau.
+1. Les cuisiniers vous donnent le plateau : vérifiez-le avec le ticket, colonne « Annoncées ».
+2. Donnez le plateau à un livreur, avec le numéro de table. Les boissons ont déjà été remises au comptoir (« Déjà remis au comptoir ») : ne les mettez pas sur le plateau.
 3. Le livreur part avec le plateau : touchez **« Partie »**. Le ticket passe dans « Parties récemment ».
 
 ### Plusieurs commandes pour la même table
