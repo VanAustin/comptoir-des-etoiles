@@ -9,3 +9,12 @@
 
 controllers:
     resource: routing.controllers
+
+# Ancienne adresse de la page Postes, gardée pour les favoris
+admin_device_old:
+    path: /admin/tablettes
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::redirectAction
+    defaults:
+        route: admin_device_index
+        permanent: false

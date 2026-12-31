@@ -191,6 +191,38 @@ fieldset.field legend { font-size: 14px; font-weight: 700; color: var(--encre-do
 .choice input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--renard); }
 .choice strong { display: block; }
 
+/* Installer un poste : une carte par poste, puis ses réglages dessous */
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0 24px; }
+.preset {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px; min-height: 48px; text-decoration: none; color: var(--encre-douce);
+  background: var(--surface); border: 1px solid var(--kraft); border-radius: var(--rayon);
+}
+.preset .icon { font-size: 32px; color: var(--encre); }
+.preset > span:not(.icon) { font-weight: 400; }
+.preset strong { font-size: 18px; color: var(--encre); }
+.preset[aria-current] { border: 3px solid var(--renard); padding: 14px; }
+.preset[aria-current] .icon, .preset[aria-current] strong { color: var(--renard-texte); }
+.icon.ui-icon-banknote { -webkit-mask-image: url(../img/ui/banknote.svg); mask-image: url(../img/ui/banknote.svg); }
+.icon.ui-icon-monitor { -webkit-mask-image: url(../img/ui/monitor.svg); mask-image: url(../img/ui/monitor.svg); }
+.preset-form { max-width: 640px; }
+.preset-form h2 { margin-bottom: 12px; }
+/* Cases d'un même groupe : 48 px chacune, sans vide entre elles */
+.form-card fieldset .check { margin: 0; }
+.form-card .check input { flex: none; }
+.preset-form h3 { margin: 16px 0 6px; font-size: 16px; }
+.preset-summary { margin: 0 0 16px; padding-left: 20px; }
+.preset-options { margin-bottom: 16px; }
+.preset-options summary { min-height: 48px; padding: 12px 0; font-weight: 700; cursor: pointer; }
+fieldset.members-box { padding: 4px 14px 8px; border: 1px solid var(--kraft); border-radius: var(--rayon-bouton); }
+fieldset.members-box legend { padding: 0 6px; }
+/* Sur téléphone : icône à gauche, les cinq cartes restent courtes */
+@media (max-width: 560px) {
+  .preset-grid { grid-template-columns: 1fr; gap: 8px; }
+  .preset { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; row-gap: 2px; padding: 12px; }
+  .preset[aria-current] { padding: 10px; }
+  .preset .icon { grid-row: span 2; align-self: center; }
+}
+
 /* Code de jumelage */
 .pairing { text-align: center; }
 .pairing-code { font-size: 56px; font-weight: 700; letter-spacing: .08em; margin: 16px 0 8px; color: var(--encre); }

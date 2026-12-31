@@ -63,7 +63,7 @@ async function start() {
     return;
   }
   if (pairing.device?.role !== "affichage") {
-    showStatus("Cette tablette n'est pas une tablette d'affichage. Ouvrez l'écran prévu pour son rôle.", { pairLink: true });
+    showStatus("Cette tablette n'est pas un écran Arrivées. Ouvrez l'écran prévu pour son poste.", { pairLink: true });
     return;
   }
 

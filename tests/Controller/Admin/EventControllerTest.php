@@ -412,11 +412,11 @@ class EventControllerTest extends WebTestCase
 
         $this->activateFromList('Stand de Noël');
         $this->client->followRedirect();
-        self::assertSame('« Stand de Noël » est maintenant l\'événement actif. Aucune tablette n\'y est encore jumelée (rubrique Tablettes).', $this->text('//*[contains(@class, "alert-info")]'));
+        self::assertSame('« Stand de Noël » est maintenant l\'événement actif. Aucune tablette n\'y est encore jumelée (rubrique Postes).', $this->text('//*[contains(@class, "alert-info")]'));
 
         $this->activateFromList('Loto de Noël');
         $this->client->followRedirect();
-        self::assertSame('« Loto de Noël » est maintenant l\'événement actif. Aucune tablette n\'y est encore jumelée (rubrique Tablettes). Celles de « Stand de Noël » sont en attente.', $this->text('//*[contains(@class, "alert-info")]'));
+        self::assertSame('« Loto de Noël » est maintenant l\'événement actif. Aucune tablette n\'y est encore jumelée (rubrique Postes). Celles de « Stand de Noël » sont en attente.', $this->text('//*[contains(@class, "alert-info")]'));
         self::assertStringNotContainsString('Les tablettes l\'utiliseront', (string) $this->client->getResponse()->getContent());
     }
 

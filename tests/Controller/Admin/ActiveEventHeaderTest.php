@@ -36,7 +36,7 @@ class ActiveEventHeaderTest extends WebTestCase
     {
         yield 'accueil' => ['/admin'];
         yield 'menu' => ['/admin/menu'];
-        yield 'tablettes' => ['/admin/tablettes'];
+        yield 'tablettes' => ['/admin/postes'];
         yield 'événements' => ['/admin/evenements'];
         yield 'carnet de bord' => ['/admin/carnet'];
     }

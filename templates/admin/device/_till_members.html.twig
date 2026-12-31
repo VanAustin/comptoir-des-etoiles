@@ -1,0 +1,10 @@
+{# Membres de l'APE : seulement si l'événement a une participation (fiche de l'événement) #}
+{% if event.participationCents > 0 %}
+    <fieldset class="field members-box">
+        <legend>Membres de l'APE</legend>
+        {% if can_offer %}
+            <label class="check"><input type="checkbox" name="payment_methods[]" value="offered" {{ 'offered' in values.payment_methods ? 'checked' }}> <span>Accepte « Offert · membre APE » sur présentation du tampon</span></label>
+        {% endif %}
+        <label class="check"><input type="checkbox" name="participations" value="1" {{ values.participations ? 'checked' }}> <span>Encaisse aussi les participations ({{ event.participationCents|euros|replace({',00': ''}) }} par personne)</span></label>
+    </fieldset>
+{% endif %}

@@ -9,11 +9,11 @@ Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même s
 - [ ] Le téléphone partage sa connexion. Les tablettes y sont connectées.
 - [ ] Dans l'administration, un événement **« Essai Carnaval »** est créé, daté du jour de l'essai, **pas encore activé** (scénario 0 quater), **avec cuisine**, consigne **1 €**, **Participation APE par personne : 5 €**. Service à table seulement si vous l'avez décidé pour le Carnaval.
 - [ ] Le menu du Carnaval est repris dans cet événement (Menu, « Reprendre le menu d'un autre événement »), avec au moins : un plat qui passe par la passe, une boisson **avec consigne**, une boisson sans consigne, et un article avec un stock de départ.
-- [ ] **La veille** : trois tablettes (ou deux, et la troisième sur un téléphone) ajoutées à cet événement (page **Tablettes**, événement choisi en haut) et jumelées, avec ces **Réglages** :
-  - **Caisse entrée** : « Encaisse les participations APE » coché.
-  - **Caisse buvette** : « Offert · membre APE » coché en plus d'Espèces, Carte, Espèces + carte.
-  - **Caisse 2** : **Espèces** seulement, « Offert · membre APE » coché.
-- [ ] Une tablette ou un téléphone **Cuisine** (la passe), jumelé.
+- [ ] **La veille** : trois tablettes (ou deux, et la troisième sur un téléphone) installées pour cet événement (page **Postes**, événement choisi en haut, **Installer un poste**) et jumelées :
+  - **Caisse entrée** : carte **Billetterie**, nom « Caisse entrée », « Encaisse aussi les participations » coché. Sans catégorie de billets dans le menu, « Personnaliser » est déjà ouvert : cochez ce qu'elle vend.
+  - **Caisse buvette** : carte **Buvette**. « Offert · membre APE » est déjà coché.
+  - **Caisse 2** : carte **Caisse espèces**. « Offert · membre APE » est déjà coché.
+- [ ] Une tablette ou un téléphone : carte **Passe**, jumelé.
 - [ ] Noté avant de commencer, dans le **Carnet de bord** d'« Essai Carnaval » : ______ commandes, ______ € de chiffre d'affaires.
 
 ## Scénarios

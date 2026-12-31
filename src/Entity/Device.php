@@ -163,14 +163,19 @@ class Device implements UserInterface
         return [] === $this->categories || \in_array($product->getCategory(), $this->categories, true);
     }
 
-    /** @return list<PaymentMethod> dans l'ordre de l'énumération */
+    /**
+     * Sans participation APE à l'événement, pas de tampon : « Offert » n'est proposé nulle part.
+     *
+     * @return list<PaymentMethod> dans l'ordre de l'énumération
+     */
     public function getPaymentMethods(): array
     {
         if (null === $this->paymentMethods) {
             return PaymentMethod::defaults();
         }
 
-        return array_values(array_filter(PaymentMethod::cases(), fn (PaymentMethod $m): bool => \in_array($m->value, $this->paymentMethods, true)));
+        return array_values(array_filter(PaymentMethod::cases(), fn (PaymentMethod $m): bool => \in_array($m->value, $this->paymentMethods, true)
+            && (PaymentMethod::Offered !== $m || $this->event->getParticipationCents() > 0)));
     }
 
     /** Faux : caisse jamais réglée, qui accepte les moyens par défaut. */

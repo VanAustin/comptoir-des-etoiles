@@ -139,26 +139,27 @@ class PreparedDevicesTest extends WebTestCase
         $this->login();
         $id = $this->carnival->getId();
 
-        $crawler = $this->client->request('GET', '/admin/tablettes');
+        $crawler = $this->client->request('GET', '/admin/postes');
         self::assertCount(0, $crawler->filterXPath('//main//table'), 'sans choix : l\'événement actif, encore sans tablette');
 
-        $crawler = $this->client->request('GET', '/admin/tablettes?evenement='.$id);
+        $crawler = $this->client->request('GET', '/admin/postes?evenement='.$id);
         self::assertStringContainsString('Caisse buvette', $crawler->filterXPath('//main//table')->text());
         self::assertStringContainsString('En préparation', $crawler->filterXPath('//main')->text());
 
-        $this->client->click($crawler->selectLink('Ajouter une tablette')->link());
-        $this->client->submitForm('Ajouter la tablette', ['name' => 'Passe', 'role' => 'cuisine']);
+        $this->client->click($crawler->selectLink('Installer un poste')->link());
+        $this->client->clickLink('Passe La cuisine : annonce et fait partir les commandes.');
+        $this->client->submitForm('Créer et afficher le QR code');
         $crawler = $this->client->followRedirect();
         self::assertCount(1, $crawler->filterXPath('//canvas[@data-pair-url]'), 'code affiché avant l\'activation');
-        self::assertCount(2, $crawler->filterXPath('//main//a[@href="/admin/tablettes?evenement='.$id.'"]'));
+        self::assertCount(2, $crawler->filterXPath('//main//a[@href="/admin/postes?evenement='.$id.'"]'));
         self::assertSame('Carnaval', self::entityManager()->getRepository(Device::class)->findOneBy(['name' => 'Passe'])?->getEvent()->getName());
 
         // Réglages et révocation, avant l'activation aussi
-        $this->client->request('GET', '/admin/tablettes/'.$this->device()->getId().'/reglages');
+        $this->client->request('GET', '/admin/postes/'.$this->device()->getId().'/reglages');
         self::assertResponseIsSuccessful();
-        $crawler = $this->client->request('GET', '/admin/tablettes?evenement='.$id);
+        $crawler = $this->client->request('GET', '/admin/postes?evenement='.$id);
         $this->client->submit($crawler->filterXPath('//tr[td="Caisse buvette"]//form[contains(@action, "revoquer")]')->form());
-        self::assertResponseRedirects('/admin/tablettes?evenement='.$id);
+        self::assertResponseRedirects('/admin/postes?evenement='.$id);
         self::assertTrue($this->device()->isRevoked());
     }
 
@@ -167,13 +168,13 @@ class PreparedDevicesTest extends WebTestCase
         $past = self::createEvent('Halloween', '-3 days', active: false);
         $this->login();
 
-        $crawler = $this->client->request('GET', '/admin/tablettes?evenement='.$past->getId());
+        $crawler = $this->client->request('GET', '/admin/postes?evenement='.$past->getId());
         self::assertStringContainsString('Terminé', $crawler->filterXPath('//main')->text());
-        self::assertCount(0, $crawler->selectLink('Ajouter une tablette'));
-        $this->client->request('GET', '/admin/tablettes/nouvelle?evenement='.$past->getId());
-        self::assertResponseRedirects('/admin/tablettes?evenement='.$past->getId());
+        self::assertCount(0, $crawler->selectLink('Installer un poste'));
+        $this->client->request('GET', '/admin/postes/nouveau?evenement='.$past->getId());
+        self::assertResponseRedirects('/admin/postes?evenement='.$past->getId());
 
-        foreach (['/admin/tablettes', '/admin/tablettes/nouvelle'] as $url) {
+        foreach (['/admin/postes', '/admin/postes/nouveau'] as $url) {
             $this->client->request('GET', $url.'?evenement=999999');
             self::assertResponseStatusCodeSame(404);
         }

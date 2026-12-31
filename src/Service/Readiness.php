@@ -59,13 +59,13 @@ final class Readiness
                 $this->participation($event, $tills),
             ]];
             $sections['Caisses'] = [] === $tills
-                ? [self::toFix('Au moins une caisse', 'Aucune caisse pour cet événement. Ajoutez-en une, puis jumelez-la.', 'admin_device_new', 'Ajouter une tablette', $this->eventParams)]
+                ? [self::toFix('Au moins une caisse', 'Aucune caisse pour cet événement. Ajoutez-en une, puis jumelez-la.', 'admin_device_new', 'Installer un poste', $this->eventParams)]
                 : array_merge(...array_map(fn (Device $d): array => [$this->device($d, $now), self::payments($d)], $tills));
             // Sans cuisine, ces deux écrans n'existent pas
             if ($event->hasKitchen()) {
                 $kitchens = self::withRole($devices, DeviceRole::Kitchen);
-                $sections['Passe (Cuisine)'] = [] === $kitchens
-                    ? [self::toFix('Au moins une passe', 'L\'événement a une cuisine, mais aucune tablette Cuisine : personne ne verrait les commandes. Ajoutez-en une, puis jumelez-la.', 'admin_device_new', 'Ajouter une tablette', $this->eventParams)]
+                $sections['Passe'] = [] === $kitchens
+                    ? [self::toFix('Au moins une passe', 'L\'événement a une cuisine, mais aucune Passe : personne ne verrait les commandes. Ajoutez-en une, puis jumelez-la.', 'admin_device_new', 'Installer un poste', $this->eventParams)]
                     : array_map(fn (Device $d): array => $this->device($d, $now), $kitchens);
                 // Facultatif : rien à signaler s'il n'y en a pas
                 if ([] !== $displays = self::withRole($devices, DeviceRole::Display)) {
@@ -140,7 +140,7 @@ final class Readiness
 
         return match (true) {
             [] !== $names && 0 === $event->getParticipationCents() => self::toFix('Participation APE', \sprintf('%s doit encaisser les participations, mais leur montant est à 0 € dans la fiche de l\'événement. Indiquez le montant, ou décochez la case dans les réglages de la caisse.', implode(', ', $names)), 'admin_event_edit', 'Ouvrir la fiche de l\'événement', ['id' => (int) $event->getId()]),
-            [] === $names && $event->getParticipationCents() > 0 => self::toFix('Participation APE', \sprintf('Participation à %s par personne, mais aucune caisse ne l\'encaisse. Cochez « Encaisse les participations APE » dans les réglages d\'une caisse, ou remettez le montant à 0.', $amount), 'admin_device_index', 'Ouvrir Tablettes', $this->eventParams),
+            [] === $names && $event->getParticipationCents() > 0 => self::toFix('Participation APE', \sprintf('Participation à %s par personne, mais aucune caisse ne l\'encaisse. Cochez « Encaisse aussi les participations » dans les réglages d\'une caisse, ou remettez le montant à 0.', $amount), 'admin_device_index', 'Ouvrir Postes', $this->eventParams),
             [] === $names => self::ready('Participation APE', 'Pas de participation pour cet événement.'),
             default => self::ready('Participation APE', \sprintf('%s par personne, encaissée par %s.', $amount, implode(', ', $names))),
         };
@@ -153,10 +153,10 @@ final class Readiness
         $seen = $device->getLastSeenAt();
 
         if (!$device->isPaired()) {
-            return self::toFix($title, 'Pas encore jumelée. Affichez un nouveau code dans Tablettes, puis scannez-le avec la tablette. Si elle ne sert pas ce soir, retirez-la.', 'admin_device_index', 'Ouvrir Tablettes', $this->eventParams);
+            return self::toFix($title, 'Pas encore jumelée. Affichez un nouveau code dans Postes, puis scannez-le avec la tablette. Si elle ne sert pas ce soir, retirez-la.', 'admin_device_index', 'Ouvrir Postes', $this->eventParams);
         }
         if ($device->isExpired($now)) {
-            return self::toFix($title, 'Son jumelage a expiré. Vérifiez la date de l\'événement, puis affichez un nouveau code dans Tablettes et scannez-le.', 'admin_device_index', 'Ouvrir Tablettes', $this->eventParams);
+            return self::toFix($title, 'Son jumelage a expiré. Vérifiez la date de l\'événement, puis affichez un nouveau code dans Postes et scannez-le.', 'admin_device_index', 'Ouvrir Postes', $this->eventParams);
         }
         if (null !== $seen && $seen > $now->modify(\sprintf('-%d minutes', self::SEEN_MINUTES))) {
             return self::ready($title, $device->getEvent()->isActive() ? 'Jumelée et connectée.' : 'Jumelée et connectée : elle attend l\'ouverture.');
@@ -164,7 +164,7 @@ final class Readiness
 
         $since = null === $seen ? 'Jumelée, mais jamais vue depuis.' : \sprintf('Pas vue depuis le %s.', $seen->setTimezone(new \DateTimeZone($this->timezone))->format('d/m \à H \h i'));
 
-        return self::toFix($title, $since.' Allumez-la, ouvrez l\'application « Comptoir » et vérifiez sa connexion, puis actualisez cette page. Si elle ne sert pas ce soir, retirez-la dans Tablettes.', 'admin_device_index', 'Ouvrir Tablettes', $this->eventParams);
+        return self::toFix($title, $since.' Allumez-la, ouvrez l\'application « Comptoir » et vérifiez sa connexion, puis actualisez cette page. Si elle ne sert pas ce soir, retirez-la dans Postes.', 'admin_device_index', 'Ouvrir Postes', $this->eventParams);
     }
 
     /** @return Check */

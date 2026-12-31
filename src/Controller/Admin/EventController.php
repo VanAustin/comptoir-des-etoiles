@@ -173,7 +173,7 @@ class EventController extends AbstractController
 
         $ready = $this->pairedDeviceCount($event);
         $this->addFlash('info', \sprintf('« %s » est maintenant l\'événement actif. ', $event->getName())
-            .(0 === $ready ? 'Aucune tablette n\'y est encore jumelée (rubrique Tablettes).' : \sprintf('%s en 15 secondes environ.', 1 === $ready ? 'Sa tablette s\'ouvre toute seule' : \sprintf('Ses %d tablettes s\'ouvrent toutes seules', $ready)))
+            .(0 === $ready ? 'Aucune tablette n\'y est encore jumelée (rubrique Postes).' : \sprintf('%s en 15 secondes environ.', 1 === $ready ? 'Sa tablette s\'ouvre toute seule' : \sprintf('Ses %d tablettes s\'ouvrent toutes seules', $ready)))
             .(null !== $previous ? \sprintf(' Celles de « %s » sont en attente.', $previous->getName()) : ''));
 
         return $this->redirectToRoute('admin_event_index');

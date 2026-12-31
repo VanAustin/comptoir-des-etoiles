@@ -37,6 +37,17 @@ final class Categories
         return mb_strtolower(self::COMPONENTS) === mb_strtolower(trim($category));
     }
 
+    /**
+     * Billets, cartons du loto, jetons… : reconnus au nom de la catégorie, sans tenir compte des
+     * majuscules ni des accents. Sert seulement à cocher d'avance les catégories d'un nouveau poste.
+     */
+    public static function isTicketing(string $category): bool
+    {
+        $plain = preg_replace('/\p{Mn}/u', '', \Normalizer::normalize(mb_strtolower($category), \Normalizer::FORM_D) ?: $category) ?? $category;
+
+        return 1 === preg_match('/billet|carton|jeton|ticket|tombola|entree/', $plain);
+    }
+
     /** « composants » s'écrit toujours « Composants » : une seule catégorie réservée. */
     public static function normalize(string $category): string
     {
