@@ -147,6 +147,9 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 .tile[aria-disabled="true"] { opacity: .6; }
 
 /* Accueil de l'administration : l'événement en 5 étapes */
+/* Poste désigné par « Prêt pour ce soir ? » (#poste-12) */
+tr:target { outline: 3px solid var(--renard); outline-offset: -3px; }
+
 /* Menu « Profil » : la personne connectée, ses modifications, la déconnexion */
 .icon.ui-icon-user { -webkit-mask-image: url(../img/ui/user.svg); mask-image: url(../img/ui/user.svg); }
 .profile { position: relative; }

@@ -4,6 +4,7 @@
 
 {# Lecture seule : chaque point à régler renvoie à la page où le faire #}
 {% block body %}
+    {% if event %}<p><a href="{{ path('app_admin', {evenement: event.id}) }}">← Retour à l'événement</a></p>{% endif %}
     <div class="section-head">
         <div>
             <h1>Prêt pour ce soir ?</h1>
@@ -14,7 +15,8 @@
     </div>
 
     {% if problems == 0 %}
-        <p class="alert alert-info" role="status">Tout est prêt.</p>
+        <p class="alert alert-info" role="status">Tout est prêt : vous pouvez ouvrir.</p>
+        <p><a class="btn btn-primary" href="{{ path('admin_live') }}">Suivre les commandes en direct</a></p>
     {% else %}
         <p class="alert alert-error" role="status">{{ problems }} point{{ problems > 1 ? 's' }} à régler.</p>
     {% endif %}
@@ -30,7 +32,7 @@
                             <strong>{{ check.title }}</strong>
                             <p>{{ check.detail }}</p>
                         </div>
-                        {% if check.route %}<a class="btn btn-small" href="{{ path(check.route, check.params) }}">{{ check.action }}</a>{% endif %}
+                        {% if check.route %}<a class="btn{{ check == next ? ' btn-primary' : ' btn-small' }}" href="{{ path(check.route, check.params) }}">{{ check.action }}</a>{% endif %}
                     </li>
                 {% endfor %}
             </ul>

@@ -62,7 +62,7 @@ class DeviceControllerTest extends WebTestCase
 
         // Un rechargement de la page n'affiche plus le code
         $this->client->request('GET', '/admin/postes/'.$device->getId().'/code');
-        self::assertStringContainsString('n\'est plus affiché', $this->content());
+        self::assertStringContainsString('Créez un code, puis scannez-le', $this->content());
         self::assertDoesNotMatchRegularExpression('/\b'.$matches[1].'-'.$matches[2].'\b/', $this->content());
     }
 

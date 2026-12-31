@@ -65,7 +65,7 @@
                     <tbody>
                         {% for device in devices %}
                             {% set state = states[device.id] %}
-                            <tr>
+                            <tr id="poste-{{ device.id }}">
                                 <td class="stack-title">{{ device.name }}</td>
                                 <td data-label="Type">{{ device.role.label }}</td>
                                 <td class="num" data-label="Lettre">{{ device.tillLetter ?? '—' }}</td>
