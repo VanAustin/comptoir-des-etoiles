@@ -4,6 +4,7 @@
 {% block title %}Menu · Administration{% endblock %}
 
 {% block javascripts %}
+    {{ parent() }}
     <script type="module" src="{{ app.request.basePath }}/js/menu-categories.js"></script>
 {% endblock %}
 

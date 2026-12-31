@@ -5,6 +5,7 @@
 {% block title %}{{ title }} · Administration{% endblock %}
 
 {% block javascripts %}
+    {{ parent() }}
     <script type="module" src="{{ app.request.basePath }}/js/admin-formula.js"></script>
 {% endblock %}
 

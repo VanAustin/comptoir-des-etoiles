@@ -1,0 +1,12 @@
+{# Personne connectée, sans rapport avec l'événement. Fonctionne sans JavaScript (details) ; profile-menu.js le referme #}
+<details class="profile" data-profile>
+    <summary class="btn btn-small"><span class="icon ui-icon-user" aria-hidden="true"></span> Profil</summary>
+    <div class="profile-menu">
+        <p>Connecté : <strong class="who">{{ app.user.userIdentifier }}</strong></p>
+        <a class="btn btn-small" href="{{ path('admin_account') }}">Modifier mon profil</a>
+        <form method="post" action="{{ path('app_logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+            <button type="submit" class="btn btn-small">Se déconnecter</button>
+        </form>
+    </div>
+</details>

@@ -4,11 +4,10 @@
     {# L'événement montré est écrit en grand dans la page : l'en-tête ne signale que l'actif, si c'en est un autre #}
     {% set current_event = active_event() %}
     {% if event and current_event and current_event is not same as(event) %}
-        <a class="active-event" href="{{ path('admin_event_index') }}">Événement actif : <strong>{{ current_event.name }}</strong> ({{ current_event.date|date('d/m/Y') }})</a>
+        <a class="active-event" href="{{ path('admin_event_index') }}"><span>Événement actif : <strong>{{ current_event.name }}</strong> ({{ current_event.date|date('d/m/Y') }})</span></a>
     {% endif %}
     {% if event %}<a class="btn btn-small" href="{{ path('admin_event_index') }}">Changer d'événement</a>{% endif %}
-    <a class="btn btn-small" href="{{ path('admin_account') }}">Mon compte · <span class="who">{{ app.user.userIdentifier }}</span></a>
-    {{ include('admin/_logout.html.twig') }}
+    {{ include('admin/_profile.html.twig') }}
 {% endblock %}
 
 {% block body %}

@@ -34,7 +34,7 @@ class ActiveEventHeaderTest extends WebTestCase
     /** @return iterable<string, array{string}> */
     public static function adminPages(): iterable
     {
-        yield 'mon compte' => ['/admin/compte'];
+        yield 'mon profil' => ['/admin/compte'];
         yield 'menu' => ['/admin/menu'];
         yield 'tablettes' => ['/admin/postes'];
         yield 'événements' => ['/admin/evenements'];

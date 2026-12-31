@@ -76,6 +76,7 @@ class BrowserRulesTest extends TestCase
             'till.js' => ['$("track-close")', '$("table-ok")', '$("done-next")'],
             'pair.js' => ['codeInput', 'document.getElementById("unpair-cancel")', 'unpairButton'],
             'password-toggle.js' => ['input'],
+            'profile-menu.js' => ['menu.querySelector("summary")'],
         ];
 
         $found = [];
