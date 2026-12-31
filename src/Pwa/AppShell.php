@@ -15,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class AppShell
 {
     /** Pages des tablettes, disponibles hors ligne. */
-    public const PAGES = ['/', '/demarrer', '/appairer', '/caisse', '/cuisine', '/arrivees', '/logo'];
+    public const PAGES = ['/', '/demarrer', '/appairer', '/caisse', '/cuisine', '/arrivees', '/attente', '/logo'];
 
     private const STATIC_DIRECTORIES = ['css', 'js', 'fonts', 'img'];
 

@@ -25,7 +25,7 @@ class DeviceRepository extends ServiceEntityRepository
     }
 
     /**
-     * Avec son événement, dans la même requête : l'authentification vérifie qu'il est actif, et
+     * Avec son événement, dans la même requête : ses droits dépendent de l'événement actif, et
      * ses numéros de révision suffisent à répondre 304 aux interrogations (une seule lecture).
      */
     public function findOneByTokenHash(string $tokenHash): ?Device

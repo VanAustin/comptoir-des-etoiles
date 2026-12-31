@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_device_index') }}">← Retour aux tablettes</a></p>
+    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux tablettes</a></p>
 
     <section class="card form-card pairing">
         <h1>Jumeler « {{ device.name }} »</h1>
@@ -41,7 +41,7 @@
                     <button type="submit" class="btn">Nouveau code</button>
                 </form>
             {% endif %}
-            <a class="btn" href="{{ path('admin_device_index') }}">Revenir aux tablettes</a>
+            <a class="btn" href="{{ path('admin_device_index', params) }}">Revenir aux tablettes</a>
         </div>
     </section>
 {% endblock %}

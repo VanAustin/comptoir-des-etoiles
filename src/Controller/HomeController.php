@@ -48,6 +48,13 @@ class HomeController extends AbstractController
         return $this->render('arrivals.html.twig');
     }
 
+    /** Écran d'attente d'une tablette jumelée à un événement pas encore activé. */
+    #[Route('/attente', name: 'app_waiting', methods: ['GET'])]
+    public function waiting(): Response
+    {
+        return $this->render('waiting.html.twig');
+    }
+
     /**
      * Logo de l'association : déposé par chaque installation dans var/uploads/,
      * jamais commité. À défaut, le logo générique du dépôt.

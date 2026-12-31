@@ -113,14 +113,16 @@ class PairingControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
-    public function testInactiveEventIsRefused(): void
+    /** Poste préparé à l'avance : jumelé, avec sa lettre, mais son événement n'est pas ouvert. */
+    public function testEventInPreparationIsAccepted(): void
     {
         [, $code] = self::createDeviceWithCode(self::createEvent(active: false));
 
         $response = $this->pair($code);
 
-        self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('plus l\'événement actif', $response['error']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertFalse($response['device']['event']['active']);
+        self::assertSame('A', $response['device']['tillLetter']);
     }
 
     public function testFinishedEventIsRefused(): void

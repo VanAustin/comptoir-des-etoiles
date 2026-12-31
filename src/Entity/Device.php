@@ -352,8 +352,9 @@ class Device implements UserInterface
     /** @return list<string> */
     public function getRoles(): array
     {
-        // Événement sans cuisine : une tablette cuisine ou affichage n'a plus accès qu'à /api/me
-        if (!$this->isRoleAvailable()) {
+        // Événement pas (ou plus) actif : la tablette attend. Sans cuisine : une tablette cuisine ou
+        // affichage n'a rien à montrer. Dans les deux cas, seul /api/me reste ouvert.
+        if (!$this->event->isActive() || !$this->isRoleAvailable()) {
             return ['ROLE_DEVICE'];
         }
 

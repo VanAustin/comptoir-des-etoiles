@@ -35,10 +35,10 @@ class DeviceControllerTest extends WebTestCase
         $this->client->loginUser($admin);
     }
 
-    public function testWithoutActiveEventAdminIsSentToEvents(): void
+    public function testWithoutAnyEventAdminIsSentToEvents(): void
     {
         $this->client->request('GET', '/admin/tablettes');
-        self::assertStringContainsString('Aucun événement n\'est actif', $this->content());
+        self::assertStringContainsString('créez d\'abord un événement', $this->content());
 
         $this->client->request('GET', '/admin/tablettes/nouvelle');
         self::assertResponseRedirects('/admin/evenements');

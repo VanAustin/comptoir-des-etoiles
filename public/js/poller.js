@@ -27,7 +27,7 @@ export class Poller {
   /**
    * @param {string} path
    * @param {{
-   *   kind: "kitchen"|"board"|"tracking"|"menu"|"live",
+   *   kind: "kitchen"|"board"|"tracking"|"menu"|"live"|"waiting",
    *   session?: boolean,
    *   lane?: Lane,
    *   blocked?: () => boolean,

@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}En attente · Le Comptoir des étoiles{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/css/kitchen.css">
+{% endblock %}
+
+{% block javascripts %}
+    <script type="module" src="{{ app.request.basePath }}/js/hold.js"></script>
+    <script type="module" src="{{ app.request.basePath }}/js/waiting.js"></script>
+{% endblock %}
+
+{% block nav %}
+    <span class="who" id="waiting-who"></span>
+    {{ include('_tablet_settings.html.twig') }}
+{% endblock %}
+
+{# Poste préparé à l'avance : la tablette est jumelée, son événement n'est pas encore activé #}
+{% block body %}
+    <section class="card screen-status waiting" id="waiting"
+             data-pair-url="{{ path('app_pair') }}" data-till-url="{{ path('app_till') }}"
+             data-kitchen-url="{{ path('app_kitchen') }}" data-arrivals-url="{{ path('app_arrivals') }}" data-waiting-url="{{ path('app_waiting') }}">
+        <h1 id="waiting-title">Tablette en attente</h1>
+        <p id="waiting-text" role="status">Vérification de la tablette…</p>
+        <p class="lede">À l'ouverture, cet écran changera tout seul. D'ici là, vous pouvez éteindre la tablette : rouvrez « Comptoir » le jour J.</p>
+        <p id="waiting-kept" class="alert alert-warning" hidden></p>
+        <p id="waiting-offline" class="alert alert-error" role="status" hidden>Pas de connexion au serveur : vérifiez le réseau de la tablette. Sans lui, l'écran ne peut pas s'ouvrir.</p>
+        <noscript><p class="alert alert-error">Cette page a besoin de JavaScript. Ouvrez-la dans Chrome.</p></noscript>
+    </section>
+{% endblock %}

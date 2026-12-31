@@ -7,9 +7,10 @@
     <div class="section-head">
         <div>
             <h1>Prêt pour ce soir ?</h1>
-            <p class="lede">{% if event %}« {{ event.name }} ». {% endif %}Vérifié à {{ now|date('H \\h i') }}. Allumez d'abord toutes les tablettes. Rien ne se modifie ici.</p>
+            {% if event %}{{ include('admin/_event_picker.html.twig', {route: 'admin_readiness'}) }}{% endif %}
+            <p class="lede">Vérifié à {{ now|date('H \\h i') }}. Allumez d'abord toutes les tablettes. Rien ne se modifie ici.</p>
         </div>
-        <a class="btn" href="{{ path('admin_readiness') }}">Actualiser</a>
+        <a class="btn" href="{{ path('admin_readiness', event and not event.active ? {evenement: event.id} : {}) }}">Actualiser</a>
     </div>
 
     {% if problems == 0 %}

@@ -89,9 +89,6 @@ class DevicePairing
         }
 
         $event = $device->getEvent();
-        if (!$event->isActive()) {
-            throw new PairingException('L\'événement de cette tablette n\'est plus l\'événement actif. Activez-le, ou ajoutez la tablette au nouvel événement.');
-        }
         if (!$device->isRoleAvailable()) {
             throw new PairingException('Cet événement est sans cuisine : seules les tablettes caisse peuvent être jumelées.');
         }
@@ -153,6 +150,26 @@ class DevicePairing
         $local = new \DateTimeImmutable($event->getDate()->format('Y-m-d').' 06:00:00', new \DateTimeZone($this->timezone));
 
         return $local->modify('+1 day')->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+    }
+
+    /** Vrai après l'expiration des jetons (lendemain, 6 h) : plus aucune tablette ne peut servir. */
+    public function isOver(Event $event, \DateTimeImmutable $now): bool
+    {
+        return $this->tokenExpiry($event) <= $now;
+    }
+
+    /**
+     * Date de l'événement changée : les tablettes déjà jumelées suivent. Sans cela, un poste préparé
+     * à l'avance s'arrêterait le lendemain de l'ancienne date.
+     */
+    public function refreshExpiry(Event $event): void
+    {
+        $expiresAt = $this->tokenExpiry($event);
+        foreach ($this->devices->findForEvent($event) as $device) {
+            if ($device->isPaired() && !$device->isRevoked()) {
+                $device->setExpiresAt($expiresAt);
+            }
+        }
     }
 
     /** Première lettre jamais attribuée pour l'événement, même à une tablette révoquée. */

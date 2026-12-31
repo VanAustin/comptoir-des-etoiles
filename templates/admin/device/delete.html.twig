@@ -3,7 +3,7 @@
 {% block title %}Supprimer la tablette {{ device.name }} · Administration{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_device_index') }}">← Retour aux tablettes</a></p>
+    <p><a href="{{ path('admin_device_index', params) }}">← Retour aux tablettes</a></p>
 
     <section class="card form-card">
         <h1>Supprimer la tablette « {{ device.name }} » ?</h1>
@@ -15,7 +15,7 @@
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('device-delete-' ~ device.id) }}">
             <div class="row">
-                <a class="btn" href="{{ path('admin_device_index') }}">Garder la tablette</a>
+                <a class="btn" href="{{ path('admin_device_index', params) }}">Garder la tablette</a>
                 <button type="submit" class="btn btn-danger">Supprimer la tablette</button>
             </div>
         </form>

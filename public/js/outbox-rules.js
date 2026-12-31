@@ -18,11 +18,16 @@ export function retryDelay(failures) {
  * Que faire d'une commande après un échec d'envoi ?
  * - "retry" : pas de réponse utile (réseau, serveur en panne, trop de requêtes) ; rien n'est perdu ;
  * - "block" : refusée par le serveur, mise « À vérifier », on passe à la suivante ;
+ * - "wait" : événement pas actif ; la commande reste en attente et partira à son ouverture ;
  * - "block-and-stop" : tablette refusée (retirée, expirée), plus rien ne peut partir.
  *
  * @param {number|undefined} status code HTTP, 0 ou absent sans réponse du serveur
+ * @param {boolean} eventClosed refus « event_not_active »
  */
-export function sendFailure(status) {
+export function sendFailure(status, eventClosed = false) {
+  if (eventClosed) {
+    return "wait";
+  }
   if (!status || status >= 500 || status === 429) {
     return "retry";
   }

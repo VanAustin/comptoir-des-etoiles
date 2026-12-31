@@ -2,7 +2,8 @@
 // 3 secondes (2 secondes pendant les 30 secondes qui suivent un changement).
 // Aucun numéro n'y est dit prêt : la passe appelle les clients à voix haute.
 
-import { getPairing, markRefused } from "./device-store.js";
+import { getPairing, markEventClosed, markRefused } from "./device-store.js";
+import { isEventClosed, isWaiting } from "./entry-rules.js";
 import { el } from "./dom.js";
 import { Poller } from "./poller.js";
 import { keepScreenOn } from "./screen.js";
@@ -30,11 +31,16 @@ function showStatus(message, { pairLink = false } = {}) {
   $("arrivals-board").hidden = true;
 }
 
-/** 401 : tablette plus jumelée, retour à la page de jumelage. 403 : rôle refusé, expliqué ici. */
+/** 401 : tablette plus jumelée, retour à la page de jumelage. Événement pas actif : écran d'attente. Autre 403 : rôle refusé, expliqué ici. */
 async function refuse(error) {
   if (error.status === 401) {
     await markRefused(error.message).catch(() => {});
     window.location.replace($("arrivals-status-link").href);
+    return;
+  }
+  if (isEventClosed(error)) {
+    await markEventClosed().catch(() => {});
+    window.location.replace($("arrivals-status").dataset.waitingUrl);
     return;
   }
   showStatus(error.message, { pairLink: true });
@@ -50,6 +56,10 @@ async function start() {
   }
   if (!pairing || pairing.refused) {
     window.location.replace($("arrivals-status-link").href);
+    return;
+  }
+  if (isWaiting(pairing.device)) {
+    window.location.replace($("arrivals-status").dataset.waitingUrl);
     return;
   }
   if (pairing.device?.role !== "affichage") {

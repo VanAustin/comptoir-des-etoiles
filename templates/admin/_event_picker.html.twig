@@ -1,0 +1,10 @@
+{# Événement dont on s'occupe : l'actif, ou un autre préparé à l'avance (?evenement=12) #}
+<form method="get" action="{{ path(route) }}" class="menu-event-picker">
+    <label for="event-picker">Événement :</label>
+    <select id="event-picker" name="evenement">
+        {% for e in events %}
+            <option value="{{ e.id }}"{{ e is same as(event) ? ' selected' }}>{{ e.name }} · {{ e.date|date('d/m/Y') }}{{ e.active ? ' · actif' }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn">Afficher</button>
+</form>

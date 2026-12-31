@@ -27,6 +27,8 @@ class MeController extends AbstractController
             'event' => [
                 'name' => $device->getEvent()->getName(),
                 'date' => $device->getEvent()->getDate()->format('Y-m-d'),
+                // Faux : poste préparé à l'avance, la tablette montre son écran d'attente
+                'active' => $device->getEvent()->isActive(),
             ],
         ];
     }

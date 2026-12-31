@@ -1,6 +1,6 @@
 # Clôture de l'événement
 
-> **Règle à ne jamais oublier.** Avant d'activer un autre événement, aucune caisse de l'événement précédent ne doit garder de commande « en attente d'envoi » ni « À vérifier ». Dès qu'un autre événement est actif, ces commandes ne peuvent plus partir : elles manqueraient pour toujours au Carnet de bord.
+> **Règle à ne jamais oublier.** Avant d'activer un autre événement, aucune caisse de l'événement précédent ne doit garder de commande « en attente d'envoi » ni « À vérifier ». Dès qu'un autre événement est actif, ces commandes ne partent plus, et passé 6 h le lendemain de leur événement, elles manqueraient pour toujours au Carnet de bord.
 
 À faire dans l'ordre, avant de ranger les tablettes.
 
@@ -11,9 +11,9 @@ Sur **chaque caisse**, l'en-tête ne doit plus afficher « en attente d'envoi »
 Une commande en attente ne part qu'avec le jumelage de la caisse qui l'a encaissée, et seulement :
 
 - **avant 6 h le lendemain de l'événement** : à cette heure-là, le jeton de la tablette expire ;
-- **tant que l'événement reste l'événement actif** : dès qu'un autre est activé, les tablettes de celui-ci sont refusées.
+- **tant que l'événement reste l'événement actif** : dès qu'un autre est activé, ses tablettes passent à l'écran d'attente, qui indique le nombre de commandes gardées. Réactiver le bon événement les fait repartir.
 
-Passé ce délai, ou après l'activation d'un autre événement, la commande passe « À vérifier » et ne peut plus être envoyée : un nouveau jumelage donne une autre lettre, et ce serait de toute façon un autre événement. Une caisse éteinte avec des commandes en attente doit donc être rallumée et reconnectée **le soir même**, jusqu'à ce que son en-tête n'affiche plus rien en attente.
+Passé ce délai, la commande passe « À vérifier » et ne peut plus être envoyée : un nouveau jumelage donne une autre lettre. Une caisse éteinte avec des commandes en attente doit donc être rallumée et reconnectée **le soir même**, jusqu'à ce que son en-tête n'affiche plus rien en attente.
 
 ## 2. Compter les caisses
 

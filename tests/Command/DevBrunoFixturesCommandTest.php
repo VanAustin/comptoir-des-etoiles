@@ -104,6 +104,17 @@ class DevBrunoFixturesCommandTest extends KernelTestCase
         self::assertSame(DeviceRole::Kitchen, $this->entityManager()->getRepository(Device::class)->findOneBy(['event' => $event])?->getRole());
     }
 
+    public function testEventInPreparationIsNotActivated(): void
+    {
+        $tester = new CommandTester($this->command('comptoir_test'));
+        $tester->execute(['etape' => 'preparer']);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['etape' => 'en-preparation']));
+        self::assertMatchesRegularExpression('/^caisse [A-Z0-9]{4}-[A-Z0-9]{4}$/', trim($tester->getDisplay()));
+        self::assertSame(DevBrunoFixturesCommand::EVENT_WITH_KITCHEN, $this->entityManager()->getRepository(Event::class)->findOneBy(['active' => true])?->getName());
+        self::assertSame(Command::FAILURE, $tester->execute(['etape' => 'en-preparation']), 'une seule fois');
+    }
+
     public function testStepsOutOfOrderOrUnknownAreRefused(): void
     {
         $tester = new CommandTester($this->command('comptoir_test'));

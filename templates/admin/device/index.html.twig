@@ -13,14 +13,21 @@
 {% block body %}
     {% if event is null %}
         <h1>Tablettes</h1>
-        <p class="card empty">Aucun événement n'est actif. Les tablettes sont rattachées à l'événement actif : <a href="{{ path('admin_event_index') }}">activez d'abord un événement</a>.</p>
+        <p class="card empty">Les tablettes sont rattachées à un événement : <a href="{{ path('admin_event_new') }}">créez d'abord un événement</a>.</p>
     {% else %}
         <div class="section-head">
             <div>
                 <h1>Tablettes</h1>
-                <p class="lede">Tablettes de l'événement « {{ event.name }} ». Elles cessent de fonctionner le lendemain de l'événement à 6 h.</p>
+                {{ include('admin/_event_picker.html.twig', {route: 'admin_device_index'}) }}
+                {% if event.active %}
+                    <p class="menu-state"><span class="pill pill-active">Actif</span> Ces tablettes fonctionnent jusqu'au lendemain de l'événement, 6 h.</p>
+                {% elseif over %}
+                    <p class="menu-state"><span class="pill">Terminé</span> Ces tablettes ne servent plus.</p>
+                {% else %}
+                    <p class="menu-state"><span class="pill pill-waiting">En préparation</span> Jumelées, elles attendent. Elles s'ouvriront seules à l'activation.</p>
+                {% endif %}
             </div>
-            <a class="btn btn-primary" href="{{ path('admin_device_new') }}">Ajouter une tablette</a>
+            {% if not over %}<a class="btn btn-primary" href="{{ path('admin_device_new', params) }}">Ajouter une tablette</a>{% endif %}
         </div>
 
         {% if unsold_categories is not empty %}
@@ -34,9 +41,9 @@
         {% if revoked_count > 0 %}
             <p class="revoked-toggle">
                 {% if show_revoked %}
-                    <a href="{{ path('admin_device_index') }}">Masquer les tablettes retirées ({{ revoked_count }})</a>
+                    <a href="{{ path('admin_device_index', params) }}">Masquer les tablettes retirées ({{ revoked_count }})</a>
                 {% else %}
-                    <a href="{{ path('admin_device_index', {retirees: 1}) }}">Afficher les tablettes retirées ({{ revoked_count }})</a>
+                    <a href="{{ path('admin_device_index', params|merge({retirees: 1})) }}">Afficher les tablettes retirées ({{ revoked_count }})</a>
                 {% endif %}
             </p>
         {% endif %}
@@ -77,10 +84,10 @@
                                     {% endif %}
                                 </td>
                                 <td class="actions">
-                                    {% if device.role.value == 'caisse' and state != 'revoked' %}
+                                    {% if device.role.value == 'caisse' and state != 'revoked' and not over %}
                                         <a class="btn btn-small" href="{{ path('admin_device_settings', {id: device.id}) }}">Réglages</a>
                                     {% endif %}
-                                    {% if state in ['waiting', 'code_expired'] %}
+                                    {% if state in ['waiting', 'code_expired'] and not over %}
                                         <form class="inline-form" method="post" action="{{ path('admin_device_regenerate', {id: device.id}) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('device-regenerate-' ~ device.id) }}">
                                             <button type="submit" class="btn btn-small">Nouveau code</button>

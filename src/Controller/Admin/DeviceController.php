@@ -45,7 +45,7 @@ class DeviceController extends AbstractController
     #[Route('', name: 'admin_device_index', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $event = $this->events->findActive();
+        $event = $this->chosenEvent($request);
         $devices = $event ? $this->devices->findForEvent($event) : [];
         $now = new \DateTimeImmutable();
         $states = array_combine(
@@ -60,6 +60,9 @@ class DeviceController extends AbstractController
 
         return $this->render('admin/device/index.html.twig', [
             'event' => $event,
+            'events' => $this->events->findAllByDateDesc(),
+            'over' => null !== $event && $this->isClosed($event),
+            'params' => null !== $event ? self::eventParams($event) : [],
             'devices' => $listed,
             'revoked_count' => \count($revoked),
             'show_revoked' => $showRevoked,
@@ -83,7 +86,7 @@ class DeviceController extends AbstractController
         if (!self::canDelete($device, $this->orders->hasOrdersFromDevice($device))) {
             $this->addFlash('error', \sprintf('La tablette « %s » ne peut pas être supprimée : %s', $device->getName(), self::whyNotDeletable($device)));
 
-            return $this->redirectToRoute('admin_device_index');
+            return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
 
         if ($request->isMethod('POST')) {
@@ -98,11 +101,12 @@ class DeviceController extends AbstractController
             $this->entityManager->flush();
             $this->addFlash('info', \sprintf('La tablette « %s » est supprimée.', $name));
 
-            return $this->redirectToRoute('admin_device_index');
+            return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
 
         return $this->render('admin/device/delete.html.twig', [
             'device' => $device,
+            'params' => self::eventParams($device->getEvent()),
             'state' => $device->getState(new \DateTimeImmutable()),
         ]);
     }
@@ -122,11 +126,16 @@ class DeviceController extends AbstractController
     #[Route('/nouvelle', name: 'admin_device_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
-        $event = $this->events->findActive();
+        $event = $this->chosenEvent($request);
         if (null === $event) {
-            $this->addFlash('error', 'Activez d\'abord un événement : chaque tablette est rattachée à l\'événement actif.');
+            $this->addFlash('error', 'Créez d\'abord un événement : chaque tablette est rattachée à un événement.');
 
             return $this->redirectToRoute('admin_event_index');
+        }
+        if ($this->isClosed($event)) {
+            $this->addFlash('error', \sprintf('« %s » est terminé : une tablette ne peut plus y être ajoutée.', $event->getName()));
+
+            return $this->redirectToRoute('admin_device_index', self::eventParams($event));
         }
 
         // Sans cuisine, seules les caisses ont un écran : le rôle est choisi d'office
@@ -173,6 +182,7 @@ class DeviceController extends AbstractController
 
         return $this->render('admin/device/form.html.twig', [
             'event' => $event,
+            'params' => self::eventParams($event),
             'values' => $values,
             'errors' => $errors,
             'roles' => $roles,
@@ -185,8 +195,8 @@ class DeviceController extends AbstractController
     #[Route('/{id<\d+>}/reglages', name: 'admin_device_settings', methods: ['GET', 'POST'])]
     public function settings(Device $device, Request $request): Response
     {
-        if (DeviceRole::Till !== $device->getRole() || $device->isRevoked() || $device->getEvent() !== $this->events->findActive()) {
-            throw $this->createNotFoundException('Seule une caisse de l\'événement actif, non révoquée, a des réglages.');
+        if (DeviceRole::Till !== $device->getRole() || $device->isRevoked() || $this->isClosed($device->getEvent())) {
+            throw $this->createNotFoundException('Seule une caisse non révoquée, d\'un événement actif ou en préparation, a des réglages.');
         }
 
         // Catégories du menu, et celles que la caisse vend encore alors qu'elles n'y sont plus (renommées)
@@ -212,12 +222,13 @@ class DeviceController extends AbstractController
                 $this->revisions->flushMenu($device->getEvent());
                 $this->addFlash('info', \sprintf('Les réglages de « %s » sont enregistrés. La caisse les applique d\'ici 30 secondes.', $device->getName()));
 
-                return $this->redirectToRoute('admin_device_index');
+                return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
             }
         }
 
         return $this->render('admin/device/settings.html.twig', [
             'device' => $device,
+            'params' => self::eventParams($device->getEvent()),
             'values' => $values,
             'errors' => $errors,
             'categories' => $categories,
@@ -242,7 +253,8 @@ class DeviceController extends AbstractController
             'pair_url' => null !== $code ? $this->generateUrl('app_pair', [], UrlGeneratorInterface::ABSOLUTE_URL).'#code='.$code : null,
             // Calculé par le serveur : l'horloge de l'ordinateur de l'administration peut être fausse
             'remaining_seconds' => null !== $expiresAt ? max(0, $expiresAt->getTimestamp() - $now->getTimestamp()) : 0,
-            'can_regenerate' => !$device->isPaired() && !$device->isRevoked() && $device->getEvent()->isActive(),
+            'can_regenerate' => !$device->isPaired() && !$device->isRevoked() && !$this->isClosed($device->getEvent()),
+            'params' => self::eventParams($device->getEvent()),
         ]);
     }
 
@@ -251,10 +263,10 @@ class DeviceController extends AbstractController
     {
         $this->denyUnlessCsrfValid($request, 'device-regenerate-'.$device->getId());
 
-        if ($device->isPaired() || $device->isRevoked() || !$device->getEvent()->isActive()) {
-            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour une tablette en attente de jumelage de l\'événement actif.');
+        if ($device->isPaired() || $device->isRevoked() || $this->isClosed($device->getEvent())) {
+            $this->addFlash('error', 'Un nouveau code ne peut être créé que pour une tablette en attente de jumelage, d\'un événement actif ou en préparation.');
 
-            return $this->redirectToRoute('admin_device_index');
+            return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
         }
 
         $code = $this->pairing->generateCode($device);
@@ -278,7 +290,29 @@ class DeviceController extends AbstractController
             $this->addFlash('info', \sprintf('La tablette « %s » est révoquée : elle ne peut plus utiliser l\'application.', $device->getName()));
         }
 
-        return $this->redirectToRoute('admin_device_index');
+        return $this->redirectToRoute('admin_device_index', self::eventParams($device->getEvent()));
+    }
+
+    /** Événement de l'adresse (?evenement=12), sinon l'actif, sinon le prochain. */
+    private function chosenEvent(Request $request): ?Event
+    {
+        if (!$request->query->has('evenement')) {
+            return $this->events->findCurrent(new \DateTimeImmutable());
+        }
+
+        return $this->events->findFromQuery($request->query->getString('evenement')) ?? throw $this->createNotFoundException('Événement introuvable.');
+    }
+
+    /** Événement passé et pas actif : ses tablettes ne servent plus. */
+    private function isClosed(Event $event): bool
+    {
+        return !$event->isActive() && $this->pairing->isOver($event, new \DateTimeImmutable());
+    }
+
+    /** @return array<string, int> aucun pour l'événement actif, comme dans le Menu */
+    private static function eventParams(Event $event): array
+    {
+        return $event->isActive() ? [] : ['evenement' => (int) $event->getId()];
     }
 
     /**

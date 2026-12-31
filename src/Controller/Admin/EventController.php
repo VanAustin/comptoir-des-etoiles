@@ -8,6 +8,7 @@ use App\Repository\DeviceRepository;
 use App\Repository\EventRepository;
 use App\Repository\OrderRepository;
 use App\Service\AuditLogger;
+use App\Service\DevicePairing;
 use App\Service\Money;
 use App\Service\Revisions;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,6 +33,7 @@ class EventController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly AuditLogger $auditLogger,
         private readonly Revisions $revisions,
+        private readonly DevicePairing $pairing,
     ) {
     }
 
@@ -104,6 +106,7 @@ class EventController extends AbstractController
             if (!$errors) {
                 $before = self::snapshot($event);
                 $event->setName($name)->setDate($date)->setDepositCents($depositCents)->setParticipationCents($participationCents)->setWithKitchen($values['kitchen'])->setTableService($values['table'])->setRowsPerZone($rowsPerZone);
+                $this->pairing->refreshExpiry($event);
                 $this->auditLogger->log('event.update', 'event:'.$event->getId().' '.$name, $before, self::snapshot($event));
                 // Nom, date, consigne, cuisine et service à table font partie du menu des caisses ;
                 // les zones des livreurs, des tickets de la cuisine
@@ -133,8 +136,8 @@ class EventController extends AbstractController
     }
 
     /**
-     * Activation, confirmée dans la page : activer un autre événement arrête toutes les tablettes
-     * de l'événement actif, et ses commandes encore gardées dans une caisse ne pourraient plus partir.
+     * Activation, confirmée dans la page. Les tablettes déjà jumelées à cet événement s'ouvrent seules ;
+     * celles de l'événement précédent passent en attente, avec leurs commandes pas encore envoyées.
      */
     #[Route('/{id<\d+>}/activer', name: 'admin_event_activate', methods: ['GET', 'POST'])]
     public function activate(Event $event, Request $request): Response
@@ -151,6 +154,7 @@ class EventController extends AbstractController
             return $this->render('admin/event/activate.html.twig', [
                 'event' => $event,
                 'previous' => $previous,
+                'ready_devices' => $this->pairedDeviceCount($event),
                 'paired_devices' => null !== $previous ? $this->pairedDeviceCount($previous) : 0,
                 'order_count' => null !== $previous ? $this->orders->countForEvent($previous) : 0,
             ]);
@@ -167,9 +171,10 @@ class EventController extends AbstractController
             );
         });
 
-        $this->addFlash('info', null !== $previous
-            ? \sprintf('« %s » est maintenant l\'événement actif : seules ses tablettes fonctionnent. Celles de « %s » sont arrêtées.', $event->getName(), $previous->getName())
-            : \sprintf('« %s » est maintenant l\'événement actif : seules ses tablettes fonctionnent (rubrique Tablettes).', $event->getName()));
+        $ready = $this->pairedDeviceCount($event);
+        $this->addFlash('info', \sprintf('« %s » est maintenant l\'événement actif. ', $event->getName())
+            .(0 === $ready ? 'Aucune tablette n\'y est encore jumelée (rubrique Tablettes).' : \sprintf('%s en 15 secondes environ.', 1 === $ready ? 'Sa tablette s\'ouvre toute seule' : \sprintf('Ses %d tablettes s\'ouvrent toutes seules', $ready)))
+            .(null !== $previous ? \sprintf(' Celles de « %s » sont en attente.', $previous->getName()) : ''));
 
         return $this->redirectToRoute('admin_event_index');
     }

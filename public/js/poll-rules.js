@@ -12,6 +12,8 @@ export const INTERVALS = {
   live: { normal: 3000, fast: 2000 },
   tracking: { normal: 10000 },
   menu: { normal: 30000 },
+  // Poste préparé à l'avance : l'événement est-il activé ?
+  waiting: { normal: 15000 },
 };
 export const FAST_WINDOW_MS = 30000;
 /** Après une erreur ou sans réseau : 3 s, 6 s, 12 s, puis 30 s au plus. */
