@@ -192,6 +192,74 @@ class ReadinessControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(405);
     }
 
+    /** Chaque point rouge mène à la page qui le corrige, pas à une liste où chercher. */
+    public function testEachProblemLeadsToTheExactPage(): void
+    {
+        $event = '/admin/evenements/'.$this->event->getId();
+        $till = $this->find(Device::class, 'Caisse buvette');
+        $pass = $this->find(Device::class, 'Passe');
+        self::assertSame([], $this->links());
+
+        $till->setTokenHash(null);
+        self::assertSame(['/admin/postes/'.$till->getId().'/code'], $this->links());
+        $till->setTokenHash('x')->setExpiresAt($this->now->modify('-1 minute'));
+        self::assertSame([$event.'/modifier#date'], $this->links());
+        $till->setExpiresAt(null)->setLastSeenAt(null);
+        self::assertSame(['/admin/postes#poste-'.$till->getId()], $this->links());
+        $till->setLastSeenAt($this->now);
+
+        $this->event->setParticipationCents(500);
+        self::assertSame(['/admin/postes/'.$till->getId().'/reglages'], $this->links(), 'une seule caisse : la sienne');
+        $this->event->setParticipationCents(0);
+        $this->find(Product::class, 'Crêpe')->setHasDeposit(true);
+        self::assertSame([$event.'/modifier#deposit'], $this->links());
+        $this->find(Product::class, 'Crêpe')->setHasDeposit(false);
+
+        $pass->setRevokedAt($this->now);
+        self::assertSame(['/admin/postes/nouveau?type=passe'], $this->links());
+        $pass->setRevokedAt(null);
+
+        $this->event->setDate(new \DateTimeImmutable('2027-02-26'));
+        self::assertSame([$event.'/modifier#date'], $this->links());
+        $tonight = self::createEvent('Le bon', '2027-02-27', active: false);
+        self::assertSame(['/admin/evenements/'.$tonight->getId().'/activer'], $this->links(), 'l\'événement du jour existe : l\'activer');
+    }
+
+    /** Un seul bouton principal : préparer d'abord, activer le jour J, puis suivre. */
+    public function testNextThingToDo(): void
+    {
+        self::assertNull($this->check()['next']);
+        $this->event->setActive(false);
+        $this->find(Device::class, 'Passe')->setLastSeenAt(null);
+        self::assertSame('admin_event_activate', $this->check()['next']['route'] ?? null, 'le jour J, activer d\'abord');
+
+        $this->now = $this->now->modify('-3 days');
+        $this->find(Device::class, 'Caisse buvette')->setLastSeenAt($this->now);
+        self::assertSame('Passe', $this->check()['next']['title'] ?? null, 'avant, préparer d\'abord');
+        $this->find(Device::class, 'Passe')->setLastSeenAt($this->now);
+        self::assertSame(['Événement activé'], $this->problems());
+        self::assertNull($this->check()['next'], 'rien d\'autre à faire avant le jour J');
+    }
+
+    /** Avec la date réelle : activer mène ici, un seul bouton principal, aucun lien mort. */
+    public function testOnTheDayActivationLeadsHere(): void
+    {
+        $tonight = self::createEvent('Ce soir', (new \DateTimeImmutable('-6 hours', new \DateTimeZone('Europe/Paris')))->format('Y-m-d'), active: false);
+        $this->login();
+        $this->client->request('GET', '/admin/evenements/'.$tonight->getId().'/activer');
+        $this->client->submitForm('Activer « Ce soir »');
+        self::assertResponseRedirects('/admin/pret?evenement='.$tonight->getId());
+
+        $crawler = $this->client->followRedirect();
+        self::assertCount(1, $crawler->filterXPath('//main//a[contains(@class, "btn-primary")]'));
+        $links = $crawler->filterXPath('//li[contains(@class, "to-fix")]//a')->each(static fn ($n): string => (string) $n->attr('href'));
+        self::assertNotEmpty($links);
+        foreach ($links as $link) {
+            $this->client->request('GET', $link);
+            self::assertResponseIsSuccessful($link);
+        }
+    }
+
     public function testLinkedFromTheAdministrationHome(): void
     {
         $this->login();
@@ -200,12 +268,21 @@ class ReadinessControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filterXPath('//main//a[@href="/admin/pret?evenement='.$this->event->getId().'"]'));
     }
 
-    /** @return array{event: Event|null, sections: array<string, list<array{ok: bool, title: string, detail: string, route: string|null, params: array<string, int>, action: string|null}>>, problems: int} */
+    /** @return array{event: Event|null, sections: array<string, list<array{ok: bool, title: string, detail: string, route: string|null, params: array<string, int|string>, action: string|null}>>, problems: int, next: array<string, mixed>|null} */
     private function check(): array
     {
         self::entityManager()->flush();
 
         return self::getContainer()->get(Readiness::class)->check($this->now);
+    }
+
+    /** @return list<string> adresse de chaque point à régler */
+    private function links(): array
+    {
+        $router = self::getContainer()->get('router');
+        $toFix = array_filter(array_merge(...array_values($this->check()['sections'])), static fn (array $c): bool => !$c['ok']);
+
+        return array_values(array_map(static fn (array $c): string => $router->generate((string) $c['route'], $c['params']), $toFix));
     }
 
     /** @return list<string> titres des points à régler */

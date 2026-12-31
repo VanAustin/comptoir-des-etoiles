@@ -11,6 +11,7 @@ use App\Service\AuditLogger;
 use App\Service\DevicePairing;
 use App\Service\EventSteps;
 use App\Service\Money;
+use App\Service\Readiness;
 use App\Service\Revisions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,6 +37,7 @@ class EventController extends AbstractController
         private readonly Revisions $revisions,
         private readonly DevicePairing $pairing,
         private readonly EventSteps $steps,
+        private readonly Readiness $readiness,
     ) {
     }
 
@@ -181,7 +183,10 @@ class EventController extends AbstractController
             .(0 === $ready ? 'Aucune tablette n\'y est encore jumelée (rubrique Postes).' : \sprintf('%s en 15 secondes environ.', 1 === $ready ? 'Sa tablette s\'ouvre toute seule' : \sprintf('Ses %d tablettes s\'ouvrent toutes seules', $ready)))
             .(null !== $previous ? \sprintf(' Celles de « %s » sont en attente.', $previous->getName()) : ''));
 
-        return $this->redirectToHome($event);
+        // Le jour J, la suite est de vérifier les postes
+        return $this->readiness->isToday($event, new \DateTimeImmutable())
+            ? $this->redirectToRoute('admin_readiness', ['evenement' => $event->getId()])
+            : $this->redirectToHome($event);
     }
 
     /** Accueil de l'administration, sur cet événement : la suite s'y trouve. */

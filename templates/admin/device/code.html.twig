@@ -31,14 +31,14 @@
         {% elseif code %}
             <p class="alert alert-info">Ce code a expiré : il ne fonctionne plus. Créez-en un nouveau.</p>
         {% else %}
-            <p class="alert alert-info">Ce code n'est plus affiché, pour qu'il ne reste pas visible à l'écran. Si la tablette n'est pas encore jumelée, créez un nouveau code.</p>
+            <p class="alert alert-info">{{ can_regenerate ? 'Créez un code, puis scannez-le avec la tablette.' : (device.isPaired ? 'Cette tablette est déjà jumelée.' : 'Ce poste ne peut plus être jumelé.') }}</p>
         {% endif %}
 
         <div class="pairing-actions">
             {% if can_regenerate %}
                 <form method="post" action="{{ path('admin_device_regenerate', {id: device.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('device-regenerate-' ~ device.id) }}">
-                    <button type="submit" class="btn">Nouveau code</button>
+                    <button type="submit" class="btn{{ code and remaining_seconds > 0 ? '' : ' btn-primary' }}">Nouveau code</button>
                 </form>
             {% endif %}
             <a class="btn" href="{{ path('admin_device_index', params) }}">Revenir aux postes</a>

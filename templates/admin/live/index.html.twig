@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block javascripts %}
+    {{ parent() }}
     {% if event %}
         <script type="module" src="{{ app.request.basePath }}/js/live.js"></script>
     {% endif %}
@@ -17,6 +18,7 @@
   fait avancer une commande ; l'annulation se fait dans le Carnet de bord.
 #}
 {% block body %}
+    <p><a href="{{ path('app_admin', event ? {evenement: event.id} : {}) }}">← {{ event ? 'Retour à l\'événement' : 'Retour à l\'accueil' }}</a></p>
     <div class="section-head">
         <div>
             <h1>En direct</h1>
@@ -27,7 +29,7 @@
     </div>
 
     {% if not event %}
-        <p class="card empty">Aucun événement actif : activez l'événement du jour dans <a href="{{ path('admin_event_index') }}">Événements</a>.</p>
+        <p class="card empty">Aucun événement actif : activez celui du jour depuis <a href="{{ path('app_admin') }}">l'accueil</a>, étape 4.</p>
     {% else %}
         <section class="live" id="live" data-url="{{ path('admin_live_orders') }}">
             <noscript><p class="alert alert-error">Cette page a besoin de JavaScript. Ouvrez-la dans Chrome.</p></noscript>

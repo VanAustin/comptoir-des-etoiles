@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
 
-/** « Mon compte » : la personne connectée, sans rapport avec l'événement. Pour l'instant, son mot de passe. */
+/** « Mon profil » : la personne connectée, sans rapport avec l'événement. Pour l'instant, son mot de passe. */
 #[IsGranted('ROLE_ADMIN')]
 class AccountController extends AbstractController
 {

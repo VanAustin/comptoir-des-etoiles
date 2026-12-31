@@ -147,8 +147,25 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 .tile[aria-disabled="true"] { opacity: .6; }
 
 /* Accueil de l'administration : l'événement en 5 étapes */
-.site-header nav > a:not(.btn) { display: inline-flex; align-items: center; min-height: 48px; }
-.site-header nav > a { gap: 5px; }
+/* Poste désigné par « Prêt pour ce soir ? » (#poste-12) */
+tr:target { outline: 3px solid var(--renard); outline-offset: -3px; }
+
+/* Menu « Profil » : la personne connectée, ses modifications, la déconnexion */
+.icon.ui-icon-user { -webkit-mask-image: url(../img/ui/user.svg); mask-image: url(../img/ui/user.svg); }
+.profile { position: relative; }
+.profile summary { list-style: none; }
+.profile summary::-webkit-details-marker { display: none; }
+.profile summary .icon { font-size: 20px; }
+.profile[open] summary { background: var(--nuage); }
+.profile-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 250px; max-width: calc(100vw - 32px);
+  display: flex; flex-direction: column; gap: 8px; padding: 14px;
+  background: var(--surface); border: 1px solid var(--kraft); border-radius: var(--rayon);
+}
+.profile-menu p { margin: 0 0 2px; font-size: 14px; color: var(--encre-douce); overflow-wrap: anywhere; }
+.profile-menu .who { font-size: inherit; color: var(--encre); }
+.profile-menu form { margin: 0; }
+.profile-menu .btn { width: 100%; }
 .account-title { margin-bottom: 16px; }
 .home-head { margin-bottom: 28px; }
 .home-status { margin: 0 0 4px; font-weight: 700; color: var(--renard-texte); }
@@ -390,6 +407,8 @@ fieldset.members-box legend { padding: 0 6px; }
   .brand img { width: 32px; height: 32px; }
   .site-header nav { margin-left: 0; width: 100%; }
   .site-header nav .active-event { flex-basis: 100%; }
+  /* À droite, pour que son menu tienne dans l'écran */
+  .site-header nav .profile { margin-left: auto; }
 
   .stack-table thead { display: none; }
   .stack-table, .stack-table tbody, .stack-table td { display: block; width: 100%; }
