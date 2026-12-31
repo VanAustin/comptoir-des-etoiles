@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, nextStep, project, queueAfterUndo, returnStep, tableRank, undoStep } from "../../public/js/pass-rules.js";
+import { extraOrderLabel, groupByTable, isDoubleTap, isStale, isTemporary, linesSummary, nextStep, project, queueAfterUndo, returnStep, tableRank, undoStep } from "../../public/js/pass-rules.js";
 
 const at = Date.parse("2027-02-27T19:00:00Z");
 const order = (uuid, status, minutes, extra = {}) => ({
@@ -118,4 +118,14 @@ test("une lecture commencée avant la fin d'un envoi est écartée", () => {
   assert.equal(isStale(1500, 1500), true);
   assert.equal(isStale(1501, 1500), false);
   assert.equal(isStale(0, -Infinity), false);
+});
+
+test("articles sur une ligne, composition des formules comprise", () => {
+  assert.equal(linesSummary([
+    { label: "Formule Duo", quantity: 1, components: [{ label: "Crêpe", quantity: 2 }, { label: "Cidre", quantity: 1 }] },
+    { label: "Frites", quantity: 2, components: [] },
+  ]), "1 × Formule Duo (2 × Crêpe, 1 × Cidre), 2 × Frites");
+  // Articles du comptoir : envoyés sans composition
+  assert.equal(linesSummary([{ label: "Café", quantity: 3 }]), "3 × Café");
+  assert.equal(linesSummary([]), "");
 });
