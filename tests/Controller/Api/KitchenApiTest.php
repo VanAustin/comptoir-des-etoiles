@@ -351,7 +351,6 @@ class KitchenApiTest extends WebTestCase
         self::assertSame([$justLeft->getUuid()], array_column($recent, 'uuid'));
         self::assertSame('served', $recent[0]['status']);
         self::assertArrayHasKey('tableNumber', $recent[0]);
-        self::assertArrayHasKey('zone', $recent[0]);
     }
 
     public function testOrderBackAtThePassIsAnnouncedAgainAndTraced(): void

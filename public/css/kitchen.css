@@ -45,9 +45,6 @@ main.kitchen { padding-block: 20px; }
 .left-number { min-width: 72px; font: 800 26px/1 var(--f-titre); }
 .left-time { color: var(--encre-douce); font-weight: 700; margin-right: auto; }
 .left-row .tag { padding: 4px 10px; border: 1px solid var(--kraft); border-radius: var(--rayon-bouton); font: 800 20px/1.1 var(--f-titre); color: var(--encre); }
-.left-row .tag-zone.zone-1 { background: var(--zone-1); border-color: var(--zone-1); color: var(--zone-encre); }
-.left-row .tag-zone.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
-.left-row .tag-zone.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
 /* Articles sous la ligne, sur toute la largeur : le bouton garde sa place */
 .left-lines { flex-basis: 100%; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
 .left-more { font-size: 15px; color: var(--encre-douce); }
@@ -67,13 +64,9 @@ main.kitchen { padding-block: 20px; }
 .tk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .tk-head .n { font: 800 34px/1 var(--f-titre); }
 .tk-head .t { color: var(--encre-douce); font-weight: 700; }
-/* Service à table : table aussi grande que le numéro, et zone du livreur (couleur et libellé écrit) */
+/* Service à table : table aussi grande que le numéro */
 .tk-delivery { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 10px; border-radius: var(--rayon-bouton); background: var(--nuage); color: var(--encre); border: 1px solid var(--kraft); }
 .tk-delivery .tk-table { font: 800 34px/1 var(--f-titre); }
-.tk-delivery .tk-zone { font: 800 20px/1 var(--f-titre); }
-.tk-delivery.zone-1 { background: var(--zone-1); border-color: var(--zone-1); color: var(--zone-encre); }
-.tk-delivery.zone-2 { background: var(--zone-2); border-color: var(--zone-2); color: var(--zone-encre); }
-.tk-delivery.zone-3 { background: var(--zone-3); border-color: var(--zone-3); color: var(--zone-encre); }
 .tk-head .t.late { color: var(--erreur); }
 
 .ticket .pill { align-self: flex-start; font-size: 14px; }
