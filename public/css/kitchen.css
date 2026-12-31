@@ -29,7 +29,8 @@ main.kitchen { padding-block: 20px; }
 .kitchen-col h2 { margin-bottom: 14px; }
 .kitchen-todo h2 { color: var(--or-texte); }
 .kitchen-announced h2 { color: var(--sauge-texte); }
-@media (max-width: 900px) {
+/* Petite tablette en paysage : deux colonnes quand même */
+@media (max-width: 700px), (max-width: 900px) and (orientation: portrait) {
   .kitchen-columns { grid-template-columns: 1fr; }
 }
 

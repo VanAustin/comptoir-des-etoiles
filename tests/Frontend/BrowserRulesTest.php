@@ -62,6 +62,48 @@ class BrowserRulesTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/["`\'] (prep|ready|served)["`\']/', $content, 'Ancienne classe d\'état ajoutée à une ligne');
     }
 
+    /**
+     * Écrans de service : le clavier tactile ne s'ouvre que si l'on touche un champ. Chaque focus()
+     * est listé ici avec sa cible, toujours un bouton. Exceptions : le code de jumelage, seule action
+     * de sa page, et le mot de passe de l'administration.
+     */
+    public function testServiceScreensNeverFocusAnInputByThemselves(): void
+    {
+        $root = \dirname(__DIR__, 2);
+        $allowed = [
+            'kitchen.js' => ['$("kitchen-soldout")'],
+            'sold-out-panel.js' => ['this.list.querySelector(`[data-product="${focused}"]`)?'],
+            'till.js' => ['$("track-close")', '$("table-ok")', '$("done-next")'],
+            'pair.js' => ['codeInput', 'document.getElementById("unpair-cancel")', 'unpairButton'],
+            'password-toggle.js' => ['input'],
+        ];
+
+        $found = [];
+        foreach (self::scripts() as [$path]) {
+            preg_match_all('/(\S+)\.focus\(/', (string) file_get_contents($path), $matches);
+            if ([] !== $matches[1] && !str_contains($path, '/vendor/')) {
+                $found[basename($path)] = $matches[1];
+            }
+        }
+        ksort($found);
+        ksort($allowed);
+        self::assertSame($allowed, $found, 'Nouveau focus() : vérifiez que sa cible est un bouton, puis ajoutez-le ici');
+
+        // Les cibles autorisées des écrans de service sont bien des boutons
+        foreach (['till' => ['track-close', 'table-ok', 'done-next'], 'kitchen' => ['kitchen-soldout']] as $screen => $ids) {
+            $html = (string) file_get_contents($root.'/templates/'.$screen.'.html.twig');
+            foreach ($ids as $id) {
+                self::assertMatchesRegularExpression('/<button\b[^>]*\bid="'.$id.'"/', $html, $id.' doit être un bouton');
+            }
+        }
+
+        foreach (self::templates() as $name => [$path]) {
+            if ('templates/security/login.html.twig' !== $name) {
+                self::assertDoesNotMatchRegularExpression('/\sautofocus\b/', (string) file_get_contents($path), 'autofocus interdit : '.$name);
+            }
+        }
+    }
+
     /** @return iterable<string, array{string}> */
     private static function files(string $directory, string $extension): iterable
     {

@@ -321,6 +321,7 @@ Règles :
 - Un seul bouton principal (fond Renard) par écran.
 - Chaque état a une couleur **et** un libellé écrit.
 - Zones tactiles d'au moins 48 px, boutons d'au moins 52 px de haut.
+- Écrans de service : jamais de focus automatique sur un champ de saisie (le clavier tactile s'ouvrirait), seulement sur un bouton ; exception : le code de jumelage. `BrowserRulesTest` liste chaque `focus()`.
 - Sur les écrans de service, l'icône des réglages de la tablette, en haut à droite (`templates/_tablet_settings.html.twig`, vers le jumelage), se maintient 2 secondes, au doigt ou au clavier : un appui accidentel ferait perdre la commande en cours. La page de jumelage affiche la tablette, « Continuer », et « Annuler le jumelage de cette tablette », confirmé dans la page avec ce que la tablette ne pourra plus faire (`unpairWarning`, « Cette tablette ne pourra plus encaisser tant qu'on ne l'aura pas jumelée à nouveau. »), refusé tant que des commandes attendent d'être envoyées.
 - Contraste d'au moins 4,5:1 pour tout texte.
 - Aucun texte sous 13 px ; prix et totaux en police Mono.
