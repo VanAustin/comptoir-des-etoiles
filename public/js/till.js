@@ -138,8 +138,8 @@ const tracking = new TillTracking({
   lane,
   onOpen: () => {
     if (openPanel("track")) {
-      // Sur téléphone, le clavier cacherait la moitié de la liste : pas de curseur d'office
-      if (!PHONE.matches) $("track-search").focus();
+      // Jamais le champ de recherche : le clavier tactile cacherait la moitié de la liste
+      $("track-close").focus({ preventScroll: true });
     }
   },
   onClose: closePanel,
