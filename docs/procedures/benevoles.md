@@ -2,52 +2,52 @@
 
 Adresse du site : ______________________________ Responsable : ______________________
 
-Les tablettes passent par le **partage de connexion d'un téléphone**. Un second téléphone est prêt en secours. Pour un stand sans cuisine (stand de Noël), seules les caisses servent : ignorez ce qui concerne la cuisine et l'écran Arrivées. L'écran Arrivées est **optionnel** : sans lui, la cuisine appelle les numéros à voix haute à la passe.
+## Qui fait quoi
 
-**Qui fait quoi** : la **caisse** encaisse et donne le numéro au client, elle ne touche plus à la commande (son bouton « Mes commandes » sert seulement à répondre : « où en est ma B12 ? »). Boisson avec consigne : « + » sur « Verres rapportés » pour chaque verre que les clients rapportent (pas de consigne ; les verres en trop sont rendus comme « Retour de consigne »). Membre de l'APE avec un tampon sur la main : « Offert · membre APE » au paiement (fiche [Membres APE](membres.md)) ; pas de tampon, pas d'offert. Les boissons et autres articles hors cuisine restent dans « À remettre au comptoir » : touchez **« Donné »** quand le client les a (sur un petit écran, bouton « À remettre » en haut ; erreur : « Annuler » pendant 5 secondes). La **passe** (tablette Cuisine) est la seule à faire avancer une commande : « Annoncée » quand elle l'a lue aux cuisiniers, puis « Remise au client » au comptoir ou « Partie » quand le plateau part à table (fiche [Passe](passe.md)). Le **livreur** n'a aucun appareil : s'il ne trouve pas la table, il rapporte le plateau à la passe (fiche [Livreur](livreur.md)).
+- **Caisse** : encaisse et donne le numéro au client. Elle remet tout de suite les boissons, puis touche **« Donné »** (erreur : « Annuler » pendant 5 secondes). Un client demande où en est sa commande : « Mes commandes ».
+- **Passe** (la cuisine) : la seule à faire avancer une commande (fiche [Passe](passe.md)).
+- **Livreur** : prend le plateau prêt à la passe et l'apporte à la table (fiche [Livreur](livreur.md)).
 
-## 1. Le téléphone, avant d'allumer les tablettes
+Un stand sans cuisine n'a que des caisses : tout est remis au comptoir.
 
-1. **Branchez-le sur secteur**, avec son chargeur. Posez-le en hauteur, près des caisses, loin des murs épais.
-2. Activez le **partage de connexion** : Paramètres, puis « Point d'accès mobile » ou « Partage de connexion » (sur iPhone : « Autoriser d'autres utilisateurs »).
-3. Désactivez l'**économie d'énergie**, et l'**arrêt automatique du point d'accès** s'il est proposé. Mettez la **mise en veille de l'écran** sur la durée la plus longue.
-4. Ne vous servez pas de ce téléphone pendant le service.
-5. Le **second téléphone** est chargé. Pendant l'installation, reliez chaque tablette une fois à son partage, puis éteignez-le : les tablettes s'en souviendront.
+**À la caisse** :
 
-## 2. Allumer et jumeler les tablettes
+- **Le client rapporte des verres** : « + » sur « Verres rapportés », une fois par verre. Sans rien acheter : « Retour de consigne ».
+- **Service à table** : « Table », puis le numéro du chevalet.
+- **Membre de l'APE** : un tampon sur la main, « Offert · membre APE » au paiement. Pas de tampon, pas d'offert (fiche [Membres APE](membres.md)).
+- **Un article manque** : « Épuisés », en haut, puis l'article.
+- **Une erreur** : ne réencaissez pas par-dessus, appelez le ou la responsable.
 
-1. Allumez chaque tablette. Branchez la cuisine (et l'écran Arrivées, s'il y en a un) sur secteur. Sur les caisses, mettez la mise en veille de l'écran sur 10 minutes ou plus.
-2. Dans ses paramètres Wi-Fi, reliez la tablette au partage du téléphone.
-3. Ouvrez l'icône **« Comptoir »** : l'écran de la tablette s'ouvre (Caisse, Cuisine ou Arrivées). C'est tout.
-4. Si la tablette demande un **jumelage** (la relier à l'événement), demandez-le au ou à la responsable : il ou elle vous montre un **QR code** sur son écran. Ouvrez l'appareil photo de la tablette, visez le QR code et touchez le lien qui s'affiche : la tablette se jumelle seule dans Chrome. Sinon, tapez le code de 8 caractères (valable 10 minutes), puis touchez « Jumeler cette tablette » : son écran s'ouvre tout seul. Sans icône : ouvrez l'adresse du site dans Chrome. Sur iPhone, tapez toujours le code dans l'icône « Comptoir ».
-5. Sur la cuisine, touchez le bouton du son jusqu'à lire **« Son activé »**.
-6. Un bandeau « Nouvelle version » apparaît ? Touchez « Recharger » **entre deux commandes**.
-7. Ne maintenez pas l'icône des réglages (roue dentée, en haut à droite) sans l'accord du ou de la responsable.
+## 1. Le téléphone qui donne le réseau
 
-## 3. Passer sur le second téléphone
+1. **Branchez-le sur secteur**, en hauteur, près des caisses. Ne vous en servez pas pendant le service.
+2. Activez le **partage de connexion** (« Point d'accès mobile » ; sur iPhone : « Autoriser d'autres utilisateurs »).
+3. Désactivez l'**économie d'énergie** et l'**arrêt automatique du point d'accès**.
+4. Reliez une fois chaque tablette au **second téléphone** aussi, puis éteignez son partage : elles s'en souviendront.
 
-Quand le premier n'a plus de réseau, plus de batterie ou chauffe trop :
+## 2. Allumer les tablettes
 
-1. Activez le partage du **second** téléphone.
-2. Désactivez celui du **premier**.
-3. Les tablettes passent seules sur le second téléphone en moins d'une minute. Sinon, sur chaque tablette : paramètres Wi-Fi, choisissez le réseau du second téléphone.
+1. Allumez la tablette et reliez-la au partage du téléphone. Branchez la passe sur secteur. Sur les caisses, réglez la mise en veille sur 10 minutes ou plus.
+2. Ouvrez l'icône **« Comptoir »** : l'écran du poste s'ouvre. C'est tout.
+3. L'écran affiche **« prête »** : tout va bien, il s'ouvrira tout seul à l'ouverture.
+4. L'écran demande un **code** : appelez le ou la responsable. Visez son **QR code** avec l'appareil photo de la tablette et touchez le lien.
+5. À la passe, touchez le bouton du son jusqu'à lire **« Son activé »**.
 
-Aucune commande n'est perdue pendant ce temps : la caisse les garde.
+« Nouvelle version » : touchez « Recharger » **entre deux commandes**. Ne touchez pas à la roue dentée, en haut à droite.
 
-## 4. Si le réseau tombe
+## 3. Si le réseau tombe
 
-**La caisse continue d'encaisser.** Une bande rouge « Pas de connexion au serveur… » s'affiche : c'est normal.
+**La caisse continue d'encaisser.** Une bande rouge « Pas de connexion au serveur… » s'affiche : c'est normal, les commandes sont gardées.
 
-- **Caisse** : donnez son numéro au client comme d'habitude. Pour chaque commande avec des plats, écrivez un **ticket papier** (numéro, table s'il y en a une, plats, remarque) et portez-le en cuisine.
-- **Cuisine** : préparez à partir des tickets papier, et **annoncez les numéros à voix haute**.
-- **Arrivées** (s'il y en a un) : ne vous y fiez plus jusqu'au retour du réseau.
+- **Caisse** : donnez le numéro comme d'habitude. Pour chaque commande avec des plats, portez un **ticket papier** en cuisine : numéro, table, plats, remarque.
+- **Passe** : préparez à partir des tickets papier et **appelez les numéros à voix haute**.
 - **Jamais** : effacer les données de Chrome, désinstaller l'application, changer la tablette d'une caisse. Les commandes gardées seraient perdues.
 
-Au retour du réseau, tout repart seul. À la passe, faites avancer les commandes déjà servies sur papier : « Annoncée », puis « Remise au client » (« Partie » pour une commande à table). Une commande « À vérifier » sur une caisse : appelez le ou la responsable. Détail : fiche [Coupure réseau](coupure-reseau.md).
+**Changer de téléphone** : activez le partage du second, coupez celui du premier. Les tablettes suivent en moins d'une minute ; sinon, choisissez le réseau dans leurs paramètres Wi-Fi.
 
-## 5. En fin de soirée
+Au retour du réseau, tout repart seul. La passe fait alors avancer les commandes déjà servies. Une commande **« À vérifier »** sur une caisse : appelez le ou la responsable (fiche [Coupure réseau](coupure-reseau.md)).
 
-1. Sur chaque caisse, l'en-tête ne doit plus afficher « en attente d'envoi ». Sinon, laissez-la allumée et connectée jusqu'à ce que ce message disparaisse.
-2. Le ou la responsable, connecté(e) à l'administration : **Carnet de bord**, puis, après « Exporter pour Excel », les trois boutons **Commandes**, **Détail des lignes** et **Bilan par article**. Les fichiers arrivent dans « Téléchargements » : gardez-les.
-3. Comptez les caisses avec la fiche [Clôture](cloture.md).
-4. Éteignez les tablettes, puis le partage de connexion du téléphone.
+## 4. En fin de service
+
+1. Sur chaque caisse, l'en-tête ne doit plus afficher « en attente d'envoi » ni « À vérifier ». Sinon, laissez-la allumée et connectée, et prévenez le ou la responsable.
+2. N'éteignez les tablettes et le téléphone qu'avec son accord : le comptage des caisses passe d'abord (fiche [Clôture](cloture.md)).

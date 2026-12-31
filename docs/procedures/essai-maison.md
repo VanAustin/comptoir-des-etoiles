@@ -8,7 +8,7 @@ Imprimez la fiche et notez, pour chaque scénario, ce que vous observez, même s
 
 - [ ] Le téléphone partage sa connexion. La tablette caisse et l'appareil cuisine y sont connectés.
 - [ ] Dans l'administration, un événement **« Essai maison »** est créé et activé, **avec cuisine**, avec quelques articles (au moins un qui passe en cuisine, une boisson). Les ventes de l'essai restent dans cet événement, à part des vrais.
-- [ ] Une tablette **caisse** et une tablette **cuisine** sont jumelées à cet événement (fiche [Jour J](jour-j.md), étape 4).
+- [ ] Une tablette **caisse** et une tablette **cuisine** sont jumelées à cet événement (fiche [Installer les postes](postes.md)).
 - [ ] Sur la caisse, l'en-tête n'affiche rien « en attente d'envoi ».
 - [ ] Noté avant de commencer : le nombre de commandes et le chiffre d'affaires du **Carnet de bord** pour « Essai maison » : ______ commandes, ______ €.
 

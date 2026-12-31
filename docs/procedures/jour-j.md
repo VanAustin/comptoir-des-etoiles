@@ -1,50 +1,88 @@
 # Jour J
 
+Pour le ou la responsable. L'accueil de l'administration présente l'événement en **5 étapes**, et celle marquée **« À faire maintenant »** indique la suite. Cette fiche suit le même ordre.
+
+L'accueil montre un autre événement ? En haut : **« Changer d'événement »**.
+
+## Dans les jours qui précèdent
+
+### Étape 1 · L'événement
+
+**Modifier**, ou « Préparer un autre événement » s'il n'existe pas encore :
+
+- la **date** ;
+- **Consigne par écocup** : laissez vide s'il n'y en a pas ;
+- **Participation APE par personne** (Carnaval : 5 €) : laissez vide s'il n'y en a pas ;
+- **Avec cuisine** : décochez pour un stand où tout est remis au comptoir. **Ne se modifie plus après la première commande** ;
+- **Service à table** (Loto) : la caisse demande le numéro de table, un bénévole apporte les plats.
+
+Avec le service à table, imprimez les **Chevalets de table** (bouton de l'étape 1) : nombre de rangées et de tables, papier A4, échelle 100 %. Coupez chaque feuille en deux, pliez sur les pointillés, et posez chaque chevalet sur sa table (304 : rangée 3, table 4).
+
+### Étape 2 · Le menu
+
+- **« Reprendre un ancien menu »** copie les articles, prix, stocks et formules d'un autre événement, jamais ses commandes. (Si le menu a déjà des articles : page Menu, « Reprendre le menu d'un autre événement ».)
+- Vérifiez ensuite les prix, les stocks de départ, « Passe par la passe » (plats préparés en cuisine), « avec consigne » (boissons en écocup) et les formules. Vérifiez aussi qu'aucun article n'est resté « Épuisé » après un essai.
+- Les stocks sont approximatifs : ils ne bloquent jamais une vente.
+- Décochez « Vendu seul » pour un article qui ne se vend que dans une formule.
+- Loto : mettez les cartons dans leur propre catégorie, « Cartons du loto ».
+
+### Étape 3 · Les postes
+
+Suivez la fiche [Installer les postes](postes.md). Une tablette jumelée à l'avance affiche « prête » et ne peut rien encaisser avant l'activation.
+
 ## La veille
 
-1. **Serveur** : vérifications de la veille et sauvegarde rapatriée sur votre ordinateur (`docs/hebergement.md`, étapes 5.9 et 5.10). Celles d'une semaine avant (5.1 à 5.8) sont déjà faites.
+1. **Serveur** : vérifications et sauvegarde copiée sur votre ordinateur (`docs/hebergement.md`, étapes 5.9 et 5.10). Celles d'une semaine avant (5.1 à 5.8) sont déjà faites.
+2. Vérifiez que vous pouvez vous connecter à l'administration. Mot de passe oublié : fiche [Incidents](incidents.md).
+3. Ouvrez **« Prêt pour ce soir ? »** (étape 4) et réglez ce qui peut l'être. L'activation reste « À régler » : c'est normal, elle se fait demain.
+4. Chargez les tablettes et les téléphones qui partagent la 4G. Préparez rallonges et chargeurs, un carnet et un stylo par caisse.
+5. Imprimez les fiches : [Bénévoles](benevoles.md) (écrivez-y l'adresse du site et votre nom), [Passe](passe.md) pour la cuisine, [Coupure réseau](coupure-reseau.md) pour chaque poste ; [Livreur](livreur.md) avec le service à table ; [Membres APE](membres.md) avec une participation, plus la feuille Participations, le tampon et son encre.
 
-2. Dans l'administration, **Événements** : l'événement du jour existe, avec la bonne date, le montant de la consigne (champ vide s'il n'y en a pas) et la case **Avec cuisine** (décochée pour un stand sans préparation, comme le stand de Noël : toutes les commandes sont servies au comptoir et seules les tablettes caisse fonctionnent). Cette case ne se modifie plus après la première commande. Pour le Loto, cochez aussi **Service à table** (seulement avec cuisine) : les caisses proposent alors un numéro de table, et les plats sont apportés aux tables par un bénévole. Imprimez les chevalets numérotés des tables : administration, **Chevalets de table**, nombre de rangées et de tables par rangée, puis « Imprimer les chevalets » (papier A4, mise à l'échelle 100 %). Coupez chaque feuille en deux, pliez chaque moitié sur les pointillés, et posez sur chaque table le chevalet de son numéro (304 : rangée 3, table 4). Activez-le **le jour J, avant d'ouvrir**, avec **Activer**, puis confirmez dans la page : un seul événement est actif à la fois. Les tablettes déjà jumelées à cet événement s'ouvrent toutes seules en 15 secondes environ (sur l'écran Arrivées, touchez ensuite « Démarrer l'écran ») ; celles d'un autre événement (la répétition, par exemple) passent à l'écran d'attente. **Avant d'activer**, aucune caisse de l'événement précédent ne doit garder de commande « en attente d'envoi » ni « À vérifier » : après l'activation, elles resteraient bloquées dans la tablette (fiche [Clôture](cloture.md), étape 1).
-3. **Menu** : il peut se préparer plusieurs jours à l'avance, sans activer l'événement : en haut de la page Menu, choisissez l'événement dans « Menu de » (« En préparation · pas encore actif » : les tablettes ne voient rien). Pour repartir d'un menu déjà fait, touchez « Reprendre le menu d'un autre événement », choisissez l'événement d'origine et les catégories, vérifiez la liste, puis confirmez : articles, prix, stocks de départ et formules sont copiés, jamais les commandes. Vérifiez ensuite prix, stocks de départ (approximatifs, ils ne bloquent jamais une vente), articles qui passent en cuisine (colonne absente pour un événement sans cuisine), articles avec consigne, formules. Décochez « Vendu seul » pour un article vendu seulement dans les formules (saucisse d'un menu) : il disparaît des caisses, son stock reste décompté.
-4. **Postes**, plusieurs jours à l'avance si vous voulez, sans activer l'événement : en haut de la page, choisissez l'événement. Touchez **Installer un poste**, une fois par tablette, et choisissez sa carte : **Buvette** (tout le menu sauf la billetterie), **Billetterie** (cartons, billets, jetons, remis tout de suite), **Caisse espèces** (sans terminal de carte), **Passe** (la cuisine) ou **Écran Arrivées** (**facultatif** : sans lui, la passe appelle les numéros à voix haute). Le nom est proposé, « Ce que fera ce poste » résume ses réglages : lisez-le avant de créer. La billetterie reconnaît ses catégories à leur nom (billet, carton, jeton, ticket, tombola, entrée) : **remplissez donc le menu avant les postes**, et si une catégorie de repas s'appelle « Entrées », vérifiez les catégories dans « Personnaliser ». Tout se modifie ensuite avec « Réglages », même pendant l'événement. Les postes sont rattachés à l'événement choisi : ceux de la répétition ne servent plus, il faut les recréer. Une tablette ne sert qu'un événement à la fois. Le jumelage peut se faire à l'avance ou sur place : avant l'activation, la tablette affiche « prête » et la date d'ouverture, et ne peut rien encaisser ; le jeton d'une tablette reste valable jusqu'au lendemain de l'événement, 6 h. Un poste jamais jumelé, ou une passe ou un écran Arrivées, se supprime (**Supprimer**, puis confirmer) ; une caisse jumelée se révoque, et les postes révoqués sont masqués (« Afficher les postes retirés »).
-   - **Moyens de paiement** : pour une caisse sans terminal de carte (au Carnaval, la deuxième caisse), choisissez la carte **Caisse espèces**. Elle affiche alors « Espèces seulement » en haut de l'écran, et ne propose plus la carte. **Offert · membre APE** est coché d'avance sur la Buvette et la Caisse espèces quand l'événement a une participation ; jamais à l'entrée.
-   - **Participation APE** (Carnaval) : dans la fiche de l'événement, « Participation APE par personne » à 5 €. Réglez-la **avant de créer les postes**. Puis, en créant la caisse de l'entrée (ou dans ses « Réglages »), cochez **Encaisse aussi les participations** : le bouton « Participation APE » apparaît dans son panier, et seulement là. Préparez la feuille Participations, le tampon et son encre (fiche [Membres APE](membres.md)).
-   - **Caisse Cartons** (Loto), sur un téléphone : une caisse « Caisse Cartons » qui n'affiche que la catégorie « Cartons du loto », avec « Vente directe ». **Elle encaisse les cartes sur le terminal de paiement des cartons, jamais sur celui de la buvette** : en fin de soirée, chaque terminal se rapproche de sa caisse (Carnet de bord, **Par caisse** : chaque ligne porte la lettre et le nom de la tablette, colonne **Carte**). Dans le menu, mettez les cartons dans leur propre catégorie : le Carnet de bord sépare le chiffre d'affaires par catégorie.
-5. Vérifiez que vous pouvez vous connecter à l'administration. Mot de passe oublié : voir [Incidents](incidents.md).
-6. Sur chaque tablette, **Chrome doit être le navigateur par défaut** : Paramètres, « Applications », « Applications par défaut », « Application de navigation », choisissez **Chrome** (les intitulés varient selon les marques ; sur Samsung, Samsung Internet est souvent choisi d'office). Sinon, le QR code de jumelage s'ouvrirait dans un autre navigateur, où l'application n'est pas installée, et la tablette ne fonctionnerait pas.
-7. Chargez toutes les tablettes et le ou les téléphones qui partageront la 4G. Prévoyez rallonges et chargeurs.
-8. Imprimez la fiche [Bénévoles](benevoles.md), en y écrivant l'adresse du site et votre nom la fiche [Passe](passe.md) pour la tablette Cuisine (pour le Loto, une fiche [Livreur](livreur.md) par livreur), et la fiche [Coupure réseau](coupure-reseau.md) pour chaque poste, et prévoyez un carnet et un stylo par caisse.
+## Étape 4 · Le jour J
 
-## Installation sur place
+### Installer
 
-1. Activez le partage de connexion sur le téléphone (ou connectez-vous au Wi-Fi de la salle). Vérifiez le nombre de barres 4G aux emplacements des caisses et de la cuisine.
-2. Pour chaque tablette pas encore jumelée : dans l'administration, **Postes**, puis **Nouveau code** sur sa ligne si le code a expiré (valable 10 minutes, affiché une seule fois). La page affiche le code et un **QR code** : scannez-le avec l'appareil photo de la tablette et touchez le lien proposé, il s'ouvre dans Chrome et jumelle la tablette. Le temps restant est indiqué sous le code ; à zéro, touchez « Nouveau code ». Sans QR code (appareil photo absent ou qui ne lit pas) : ouvrez l'adresse du site dans Chrome et saisissez le code. L'écran du poste (caisse, cuisine ou Arrivées) s'ouvre aussitôt, ou l'écran d'attente si l'événement n'est pas encore activé, avec « Tablette jumelée : » et son nom : vérifiez que c'est le bon.
-   - **iPhone ou iPad** : installez d'abord l'application (Safari, bouton Partager, « Sur l'écran d'accueil »), ouvrez l'icône « Comptoir » et **tapez le code** dedans. L'application et Safari ne partagent pas leur jumelage : si vous scannez le QR code, Safari affiche le code à recopier, sans le consommer.
-3. Installez l'application sur chaque tablette : menu ⋮ de Chrome, **« Ajouter au bureau »**. Ouvrez ensuite l'icône « Comptoir », jamais l'onglet Chrome.
-4. Chaque caisse reçoit une lettre (A, B, C…) : les numéros de commande commencent par cette lettre. Notez quelle tablette porte quelle lettre.
-5. **Cuisine** : touchez le bouton du son pour qu'il affiche « Son activé ». Branchez sur secteur la cuisine (et l'écran Arrivées, s'il y en a un) ; l'écran reste allumé tant que l'application est ouverte.
-6. **Commande d'essai** : sur une caisse, encaissez un article qui passe en cuisine. Il doit apparaître en cuisine en 3 secondes environ (10 au plus si le réseau est faible), colonne « À annoncer ». À la passe, touchez « Annoncée », puis « Remise au client ». Sur la caisse, le bouton « Mes commandes » montre l'étape sans permettre de la changer. Annulez ensuite cette commande depuis l'administration, **Carnet de bord** (elle ne comptera pas dans les chiffres).
-7. Toutes les tablettes allumées, ouvrez l'administration, **« Prêt pour ce soir ? »** : chaque ligne « À régler » dit quoi faire et ouvre la bonne page. Corrigez, puis touchez « Actualiser », jusqu'à « Tout est prêt ». Une tablette en veille depuis 5 minutes y passe en rouge : rallumez-la.
+1. Activez le partage de connexion du téléphone, ou reliez-vous au Wi-Fi de la salle. Vérifiez le réseau à l'emplacement des caisses et de la cuisine.
+2. Allumez toutes les tablettes et ouvrez « Comptoir ». Jumelez celles qui ne le sont pas encore (fiche [Installer les postes](postes.md), partie 3).
+3. Branchez la passe sur secteur, et l'écran Arrivées s'il y en a un.
+
+### Activer
+
+> **Avant d'activer** : aucune caisse de l'événement précédent ne doit garder de commande « en attente d'envoi » ni « À vérifier ». Après l'activation, elles resteraient bloquées dans la tablette (fiche [Clôture](cloture.md), étape 1).
+
+4. À l'étape 4, touchez **« Activer l'événement »**, puis confirmez. Les tablettes jumelées s'ouvrent toutes seules en 15 secondes environ. Celles d'un autre événement passent en attente.
+5. Sur l'écran Arrivées, touchez « Démarrer l'écran ». Sur la passe, touchez le bouton du son jusqu'à lire **« Son activé »**.
+
+### Vérifier
+
+6. **« Prêt pour ce soir ? »** s'ouvre après l'activation. Chaque ligne **« À régler »** dit quoi faire, et son bouton ouvre la bonne page. Corrigez, revenez, touchez **« Actualiser »**, jusqu'à « Tout est prêt ». Une tablette en veille depuis 5 minutes passe en rouge : rallumez-la.
+7. **Commande d'essai**, avec cuisine : sur une caisse, encaissez un plat. Il arrive à la passe en quelques secondes. Touchez « Annoncée », puis « Remise au client ». Annulez ensuite cette commande : **Carnet de bord**, ligne de la commande, **Annuler**. Elle ne comptera pas dans les chiffres.
 8. Comptez le **fond de caisse** de chaque caisse et notez-le : le Carnet de bord affiche les espèces attendues *hors* fond de caisse.
 
-## Pendant le service
+### Suivre
 
-- **Une seule personne fait avancer les commandes : la passe** (tablette Cuisine, fiche [Passe](passe.md)). La caisse encaisse et donne le numéro, elle ne touche plus à la commande ; son bouton « Mes commandes » sert seulement à répondre à un client. Mêmes étapes sur tous les écrans : « À annoncer » (or), « Annoncée » (vert sauge), « Partie » avec la table et l'heure pour une commande à table, ou « Remise » au comptoir, et « Annulée ».
-- **Suivre le service sur votre téléphone** : administration, **En direct**. Toutes les commandes de l'événement actif avec leur étape, leur table, l'heure de commande et le temps d'attente (en rouge au-delà de 10 minutes), et une recherche par numéro ou par table. Lecture seule : rien ne s'y modifie. Si la page affiche « Votre session a expiré », touchez « Se connecter ».
-- **À remettre au comptoir** (caisse, événement avec cuisine) : après chaque encaissement, les boissons et autres articles hors cuisine restent affichés avec le numéro. Touchez « Donné » quand le client les a. Cela ne change pas l'étape de la commande : seule la passe la fait avancer.
-- **Espèces + carte** : le client paie une partie en espèces et le reste par carte. Au paiement, touchez « Espèces + carte », puis les billets et pièces reçus : la caisse affiche « À passer en carte ». Passez ce montant au terminal, et validez une fois le paiement accepté.
-- **Membres de l'APE** : participation à l'entrée, consommations offertes sur présentation du tampon (fiche [Membres APE](membres.md)).
-- **Consigne** : sous chaque boisson avec consigne, le compteur « Verres rapportés » est à 0 (écocup, consigne facturée). Touchez « + » une fois par verre que les clients rapportent : la consigne n'est pas facturée pour ces boissons. Plus de verres que de boissons (3 verres pour 1 bière) : continuez « + », les verres en trop deviennent des « Retour de consigne » et leur euro est rendu. Le client rend son verre sans rien acheter : « Retour de consigne ».
-- **Annoncer** : la passe lit chaque commande à voix haute aux cuisiniers, puis touche « Annoncée ».
-- Commande au comptoir : quand le plat est prêt, la passe **appelle le numéro à voix haute** (jamais au micro), puis « Remise au client » quand le client récupère son plateau.
-- L'icône des **réglages de la tablette** (roue dentée, en haut à droite) se maintient 2 secondes : un appui accidentel ne fait rien.
-- Une bande « Nouvelle version de l'application » propose de recharger : touchez « Recharger » **entre deux commandes**, jamais pendant un encaissement.
-- **Service à table** (Loto) : à la caisse, « Table » puis le numéro du chevalet ; sans numéro, c'est une commande au comptoir. Les boissons sont toujours remises tout de suite au comptoir ; la caisse affiche « Servi à la table 304 » ou « Plats servis à la table 304 · boissons à remettre maintenant ». En cuisine, « Table 304 » s'affiche en grand et « Déjà remis au comptoir » signale les boissons à ne pas mettre sur le plateau. Les commandes à table n'apparaissent pas sur l'écran Arrivées. Les livreurs suivent la fiche [Livreur](livreur.md). **La passe touche « Partie » quand le plateau part** : le ticket passe dans « Parties récemment », le livreur n'a aucun appareil et ne revient pas pointer. S'il ne trouve pas la table, il rapporte le plateau à la passe, qui touche « Revenu à la passe » (possible pendant 15 minutes) : la commande redevient « Annoncée ».
-- Le stock affiché est une information : une vente n'est jamais bloquée, même si le stock tombe à 0.
-- **Un article manque** : bouton **« Épuisés »**, en haut de la passe ou d'une caisse, puis l'article. Il se grise sur toutes les caisses en 30 secondes environ, avec les formules qui le contiennent. Le même appui le remet en vente. Après un essai sur le même événement, vérifiez que rien n'est resté « Épuisé » (administration, **Menu**).
-- La remarque pour la cuisine ne contient **jamais** de nom ni de téléphone : la commande est un numéro.
-- Erreur d'encaissement : ne réencaissez pas par-dessus. Notez le numéro ; la commande s'annule depuis l'administration, **Carnet de bord**, ligne de la commande, **Annuler** (l'annulation est tracée).
-- Le réseau tombe : fiche [Coupure réseau](coupure-reseau.md).
-- Une tablette tombe en panne : fiche [Incidents](incidents.md).
+**« En direct »**, sur votre téléphone : toutes les commandes avec leur étape, leur table et leur attente, en rouge à partir de 10 minutes. Rien ne s'y modifie. « Votre session a expiré » : touchez « Se connecter ».
 
-En fin de service : fiche [Clôture](cloture.md).
+**Pendant le service, qui fait quoi**
+
+- La **caisse** encaisse et donne le numéro. Une boisson se remet tout de suite, puis « Donné ».
+- La **passe** est la seule à faire avancer une commande. Elle appelle les numéros à voix haute, jamais au micro.
+- Le **livreur** prend le plateau prêt à la passe et l'apporte à la table. Il n'a pas d'appareil.
+
+| Il se passe… | Que faire |
+| --- | --- |
+| Un article manque | **« Épuisés »**, en haut de la passe ou d'une caisse, puis l'article. Il se grise partout en 30 secondes environ, avec ses formules. Le même appui le remet en vente |
+| Erreur d'encaissement | Ne réencaissez pas par-dessus. **Carnet de bord**, ligne de la commande, **Annuler**, puis encaissez la bonne |
+| Le client paie en deux fois | « Espèces + carte », les billets et pièces reçus, puis le montant « À passer en carte » sur le terminal. Validez une fois la carte acceptée |
+| Le client rapporte des verres | « + » sur « Verres rapportés », sous la boisson. Sans rien acheter : « Retour de consigne » |
+| Un membre de l'APE | Tampon sur la main : « Offert · membre APE » (fiche [Membres APE](membres.md)) |
+| Un plateau revient | La passe touche « Revenu à la passe », possible pendant 15 minutes |
+| « Nouvelle version de l'application » | « Recharger », entre deux commandes seulement |
+| Le réseau tombe | Fiche [Coupure réseau](coupure-reseau.md) |
+| Une tablette tombe en panne | Fiche [Incidents](incidents.md) |
+
+La remarque pour la cuisine ne contient **jamais** de nom ni de téléphone.
+
+## Étape 5 · Le bilan
+
+Une fois le service fini, avant de ranger les tablettes : fiche [Clôture](cloture.md).
