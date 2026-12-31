@@ -156,7 +156,7 @@ final class Readiness
 
         return match (true) {
             self::DEPOSIT_WITHOUT_AMOUNT === $problem => self::toFix('Consigne', \sprintf('%s : « avec consigne », mais son montant est à 0 € dans la fiche de l\'événement. Indiquez le montant, ou décochez la consigne dans le Menu.', implode(', ', $names)), 'admin_event_edit', 'Ouvrir la fiche de l\'événement', ['id' => (int) $event->getId()]),
-            self::DEPOSIT_WITHOUT_PRODUCT === $problem => self::toFix('Consigne', \sprintf('Consigne à %s, mais aucun article « avec consigne » : elle ne serait jamais encaissée. Cochez les boissons concernées dans le Menu, ou remettez le montant à 0.', $amount), 'admin_menu', 'Ouvrir le Menu', $this->eventParams),
+            self::DEPOSIT_WITHOUT_PRODUCT === $problem => self::toFix('Consigne', \sprintf('Consigne à %s, mais aucun article « avec consigne » : elle ne serait jamais encaissée. Cochez les boissons concernées dans le Menu, ou videz le montant dans la fiche de l\'événement.', $amount), 'admin_menu', 'Ouvrir le Menu', $this->eventParams),
             [] === $names => self::ready('Consigne', 'Pas de consigne pour cet événement.'),
             default => self::ready('Consigne', \sprintf('%s, sur %d article%s.', $amount, \count($names), \count($names) > 1 ? 's' : '')),
         };
@@ -173,9 +173,9 @@ final class Readiness
         $amount = Money::formatEuros($event->getParticipationCents()).' €';
 
         return match (true) {
-            [] !== $names && 0 === $event->getParticipationCents() => self::toFix('Participation APE', \sprintf('%s doit encaisser les participations, mais leur montant est à 0 € dans la fiche de l\'événement. Indiquez le montant, ou décochez la case dans les réglages de la caisse.', implode(', ', $names)), 'admin_event_edit', 'Ouvrir la fiche de l\'événement', ['id' => (int) $event->getId()]),
-            [] === $names && $event->getParticipationCents() > 0 => self::toFix('Participation APE', \sprintf('Participation à %s par personne, mais aucune caisse ne l\'encaisse. Cochez « Encaisse aussi les participations » dans les réglages d\'une caisse, ou remettez le montant à 0.', $amount), 'admin_device_index', 'Ouvrir Postes', $this->eventParams),
-            [] === $names => self::ready('Participation APE', 'Pas de participation pour cet événement.'),
+            // Sans montant, rien ne s'encaisse, même sur une caisse réglée pour : sa case n'est plus affichée
+            0 === $event->getParticipationCents() => self::ready('Participation APE', 'Pas de participation pour cet événement.'),
+            [] === $names => self::toFix('Participation APE', \sprintf('Participation à %s par personne, mais aucune caisse ne l\'encaisse. Cochez « Encaisse aussi les participations » dans les réglages d\'une caisse, ou videz le montant dans la fiche de l\'événement.', $amount), 'admin_device_index', 'Ouvrir Postes', $this->eventParams),
             default => self::ready('Participation APE', \sprintf('%s par personne, encaissée par %s.', $amount, implode(', ', $names))),
         };
     }
