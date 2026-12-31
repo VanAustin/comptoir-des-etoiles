@@ -49,7 +49,9 @@ class HomeControllerTest extends WebTestCase
         // Un seul bouton principal ; chaque étape garde l'événement choisi
         self::assertSame(['/admin/menu?evenement='.$event->getId()], $crawler->filterXPath('//main//a[contains(@class, "btn-primary")]')->each(static fn ($n) => $n->attr('href')));
         self::assertCount(1, $crawler->filterXPath('//header//a[normalize-space()="Changer d\'événement"]'));
-        self::assertCount(1, $crawler->filterXPath('//header//a[@href="/admin/reglages"]'));
+        // Le compte de la personne connectée n'a rien à voir avec l'événement : dans l'en-tête seulement
+        self::assertSame(['Mon compte · camille'], $crawler->filterXPath('//a[@href="/admin/compte"]')->each(static fn ($n) => $n->text()));
+        self::assertCount(0, $crawler->filterXPath('//a[normalize-space()="Réglages"]'));
         self::assertCount(1, $crawler->filterXPath('//header//button[normalize-space()="Se déconnecter"]'));
     }
 
@@ -62,7 +64,7 @@ class HomeControllerTest extends WebTestCase
         self::entityManager()->flush();
 
         $links = array_unique($this->client->request('GET', '/admin?evenement='.$event->getId())->filterXPath('//main//a | //header//a')->each(static fn ($n): string => (string) $n->attr('href')));
-        self::assertGreaterThan(9, \count($links));
+        self::assertGreaterThan(8, \count($links));
         foreach ($links as $link) {
             $this->client->request('GET', $link);
             self::assertResponseIsSuccessful($link);

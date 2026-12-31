@@ -18,11 +18,11 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
 
-/** Réglages de la personne connectée : pour l'instant, son mot de passe. */
+/** « Mon compte » : la personne connectée, sans rapport avec l'événement. Pour l'instant, son mot de passe. */
 #[IsGranted('ROLE_ADMIN')]
-class SettingsController extends AbstractController
+class AccountController extends AbstractController
 {
-    #[Route('/admin/reglages', name: 'admin_settings', methods: ['GET', 'POST'])]
+    #[Route('/admin/compte', name: 'admin_account', methods: ['GET', 'POST'])]
     public function index(
         Request $request,
         #[CurrentUser] AdminUser $admin,
@@ -67,12 +67,12 @@ class SettingsController extends AbstractController
                 $security->login($admin, 'form_login', 'main', $remember ? [(new RememberMeBadge())->enable()] : []);
                 $this->addFlash('info', 'Votre mot de passe est changé. Vos autres appareils sont déconnectés.');
 
-                return $this->redirectToRoute('admin_settings');
+                return $this->redirectToRoute('admin_account');
             }
         }
 
         // Aucun mot de passe saisi n'est renvoyé dans la page
-        return $this->render('admin/settings.html.twig', [
+        return $this->render('admin/account.html.twig', [
             'errors' => $errors,
             'min_length' => NewPasswordPrompt::MIN_LENGTH,
         ], new Response(status: $errors ? 422 : 200));

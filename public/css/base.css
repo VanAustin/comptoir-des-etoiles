@@ -148,6 +148,8 @@ main { padding-block: var(--espace) calc(var(--espace) * 1.5); }
 
 /* Accueil de l'administration : l'événement en 5 étapes */
 .site-header nav > a:not(.btn) { display: inline-flex; align-items: center; min-height: 48px; }
+.site-header nav > a { gap: 5px; }
+.account-title { margin-bottom: 16px; }
 .home-head { margin-bottom: 28px; }
 .home-status { margin: 0 0 4px; font-weight: 700; color: var(--renard-texte); }
 .home-head h1 { font-size: clamp(30px, 5vw, 42px); overflow-wrap: anywhere; }
@@ -385,7 +387,7 @@ fieldset.members-box legend { padding: 0 6px; }
   .brand { font-size: 19px; }
   .brand img { width: 32px; height: 32px; }
   .site-header nav { margin-left: 0; width: 100%; }
-  .site-header nav .who, .site-header nav .active-event { flex-basis: 100%; }
+  .site-header nav .active-event { flex-basis: 100%; }
 
   .stack-table thead { display: none; }
   .stack-table, .stack-table tbody, .stack-table td { display: block; width: 100%; }

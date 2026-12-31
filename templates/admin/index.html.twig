@@ -7,7 +7,7 @@
         <a class="active-event" href="{{ path('admin_event_index') }}">Événement actif : <strong>{{ current_event.name }}</strong> ({{ current_event.date|date('d/m/Y') }})</a>
     {% endif %}
     {% if event %}<a class="btn btn-small" href="{{ path('admin_event_index') }}">Changer d'événement</a>{% endif %}
-    <a class="btn btn-small" href="{{ path('admin_settings') }}">Réglages</a>
+    <a class="btn btn-small" href="{{ path('admin_account') }}">Mon compte · <span class="who">{{ app.user.userIdentifier }}</span></a>
     {{ include('admin/_logout.html.twig') }}
 {% endblock %}
 
@@ -60,7 +60,6 @@
                 <h2 id="also-title">Aussi</h2>
                 <a class="card tile" href="{{ path('admin_event_index') }}#passes"><strong>Événements passés</strong> <span>Et leur bilan.</span></a>
                 <a class="card tile" href="{{ path('admin_event_new') }}"><strong>Préparer un autre événement</strong> <span>Vous pourrez reprendre un ancien menu.</span></a>
-                <a class="card tile" href="{{ path('admin_settings') }}"><strong>Réglages</strong> <span>Mot de passe de « {{ app.user.userIdentifier }} ».</span></a>
             </nav>
         </div>
     {% endif %}

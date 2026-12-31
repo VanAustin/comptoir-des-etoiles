@@ -11,7 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /** « Changer mon mot de passe ». */
-class SettingsControllerTest extends WebTestCase
+class AccountControllerTest extends WebTestCase
 {
     use FixturesTrait;
     use ResetDatabaseTrait;
@@ -34,7 +34,7 @@ class SettingsControllerTest extends WebTestCase
 
     public function testAnonymousVisitorIsRedirectedToLogin(): void
     {
-        $this->client->request('GET', '/admin/reglages');
+        $this->client->request('GET', '/admin/compte');
 
         self::assertResponseRedirects('/login');
     }
@@ -49,7 +49,7 @@ class SettingsControllerTest extends WebTestCase
 
         $this->change(self::OLD, self::NEW, self::NEW);
 
-        self::assertResponseRedirects('/admin/reglages');
+        self::assertResponseRedirects('/admin/compte');
         self::assertStringContainsString('Votre mot de passe est changé.', $this->client->followRedirect()->filterXPath('//main')->text());
         self::assertTrue($this->isPassword(self::NEW));
         $log = self::entityManager()->getRepository(AuditLog::class)->findOneBy(['action' => 'admin.password']);
@@ -100,7 +100,7 @@ class SettingsControllerTest extends WebTestCase
     public function testCsrfIsRequired(): void
     {
         $this->login(self::OLD);
-        $this->client->request('POST', '/admin/reglages', ['current_password' => self::OLD, 'new_password' => self::NEW, 'confirmation' => self::NEW, '_token' => 'invalide']);
+        $this->client->request('POST', '/admin/compte', ['current_password' => self::OLD, 'new_password' => self::NEW, 'confirmation' => self::NEW, '_token' => 'invalide']);
 
         self::assertResponseStatusCodeSame(403);
         self::assertTrue($this->isPassword(self::OLD));
@@ -132,7 +132,7 @@ class SettingsControllerTest extends WebTestCase
 
     private function change(string $current, string $new, string $confirmation): void
     {
-        $this->client->request('GET', '/admin/reglages');
+        $this->client->request('GET', '/admin/compte');
         $this->client->submitForm('Changer le mot de passe', ['current_password' => $current, 'new_password' => $new, 'confirmation' => $confirmation]);
     }
 
